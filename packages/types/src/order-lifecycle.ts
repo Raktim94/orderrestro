@@ -8,7 +8,8 @@
 import type { KotStatusDto } from "./orders";
 
 export const KOT_TRANSITIONS: Record<KotStatusDto, readonly KotStatusDto[]> = {
-  NEW: ["ACCEPTED", "REJECTED", "CANCELLED"],
+  NEW: ["HELD", "ACCEPTED", "REJECTED", "CANCELLED"],
+  HELD: ["NEW", "ACCEPTED", "REJECTED", "CANCELLED"],
   ACCEPTED: ["PREPARING", "REJECTED", "CANCELLED"],
   // Declining food that is already on the stove is allowed but gated: see
   // KOT_STARTED_STATUSES and the confirmStarted flag.
@@ -25,8 +26,13 @@ export const KOT_TERMINAL_STATUSES: readonly KotStatusDto[] = ["SERVED", "CANCEL
 /** Tickets withdrawn without being served. */
 export const KOT_VOID_STATUSES: readonly KotStatusDto[] = ["CANCELLED", "REJECTED"];
 
-/** Statuses meaning the kitchen has begun (or finished) cooking. */
+/** Statuses meaning the kitchen has begun (or finished) cooking.
+ * HELD is NOT started - the ticket is waiting to be fired. */
 export const KOT_STARTED_STATUSES: readonly KotStatusDto[] = ["PREPARING", "READY", "SERVED"];
+
+/** Statuses where a ticket is accepted but not yet actively cooking.
+ * HELD tickets are waiting to be fired; ACCEPTED tickets are in the normal queue. */
+export const KOT_ACCEPTED_STATUSES: readonly KotStatusDto[] = ["HELD", "ACCEPTED"];
 
 export function canTransitionKot(from: KotStatusDto, to: KotStatusDto): boolean {
   return KOT_TRANSITIONS[from].includes(to);
@@ -34,7 +40,8 @@ export function canTransitionKot(from: KotStatusDto, to: KotStatusDto): boolean 
 
 /** The next normal step on the board, if there is one. */
 export const KOT_NEXT_STATUS: Partial<Record<KotStatusDto, KotStatusDto>> = {
-  NEW: "ACCEPTED",
+  NEW: "HELD",
+  HELD: "ACCEPTED",
   ACCEPTED: "PREPARING",
   PREPARING: "READY",
   READY: "SERVED",
@@ -42,10 +49,11 @@ export const KOT_NEXT_STATUS: Partial<Record<KotStatusDto, KotStatusDto>> = {
 
 const PROGRESS_RANK: Partial<Record<KotStatusDto, number>> = {
   NEW: 0,
-  ACCEPTED: 1,
-  PREPARING: 2,
-  READY: 3,
-  SERVED: 4,
+  HELD: 1,
+  ACCEPTED: 2,
+  PREPARING: 3,
+  READY: 4,
+  SERVED: 5,
 };
 
 /**

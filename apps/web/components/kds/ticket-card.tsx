@@ -24,7 +24,8 @@ import { cn } from "@/lib/utils";
 import { clearFocusPending, consumeFocusPending, markFocusPending } from "@/lib/kds-focus";
 
 const STATUS_LABEL: Record<string, string> = {
-  NEW: "Accept",
+  NEW: "Hold",
+  HELD: "Fire",
   ACCEPTED: "Start preparing",
   PREPARING: "Mark ready",
   READY: "Mark served",
@@ -84,7 +85,7 @@ export function TicketCard({ ticket, branchId }: { ticket: KotTicket; branchId: 
   // already on the stove is a manager's call (the server enforces the same).
   const started = ticket.status === "PREPARING";
   const canReject =
-    (ticket.status === "NEW" || ticket.status === "ACCEPTED" || started) &&
+    (ticket.status === "NEW" || ticket.status === "HELD" || ticket.status === "ACCEPTED" || started) &&
     (!started || hasPermission(me?.user, "orders.cancel"));
 
   return (
