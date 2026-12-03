@@ -26,13 +26,17 @@ function makeReports(prismaOverrides: {
   };
   const prisma: PrismaMock = {
     productionEntry: {
-      findMany: jest.fn().mockResolvedValue(prismaOverrides.productionEntries ?? []),
+      findMany: jest
+        .fn()
+        .mockResolvedValue(prismaOverrides.productionEntries ?? []),
     },
     orderItem: {
       findMany: jest.fn().mockResolvedValue(prismaOverrides.orderItems ?? []),
     },
     stockMovement: {
-      findMany: jest.fn().mockResolvedValue(prismaOverrides.stockMovements ?? []),
+      findMany: jest
+        .fn()
+        .mockResolvedValue(prismaOverrides.stockMovements ?? []),
     },
     ingredient: {
       findMany: jest.fn().mockResolvedValue(prismaOverrides.ingredients ?? []),
@@ -41,9 +45,11 @@ function makeReports(prismaOverrides: {
       findMany: jest.fn().mockResolvedValue(prismaOverrides.recipes ?? []),
     },
   };
-  const time = { tzForBranch: jest.fn().mockResolvedValue('Asia/Kolkata') } as never;
+  const time = {
+    tzForBranch: jest.fn().mockResolvedValue('Asia/Kolkata'),
+  } as never;
   const accounting = {} as never;
-  const svc = new ReportsService(prisma as never, time as never, accounting as never);
+  const svc = new ReportsService(prisma as never, time, accounting);
   return { svc, prisma };
 }
 
@@ -74,7 +80,12 @@ describe('ReportsService production-variance', () => {
               expectedQuantity: 5,
               quantity: 4.5,
             },
-            { role: 'OUTPUT', ingredientId: 'ing-3', ingredient: { name: 'Sauce', unit: 'L' }, quantity: 8 },
+            {
+              role: 'OUTPUT',
+              ingredientId: 'ing-3',
+              ingredient: { name: 'Sauce', unit: 'L' },
+              quantity: 8,
+            },
           ],
         },
         {
@@ -84,11 +95,22 @@ describe('ReportsService production-variance', () => {
         },
       ],
     });
-    const result = await svc.run('production-variance', 'b1', '2026-12-01', '2026-12-02');
+    const result = await svc.run(
+      'production-variance',
+      'b1',
+      '2026-12-01',
+      '2026-12-02',
+    );
     expect(prisma.productionEntry.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { branchId: 'b1', status: 'POSTED', producedAt: expect.any(Object) },
-        include: { lines: expect.objectContaining({ where: { role: 'INPUT' } }) },
+        where: {
+          branchId: 'b1',
+          status: 'POSTED',
+          producedAt: expect.any(Object),
+        },
+        include: {
+          lines: expect.objectContaining({ where: { role: 'INPUT' } }),
+        },
       }),
     );
     const rows = result.rows as unknown[][];
@@ -108,8 +130,19 @@ describe('ReportsService production-variance', () => {
           producedAt: new Date('2026-12-01T10:00:00Z'),
           branchId: 'b1',
           lines: [
-            { role: 'INPUT', ingredientId: 'ing-1', ingredient: { name: 'Tomato', unit: 'KG' }, expectedQuantity: 10, quantity: 12 },
-            { role: 'OUTPUT', ingredientId: 'ing-2', ingredient: { name: 'Sauce', unit: 'L' }, quantity: 8 },
+            {
+              role: 'INPUT',
+              ingredientId: 'ing-1',
+              ingredient: { name: 'Tomato', unit: 'KG' },
+              expectedQuantity: 10,
+              quantity: 12,
+            },
+            {
+              role: 'OUTPUT',
+              ingredientId: 'ing-2',
+              ingredient: { name: 'Sauce', unit: 'L' },
+              quantity: 8,
+            },
           ],
         },
       ],
@@ -118,7 +151,12 @@ describe('ReportsService production-variance', () => {
     const call = prisma.productionEntry.findMany.mock.calls[0][0];
     expect(call.where.status).toBe('POSTED');
     expect(call.include.lines.where.role).toBe('INPUT');
-    const result = await svc.run('production-variance', 'b1', '2026-12-01', '2026-12-02');
+    const result = await svc.run(
+      'production-variance',
+      'b1',
+      '2026-12-01',
+      '2026-12-02',
+    );
     const rows = result.rows as unknown[][];
     const tomato = rows.find((r) => r[0] === 'Tomato');
     expect(tomato).toEqual(['Tomato', 'KG', 10, 12, 2, 20, 1]);
@@ -126,8 +164,12 @@ describe('ReportsService production-variance', () => {
 
   it('rejects invalid dates', async () => {
     const { svc } = makeReports({});
-    await expect(svc.run('production-variance', 'b1', 'not-a-date', '2026-12-02')).rejects.toBeInstanceOf(BadRequestException);
-    await expect(svc.run('production-variance', 'b1', '2026-12-02', '2026-12-01')).rejects.toBeInstanceOf(BadRequestException);
+    await expect(
+      svc.run('production-variance', 'b1', 'not-a-date', '2026-12-02'),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    await expect(
+      svc.run('production-variance', 'b1', '2026-12-02', '2026-12-01'),
+    ).rejects.toBeInstanceOf(BadRequestException);
   });
 });
 
@@ -149,8 +191,16 @@ describe('ReportsService sales-variance', () => {
     name: 'Tomato Sauce',
     baseOutputQty: 10,
     lines: [
-      { ingredientId: 'ing-tomato', ingredient: { id: 'ing-tomato', name: 'Tomato', unit: 'KG' }, quantity: 0.5 },
-      { ingredientId: 'ing-onion', ingredient: { id: 'ing-onion', name: 'Onion', unit: 'KG' }, quantity: 0.2 },
+      {
+        ingredientId: 'ing-tomato',
+        ingredient: { id: 'ing-tomato', name: 'Tomato', unit: 'KG' },
+        quantity: 0.5,
+      },
+      {
+        ingredientId: 'ing-onion',
+        ingredient: { id: 'ing-onion', name: 'Onion', unit: 'KG' },
+        quantity: 0.2,
+      },
     ],
   } as any;
 
@@ -169,7 +219,12 @@ describe('ReportsService sales-variance', () => {
       recipes: [recipe],
       ingredients,
     });
-    const result = await svc.run('sales-variance', 'b1', '2026-12-01', '2026-12-02');
+    const result = await svc.run(
+      'sales-variance',
+      'b1',
+      '2026-12-01',
+      '2026-12-02',
+    );
     const rows = result.rows as unknown[][];
     const tomato = rows.find((r) => r[0] === 'Tomato');
     expect(tomato).toEqual(['Tomato', 'KG', 1, 1.5, 0.5, 50, 1]);
@@ -184,7 +239,12 @@ describe('ReportsService sales-variance', () => {
       recipes: [recipe],
       ingredients,
     });
-    const result = await svc.run('sales-variance', 'b1', '2026-12-01', '2026-12-02');
+    const result = await svc.run(
+      'sales-variance',
+      'b1',
+      '2026-12-01',
+      '2026-12-02',
+    );
     const rows = result.rows as unknown[][];
     expect(rows.length).toBe(0);
   });
@@ -199,14 +259,23 @@ describe('ReportsService sales-variance', () => {
       recipes: [],
       ingredients,
     });
-    const result = await svc.run('sales-variance', 'b1', '2026-12-01', '2026-12-02');
+    const result = await svc.run(
+      'sales-variance',
+      'b1',
+      '2026-12-01',
+      '2026-12-02',
+    );
     const rows = result.rows as unknown[][];
     expect(rows.length).toBe(0);
   });
 
   it('rejects invalid dates', async () => {
     const { svc } = makeReports({});
-    await expect(svc.run('sales-variance', 'b1', 'not-a-date', '2026-12-02')).rejects.toBeInstanceOf(BadRequestException);
-    await expect(svc.run('sales-variance', 'b1', '2026-12-02', '2026-12-01')).rejects.toBeInstanceOf(BadRequestException);
+    await expect(
+      svc.run('sales-variance', 'b1', 'not-a-date', '2026-12-02'),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    await expect(
+      svc.run('sales-variance', 'b1', '2026-12-02', '2026-12-01'),
+    ).rejects.toBeInstanceOf(BadRequestException);
   });
 });
