@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-unsafe-return -- hand-built Prisma/jest mocks */
-/* eslint-disable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-call -- hand-built Prisma rows */
+/* eslint-disable @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-call -- hand-built Prisma rows */
 import { OrdersService } from './orders.service';
 
 const svc = () =>
@@ -29,25 +29,29 @@ const modifier = {
   priceAdjustment: 20,
 } as never;
 
-const lineFor = (taxMode: 'INCLUSIVE' | 'EXCLUSIVE') =>
-  (svc() as any).buildLine(
+const lineFor = async (
+  taxMode: 'INCLUSIVE' | 'EXCLUSIVE',
+): Promise<Awaited<ReturnType<OrdersService['buildLine']>>> => {
+  return await (svc() as any).buildLine(
     { menuItemId: 'm1', quantity: 1, modifierIds: ['x1'] },
     new Map([['m1', menuItem]]),
     new Map([['x1', modifier]]),
     taxMode,
     false,
+    'b1',
   );
+};
 
 describe('unitPriceSnapshot', () => {
-  it('reconciles qty x rate to the line total in INCLUSIVE mode', () => {
-    const line = lineFor('INCLUSIVE');
+  it('reconciles qty x rate to the line total in INCLUSIVE mode', async () => {
+    const line = await lineFor('INCLUSIVE');
     expect(line.priced.lineTotal).toBe(120);
     expect(line.menuItem.price).toBe(120); // was 100
     expect(line.menuItem.price * 1).toBe(line.priced.lineTotal);
   });
 
-  it('reconciles qty x rate to the line total in EXCLUSIVE mode', () => {
-    const line = lineFor('EXCLUSIVE');
+  it('reconciles qty x rate to the line total in EXCLUSIVE mode', async () => {
+    const line = await lineFor('EXCLUSIVE');
     expect(line.priced.lineTotal).toBe(132);
     expect(line.menuItem.price).toBe(132); // was 112
     expect(line.menuItem.price * 1).toBe(line.priced.lineTotal);
