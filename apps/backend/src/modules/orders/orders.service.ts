@@ -300,13 +300,16 @@ export class OrdersService {
       }
     }
 
-    const lineInputs = dto.items.map((cartItem) =>
-      this.buildLine(
-        cartItem,
-        menuItemById,
-        modifierById,
-        taxMode,
-        channel !== 'ONLINE',
+    const lineInputs = await Promise.all(
+      dto.items.map((cartItem) =>
+        this.buildLine(
+          cartItem,
+          menuItemById,
+          modifierById,
+          taxMode,
+          channel !== 'ONLINE',
+          branchId,
+        ),
       ),
     );
     const totals = computeOrderTotals(lineInputs.map((l) => l.priced));
@@ -599,13 +602,16 @@ export class OrdersService {
       throw new BadRequestException('One or more modifiers are invalid');
     }
 
-    const lineInputs = items.map((cartItem) =>
-      this.buildLine(
-        cartItem,
-        menuItemById,
-        modifierById,
-        taxMode,
-        !options.websiteOnly && !options.enforceModifierLimits,
+    const lineInputs = await Promise.all(
+      items.map((cartItem) =>
+        this.buildLine(
+          cartItem,
+          menuItemById,
+          modifierById,
+          taxMode,
+          !options.websiteOnly && !options.enforceModifierLimits,
+          branchId,
+        ),
       ),
     );
 
@@ -621,6 +627,7 @@ export class OrdersService {
               nameSnapshot: line.menuItem.name,
               unitPriceSnapshot: line.menuItem.price,
               taxRateSnapshot: line.menuItem.taxRatePercent,
+              recipeVersion: line.menuItem.recipeVersion,
               quantity: line.cartItem.quantity,
               lineTotal: line.priced.lineTotal,
               kitchenNote: line.cartItem.kitchenNote,
@@ -2934,6 +2941,7 @@ export class OrdersService {
             nameSnapshot: item.nameSnapshot,
             unitPriceSnapshot: item.unitPriceSnapshot,
             taxRateSnapshot: item.taxRateSnapshot,
+            recipeVersion: item.recipeVersion,
             quantity: q,
             lineTotal: moved,
             kitchenNote: item.kitchenNote,
@@ -2981,15 +2989,34 @@ export class OrdersService {
     return this.getOrder(branchId, created.id);
   }
 
-  private buildLine(
+  private async buildLine(
     cartItem: CartItemDto,
     menuItemById: Map<string, Prisma.MenuItemGetPayload<Record<string, never>>>,
     modifierById: Map<string, Prisma.ModifierGetPayload<Record<string, never>>>,
     taxMode: TaxMode,
     allowCustomPortion: boolean,
+    branchId: string,
   ) {
     const menuItem = menuItemById.get(cartItem.menuItemId);
     if (!menuItem) throw new BadRequestException('Menu item not found');
+
+    // Snapshot the active ProductRecipe version for this menu item's stock
+    // ingredient so sales-based theoretical consumption can be reconstructed
+    // even after recipes are edited. Null = no active recipe (planned items,
+    // items without a stock ingredient, or legacy recipes).
+    let recipeVersion: number | null = null;
+    if (menuItem.stockIngredientId) {
+      const activeRecipe = await this.prisma.productRecipe.findFirst({
+        where: {
+          branchId,
+          outputIngredientId: menuItem.stockIngredientId,
+          isActive: true,
+        },
+        select: { version: true },
+        orderBy: [{ version: 'desc' }],
+      });
+      recipeVersion = activeRecipe?.version ?? null;
+    }
 
     // Portion decides the base price and a label baked into the name
     // snapshot, so KOTs, receipts, KDS and reports all show "(Half)" etc.
@@ -3060,6 +3087,7 @@ export class OrdersService {
         // names are printed under the item, so they are not double-counted.
         price: unitPriceInclusive,
         taxRatePercent,
+        recipeVersion,
       },
       selectedModifiers,
       priced,
