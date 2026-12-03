@@ -1902,6 +1902,9 @@ enum PayIntent {
 
 enum KotStatus {
   NEW
+  // Held: ticket is accepted by the system but withheld from the kitchen until
+  // fired. Used for course pacing so dishes hit the pass at the right time.
+  HELD
   ACCEPTED
   PREPARING
   READY
@@ -1934,6 +1937,7 @@ model Kot {
   lastPrintError String?
 
   createdAt  DateTime  @default(now())
+  heldAt     DateTime?  // When the ticket was put on hold (course pacing)
   acceptedAt DateTime?
   readyAt    DateTime?
   servedAt   DateTime?

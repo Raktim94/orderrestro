@@ -13,6 +13,9 @@ export type OrderTypeDto = z.infer<typeof orderTypeSchema>;
 
 export const kotStatusSchema = z.enum([
   "NEW",
+  // Held: ticket accepted by the system but withheld from the kitchen until
+  // fired. Used for course pacing so dishes hit the pass at the right time.
+  "HELD",
   "ACCEPTED",
   "PREPARING",
   "READY",

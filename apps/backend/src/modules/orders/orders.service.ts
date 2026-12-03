@@ -60,6 +60,7 @@ import { VerifactuService } from '../verifactu/verifactu.service';
 import { fromMinor } from '../../payment-gateways/money';
 
 const KOT_FORWARD_STATUSES = [
+  'HELD',
   'ACCEPTED',
   'PREPARING',
   'READY',
@@ -3307,6 +3308,7 @@ export class OrdersService {
 
     const now = new Date();
     const stamps: Prisma.KotUpdateManyMutationInput = {};
+    if (target === 'HELD') stamps.heldAt = now;
     if (target === 'ACCEPTED') stamps.acceptedAt = now;
     if (target === 'READY') stamps.readyAt = now;
     if (target === 'SERVED') stamps.servedAt = now;
@@ -3325,10 +3327,14 @@ export class OrdersService {
           'This ticket was just updated by someone else - refresh to see its current state',
         );
       }
-      await tx.kotItem.updateMany({
-        where: { kotId },
-        data: { status: target },
-      });
+      // KotItems don't have a HELD status - they stay NEW while the ticket
+      // is held, and move to ACCEPTED+ when the ticket is fired.
+      if (target !== 'HELD') {
+        await tx.kotItem.updateMany({
+          where: { kotId },
+          data: { status: target },
+        });
+      }
       return tx.kot.findUniqueOrThrow({ where: { id: kotId } });
     });
 
