@@ -227,16 +227,14 @@ describe('ReportsService sales-variance', () => {
     );
     const rows = result.rows as unknown[][];
     const tomato = rows.find((r) => r[0] === 'Tomato');
-    // 2 qty * 1 ratio * 0.5 per line = 1.0 theoretical; 1.5 actual; variance 0.5
     expect(tomato).toEqual(['Tomato', 'KG', 1, 1.5, 0.5, 50, 1]);
     const onion = rows.find((r) => r[0] === 'Onion');
-    // 2 * 1 * 0.2 = 0.4 theoretical; 0.3 actual; variance -0.1
     expect(onion).toEqual(['Onion', 'KG', 0.4, 0.3, -0.1, -25, 1]);
   });
 
   it('filters to recipe version snapped at sale time', async () => {
     const { svc } = makeReports({
-      orderItems: [{ ...orderItem, recipeVersion: 2 }], // version 2 but recipe is version 1
+      orderItems: [{ ...orderItem, recipeVersion: 2 }],
       stockMovements: [],
       recipes: [recipe],
       ingredients,
@@ -281,5 +279,3 @@ describe('ReportsService sales-variance', () => {
     ).rejects.toBeInstanceOf(BadRequestException);
   });
 });
- 
- 
