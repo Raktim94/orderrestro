@@ -49,7 +49,7 @@ function makeReports(prismaOverrides: {
     tzForBranch: jest.fn().mockResolvedValue('Asia/Kolkata'),
   } as never;
   const accounting = {} as never;
-  const svc = new ReportsService(prisma as never, time as never, accounting as never);
+  const svc = new ReportsService(prisma as never, time, accounting);
   return { svc, prisma };
 }
 
@@ -80,7 +80,12 @@ describe('ReportsService production-variance', () => {
               expectedQuantity: 5,
               quantity: 4.5,
             },
-            { role: 'OUTPUT', ingredientId: 'ing-3', ingredient: { name: 'Sauce', unit: 'L' }, quantity: 8 },
+            {
+              role: 'OUTPUT',
+              ingredientId: 'ing-3',
+              ingredient: { name: 'Sauce', unit: 'L' },
+              quantity: 8,
+            },
           ],
         },
         {
@@ -90,11 +95,22 @@ describe('ReportsService production-variance', () => {
         },
       ],
     });
-    const result = await svc.run('production-variance', 'b1', '2026-12-01', '2026-12-02');
+    const result = await svc.run(
+      'production-variance',
+      'b1',
+      '2026-12-01',
+      '2026-12-02',
+    );
     expect(prisma.productionEntry.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { branchId: 'b1', status: 'POSTED', producedAt: expect.any(Object) },
-        include: { lines: expect.objectContaining({ where: { role: 'INPUT' } }) },
+        where: {
+          branchId: 'b1',
+          status: 'POSTED',
+          producedAt: expect.any(Object),
+        },
+        include: {
+          lines: expect.objectContaining({ where: { role: 'INPUT' } }),
+        },
       }),
     );
     const rows = result.rows as unknown[][];
@@ -114,8 +130,19 @@ describe('ReportsService production-variance', () => {
           producedAt: new Date('2026-12-01T10:00:00Z'),
           branchId: 'b1',
           lines: [
-            { role: 'INPUT', ingredientId: 'ing-1', ingredient: { name: 'Tomato', unit: 'KG' }, expectedQuantity: 10, quantity: 12 },
-            { role: 'OUTPUT', ingredientId: 'ing-2', ingredient: { name: 'Sauce', unit: 'L' }, quantity: 8 },
+            {
+              role: 'INPUT',
+              ingredientId: 'ing-1',
+              ingredient: { name: 'Tomato', unit: 'KG' },
+              expectedQuantity: 10,
+              quantity: 12,
+            },
+            {
+              role: 'OUTPUT',
+              ingredientId: 'ing-2',
+              ingredient: { name: 'Sauce', unit: 'L' },
+              quantity: 8,
+            },
           ],
         },
       ],
@@ -124,7 +151,12 @@ describe('ReportsService production-variance', () => {
     const call = prisma.productionEntry.findMany.mock.calls[0][0];
     expect(call.where.status).toBe('POSTED');
     expect(call.include.lines.where.role).toBe('INPUT');
-    const result = await svc.run('production-variance', 'b1', '2026-12-01', '2026-12-02');
+    const result = await svc.run(
+      'production-variance',
+      'b1',
+      '2026-12-01',
+      '2026-12-02',
+    );
     const rows = result.rows as unknown[][];
     const tomato = rows.find((r) => r[0] === 'Tomato');
     expect(tomato).toEqual(['Tomato', 'KG', 10, 12, 2, 20, 1]);
@@ -187,7 +219,12 @@ describe('ReportsService sales-variance', () => {
       recipes: [recipe],
       ingredients,
     });
-    const result = await svc.run('sales-variance', 'b1', '2026-12-01', '2026-12-02');
+    const result = await svc.run(
+      'sales-variance',
+      'b1',
+      '2026-12-01',
+      '2026-12-02',
+    );
     const rows = result.rows as unknown[][];
     const tomato = rows.find((r) => r[0] === 'Tomato');
     // 2 qty * 1 ratio * 0.5 per line = 1.0 theoretical; 1.5 actual; variance 0.5
@@ -204,7 +241,12 @@ describe('ReportsService sales-variance', () => {
       recipes: [recipe],
       ingredients,
     });
-    const result = await svc.run('sales-variance', 'b1', '2026-12-01', '2026-12-02');
+    const result = await svc.run(
+      'sales-variance',
+      'b1',
+      '2026-12-01',
+      '2026-12-02',
+    );
     const rows = result.rows as unknown[][];
     expect(rows.length).toBe(0);
   });
@@ -219,7 +261,12 @@ describe('ReportsService sales-variance', () => {
       recipes: [],
       ingredients,
     });
-    const result = await svc.run('sales-variance', 'b1', '2026-12-01', '2026-12-02');
+    const result = await svc.run(
+      'sales-variance',
+      'b1',
+      '2026-12-01',
+      '2026-12-02',
+    );
     const rows = result.rows as unknown[][];
     expect(rows.length).toBe(0);
   });

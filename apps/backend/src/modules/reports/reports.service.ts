@@ -943,7 +943,7 @@ export class ReportsService {
         const stockIngIds = [
           ...new Set(
             orderItems
-              .map((oi) => oi.menuItem.stockIngredientId)
+              .map((oi) => oi.menuItem?.stockIngredientId ?? null)
               .filter((id): id is string => id != null),
           ),
         ];
@@ -981,7 +981,7 @@ export class ReportsService {
           }
         >();
         for (const oi of orderItems) {
-          const stockIngId = oi.menuItem.stockIngredientId;
+          const stockIngId = oi.menuItem?.stockIngredientId;
           if (!stockIngId) continue;
           const recipe = recipeByStockIng.get(stockIngId);
           if (!recipe || recipe.version !== oi.recipeVersion) continue;
