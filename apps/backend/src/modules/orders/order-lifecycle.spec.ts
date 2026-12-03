@@ -10,6 +10,7 @@ import {
 
 const ALL: KotStatusDto[] = [
   'NEW',
+  'HELD',
   'ACCEPTED',
   'PREPARING',
   'READY',
@@ -29,7 +30,7 @@ describe('kitchen ticket state machine', () => {
       expect(canTransitionKot(path[path.length - 1], next)).toBe(true);
       path.push(next);
     }
-    expect(path).toEqual(['NEW', 'ACCEPTED', 'PREPARING', 'READY', 'SERVED']);
+    expect(path).toEqual(['NEW', 'HELD', 'ACCEPTED', 'PREPARING', 'READY', 'SERVED']);
   });
 
   it('never skips a step or goes backwards', () => {
