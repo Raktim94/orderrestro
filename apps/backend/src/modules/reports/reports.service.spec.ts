@@ -289,3 +289,5 @@ describe('ReportsService sales-variance', () => {
     ).rejects.toBeInstanceOf(BadRequestException);
   });
 });
+#   R e - t r i g g e r   C I  
+ 
