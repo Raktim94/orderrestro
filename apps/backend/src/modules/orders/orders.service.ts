@@ -349,7 +349,7 @@ export class OrdersService {
         })) > 0;
       if (hasZones && !dto.delivery) {
         throw new BadRequestException(
-          'Delivery orders need an address, pincode and phone',
+          'Delivery orders need an address and phone',
         );
       }
       delivery = {
@@ -361,7 +361,10 @@ export class OrdersService {
         deliveryPincode: dto.delivery?.pincode,
         deliveryPhone: dto.delivery?.phone,
       };
-      if (hasZones && dto.delivery) {
+      // Zone fee/minimum apply only when a pincode was given: pincode is
+      // optional on staff-created deliveries (address + phone can be
+      // enough for a counter that knows its own area).
+      if (hasZones && dto.delivery?.pincode) {
         const zone = await this.prisma.deliveryZone.findFirst({
           where: {
             branchId,
@@ -425,6 +428,7 @@ export class OrdersService {
           guestCount: dto.guestCount,
           customerId: dto.customerId,
           guestName: dto.guestName,
+          guestPhone: dto.guestPhone,
           notes: dto.notes,
           clientRequestId: options.clientRequestId,
           ...(options.historical
@@ -1032,6 +1036,7 @@ export class OrdersService {
         printerConnection: true,
         printerHost: true,
         printerPort: true,
+        printerName: true,
       },
     });
     return (
@@ -1039,6 +1044,7 @@ export class OrdersService {
         printerConnection: 'USB',
         printerHost: null,
         printerPort: 9100,
+        printerName: null,
       }
     );
   }
@@ -2922,6 +2928,7 @@ export class OrdersService {
           guestCount: order.guestCount,
           customerId: order.customerId,
           guestName: order.guestName,
+          guestPhone: order.guestPhone,
           notes: joinOrderNotes(order.notes, `Split from ${order.orderNumber}`),
           clientRequestId: `split:${dto.requestId}`,
           createdById: userId,
