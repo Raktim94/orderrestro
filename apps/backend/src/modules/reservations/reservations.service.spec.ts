@@ -5,6 +5,8 @@ function buildService(overrides: {
   due?: unknown[];
   claimCount?: number;
   notifyError?: Error;
+  emailConfigured?: boolean;
+  emailError?: Error;
 }) {
   const reservation = {
     id: 'res-1',
@@ -15,6 +17,13 @@ function buildService(overrides: {
     status: 'CONFIRMED',
     reminderSentAt: null,
   };
+  const created = {
+    ...reservation,
+    email: 'ada@example.com',
+    phone: null,
+    channel: 'STAFF',
+    tableId: null,
+  };
   const prisma = {
     reservation: {
       findMany: jest.fn().mockResolvedValue(overrides.due ?? [reservation]),
@@ -22,8 +31,27 @@ function buildService(overrides: {
         .fn()
         .mockResolvedValue({ count: overrides.claimCount ?? 1 }),
       update: jest.fn().mockResolvedValue(reservation),
+      create: jest.fn().mockResolvedValue(created),
     },
+    branch: {
+      findUnique: jest.fn().mockResolvedValue({
+        name: 'Demo Bistro',
+        phone: '+91 12345',
+        restaurant: { timezone: 'Asia/Kolkata' },
+      }),
+    },
+    $transaction: jest.fn((fn: (tx: unknown) => unknown) =>
+      Promise.resolve(
+        fn({
+          reservation: { create: prismaReservationCreate(created) },
+          table: { update: jest.fn().mockResolvedValue({}) },
+        }),
+      ),
+    ),
   };
+  function prismaReservationCreate(value: unknown) {
+    return jest.fn().mockResolvedValue(value);
+  }
   const notifications = {
     notifyByPermission: overrides.notifyError
       ? jest.fn().mockRejectedValue(overrides.notifyError)
@@ -31,13 +59,28 @@ function buildService(overrides: {
   };
   const realtime = { emitToBranch: jest.fn() };
   const webhooks = { emitForBranch: jest.fn() };
+  const email = {
+    isConfigured: jest.fn(() => overrides.emailConfigured ?? false),
+    send: overrides.emailError
+      ? jest.fn().mockRejectedValue(overrides.emailError)
+      : jest.fn().mockResolvedValue(undefined),
+  };
   const service = new ReservationsService(
     prisma as never,
     realtime as never,
     notifications as never,
     webhooks as never,
+    email as never,
   );
-  return { service, prisma, notifications, realtime, reservation };
+  return {
+    service,
+    prisma,
+    notifications,
+    realtime,
+    email,
+    reservation,
+    created,
+  };
 }
 
 describe('ReservationsService.sendReminderReminders', () => {
@@ -117,5 +160,95 @@ describe('ReservationsService.sendReminderReminders', () => {
     });
     expect(realtime.emitToBranch).not.toHaveBeenCalled();
     expect(result).toEqual({ sent: 0, reservationIds: [] });
+  });
+
+  it('emails the guest a reminder when SMTP is configured and an address is on file', async () => {
+    const { service, email } = buildService({
+      emailConfigured: true,
+      due: [{ ...reservationFixture(), email: 'ada@example.com' }],
+    });
+
+    const result = await service.sendReminderReminders('branch-1');
+
+    expect(email.send).toHaveBeenCalledWith(
+      expect.objectContaining({
+        to: 'ada@example.com',
+        subject: expect.stringContaining('Demo Bistro'),
+        text: expect.stringContaining('Ada Lovelace'),
+      }),
+    );
+    expect(result).toEqual({ sent: 1, reservationIds: ['res-1'] });
+  });
+
+  it('does not email the guest when the staff notify failed and the claim was released', async () => {
+    const { service, email } = buildService({
+      emailConfigured: true,
+      notifyError: new Error('db down'),
+      due: [{ ...reservationFixture(), email: 'ada@example.com' }],
+    });
+
+    const result = await service.sendReminderReminders();
+
+    expect(email.send).not.toHaveBeenCalled();
+    expect(result.sent).toBe(0);
+  });
+});
+
+function reservationFixture() {
+  return {
+    id: 'res-1',
+    branchId: 'branch-1',
+    customerName: 'Ada Lovelace',
+    guestCount: 4,
+    reservedAt: new Date(Date.now() + 3 * 60 * 60 * 1000),
+    status: 'CONFIRMED',
+    reminderSentAt: null,
+    email: null as string | null,
+  };
+}
+
+describe('ReservationsService.create guest confirmation email', () => {
+  const dto = {
+    customerName: 'Ada Lovelace',
+    guestCount: 4,
+    reservedAt: new Date(Date.now() + 26 * 60 * 60 * 1000),
+    email: 'ada@example.com',
+  };
+
+  it('sends a confirmation email when SMTP is configured', async () => {
+    const { service, email } = buildService({ emailConfigured: true });
+
+    const created = await service.create('branch-1', dto as never);
+
+    expect(created.id).toBe('res-1');
+    expect(email.isConfigured).toHaveBeenCalled();
+    expect(email.send).toHaveBeenCalledWith(
+      expect.objectContaining({
+        to: 'ada@example.com',
+        subject: expect.stringContaining('Reservation confirmed'),
+        text: expect.stringContaining('4 guest(s)'),
+      }),
+    );
+  });
+
+  it('skips the email when SMTP is not configured, without failing the booking', async () => {
+    const { service, email } = buildService({ emailConfigured: false });
+
+    const created = await service.create('branch-1', dto as never);
+
+    expect(created.id).toBe('res-1');
+    expect(email.send).not.toHaveBeenCalled();
+  });
+
+  it('still returns the booking when sending the email fails', async () => {
+    const { service, email } = buildService({
+      emailConfigured: true,
+      emailError: new Error('smtp down'),
+    });
+
+    const created = await service.create('branch-1', dto as never);
+
+    expect(created.id).toBe('res-1');
+    expect(email.send).toHaveBeenCalled();
   });
 });
