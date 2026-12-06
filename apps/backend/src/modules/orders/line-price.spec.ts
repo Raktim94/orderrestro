@@ -78,7 +78,12 @@ describe('weighed lines', () => {
     expect(line.priced.lineTotal).toBe(200);
     expect(line.menuItem.price).toBe(200);
     expect(line.menuItem.name).toBe('Mysore Pak (250 g)');
-    expect(line.weighted).toEqual({ weightGrams: 250, weightPricePerKg: 800 });
+    expect(line.weighted).toEqual({
+      weightGrams: 250,
+      weightPricePerKg: 800,
+      grossWeightGrams: null,
+      tareWeightGrams: null,
+    });
   });
 
   it('rounds the weighed charge to 2 decimals', () => {
@@ -107,6 +112,46 @@ describe('weighed lines', () => {
     expect(() =>
       (svc() as any).buildLine(
         { menuItemId: 'm1', quantity: 1, modifierIds: [], weightGrams: 100 },
+        new Map([['m1', menuItem]]),
+        new Map(),
+        'INCLUSIVE',
+        false,
+      ),
+    ).toThrow(/not sold by weight/);
+  });
+
+  it('derives net from gross minus tare and snapshots all three', () => {
+    const line = build({ grossWeightGrams: 1200, tareWeightGrams: 200 });
+    expect(line.weighted).toEqual({
+      weightGrams: 1000,
+      weightPricePerKg: 800,
+      grossWeightGrams: 1200,
+      tareWeightGrams: 200,
+    });
+    expect(line.priced.lineTotal).toBe(800);
+    // A consistent explicit net is accepted.
+    expect(
+      build({ grossWeightGrams: 1200, tareWeightGrams: 200, weightGrams: 1000 })
+        .weighted.weightGrams,
+    ).toBe(1000);
+  });
+
+  it('rejects inconsistent gross/tare/net combinations', () => {
+    expect(() =>
+      build({ grossWeightGrams: 1200, tareWeightGrams: 200, weightGrams: 999 }),
+    ).toThrow(/gross minus tare/);
+    expect(() =>
+      build({ grossWeightGrams: 200, tareWeightGrams: 200 }),
+    ).toThrow(/tare must be less/);
+    expect(() => build({ tareWeightGrams: 50 })).toThrow(/tare needs a gross/);
+    expect(() =>
+      (svc() as any).buildLine(
+        {
+          menuItemId: 'm1',
+          quantity: 1,
+          modifierIds: [],
+          grossWeightGrams: 500,
+        },
         new Map([['m1', menuItem]]),
         new Map(),
         'INCLUSIVE',

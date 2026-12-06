@@ -10,6 +10,14 @@ export interface CartLine {
   // Weighed lines: grams weighed at the till. Quantity stays 1 and
   // unitPrice is the weighed charge (server recomputes authoritatively).
   weightGrams?: number;
+  grossWeightGrams?: number;
+  tareWeightGrams?: number;
+}
+
+/** Gross/tare capture for a weighed line; net = gross - tare. */
+export interface Weighing {
+  grossWeightGrams: number;
+  tareWeightGrams: number;
 }
 
 export type PortionKind = "HALF" | "FULL" | "CUSTOM";
@@ -34,8 +42,9 @@ export function cartLineName(line: CartLine, t: (key: string) => string = (key) 
   return `${name} (${label})`;
 }
 
-export function cartLineKey(menuItemId: string, modifierIds: string[], portion?: Portion, weightGrams?: number): string {
+export function cartLineKey(menuItemId: string, modifierIds: string[], portion?: Portion, weightGrams?: number, grossWeightGrams?: number, tareWeightGrams?: number): string {
   const p = portion ? `${portion.kind}:${portion.customLabel ?? ""}:${portion.customPrice ?? ""}` : "";
   const w = weightGrams != null ? `w:${weightGrams}` : "";
-  return `${menuItemId}::${[...modifierIds].sort().join(",")}::${p}::${w}`;
+  const g = grossWeightGrams != null ? `g:${grossWeightGrams}:${tareWeightGrams ?? 0}` : "";
+  return `${menuItemId}::${[...modifierIds].sort().join(",")}::${p}::${w}::${g}`;
 }

@@ -170,6 +170,8 @@ function toEscposOrder(
       weightPricePerKgSnapshot: item.weightPricePerKgSnapshot
         ? Number(item.weightPricePerKgSnapshot)
         : null,
+      grossWeightGrams: item.grossWeightGrams ?? null,
+      tareWeightGrams: item.tareWeightGrams ?? null,
       modifiers: item.modifiers.map((m) => ({
         nameSnapshot: m.nameSnapshot,
         priceAdjSnapshot: Number(m.priceAdjSnapshot),

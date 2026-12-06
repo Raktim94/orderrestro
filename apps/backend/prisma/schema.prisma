@@ -1870,7 +1870,11 @@ model OrderItem {
   // Weighed lines: grams weighed for this line and the per-kg price frozen
   // at sale time (null on ordinary quantity-priced lines). Quantity stays
   // 1 on weighed lines; unitPriceSnapshot holds the weighed charge.
+  // weightGrams is always NET; gross/tare snapshot how it was derived
+  // when the till weighed a container (gross - tare = net, server-checked).
   weightGrams          Int?
+  grossWeightGrams     Int?
+  tareWeightGrams      Int?
   weightPricePerKgSnapshot Decimal? @db.Decimal(12, 2)
   cost         OrderItemCost?
 

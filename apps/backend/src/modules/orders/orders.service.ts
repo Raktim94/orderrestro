@@ -464,6 +464,8 @@ export class OrdersService {
               recipeVersion: line.menuItem.recipeVersion,
               weightGrams: line.weighted?.weightGrams ?? null,
               weightPricePerKgSnapshot: line.weighted?.weightPricePerKg ?? null,
+              grossWeightGrams: line.weighted?.grossWeightGrams ?? null,
+              tareWeightGrams: line.weighted?.tareWeightGrams ?? null,
               quantity: line.cartItem.quantity,
               lineTotal: line.priced.lineTotal,
               kitchenNote: line.cartItem.kitchenNote,
@@ -638,6 +640,8 @@ export class OrdersService {
               recipeVersion: line.menuItem.recipeVersion,
               weightGrams: line.weighted?.weightGrams ?? null,
               weightPricePerKgSnapshot: line.weighted?.weightPricePerKg ?? null,
+              grossWeightGrams: line.weighted?.grossWeightGrams ?? null,
+              tareWeightGrams: line.weighted?.tareWeightGrams ?? null,
               quantity: line.cartItem.quantity,
               lineTotal: line.priced.lineTotal,
               kitchenNote: line.cartItem.kitchenNote,
@@ -2952,6 +2956,10 @@ export class OrdersService {
             unitPriceSnapshot: item.unitPriceSnapshot,
             taxRateSnapshot: item.taxRateSnapshot,
             recipeVersion: item.recipeVersion,
+            weightGrams: item.weightGrams,
+            weightPricePerKgSnapshot: item.weightPricePerKgSnapshot,
+            grossWeightGrams: item.grossWeightGrams,
+            tareWeightGrams: item.tareWeightGrams,
             quantity: q,
             lineTotal: moved,
             kitchenNote: item.kitchenNote,
@@ -3046,8 +3054,12 @@ export class OrdersService {
     // snapshot, so KOTs, receipts, KDS and reports all show "(Half)" etc.
     let portionBase = Number(menuItem.price);
     let portionSuffix = '';
-    let weighted: { weightGrams: number; weightPricePerKg: number } | null =
-      null;
+    let weighted: {
+      weightGrams: number;
+      weightPricePerKg: number;
+      grossWeightGrams: number | null;
+      tareWeightGrams: number | null;
+    } | null = null;
     if (menuItem.soldByWeight) {
       // Weighed lines price from the scale/manual weight, never from a
       // client-sent price: charge = per-kg price x grams, rounded once
@@ -3068,15 +3080,49 @@ export class OrdersService {
           `${menuItem.name} has no per-kg price configured`,
         );
       }
-      const grams = cartItem.weightGrams;
+      // Gross/tare capture: when a gross weight is sent, net is derived
+      // server-side as gross - tare and must agree with any net sent.
+      let grams = cartItem.weightGrams;
+      let grossWeightGrams: number | null = null;
+      let tareWeightGrams: number | null = null;
+      if (cartItem.grossWeightGrams != null) {
+        const tare = cartItem.tareWeightGrams ?? 0;
+        if (tare < 0 || tare >= cartItem.grossWeightGrams) {
+          throw new BadRequestException(
+            `${menuItem.name}: tare must be less than the gross weight`,
+          );
+        }
+        const net = cartItem.grossWeightGrams - tare;
+        if (grams != null && grams !== net) {
+          throw new BadRequestException(
+            `${menuItem.name}: net weight must equal gross minus tare (${net} g)`,
+          );
+        }
+        grams = net;
+        grossWeightGrams = cartItem.grossWeightGrams;
+        tareWeightGrams = tare;
+      } else if (cartItem.tareWeightGrams != null) {
+        throw new BadRequestException(
+          `${menuItem.name}: tare needs a gross weight`,
+        );
+      }
       if (grams == null) {
         throw new BadRequestException(`${menuItem.name} needs a weight`);
       }
       const perKg = Number(menuItem.weightPricePerKg);
       portionBase = round2((perKg * grams) / 1000);
-      weighted = { weightGrams: grams, weightPricePerKg: perKg };
+      weighted = {
+        weightGrams: grams,
+        weightPricePerKg: perKg,
+        grossWeightGrams,
+        tareWeightGrams,
+      };
       portionSuffix = ` (${grams} g)`;
-    } else if (cartItem.weightGrams != null) {
+    } else if (
+      cartItem.weightGrams != null ||
+      cartItem.grossWeightGrams != null ||
+      cartItem.tareWeightGrams != null
+    ) {
       throw new BadRequestException(`${menuItem.name} is not sold by weight`);
     } else if (cartItem.portion === 'HALF' || cartItem.portion === 'FULL') {
       if (menuItem.halfPrice == null) {
