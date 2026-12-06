@@ -187,6 +187,10 @@ model Branch {
   printerConnection   String  @default("USB")
   printerHost         String?
   printerPort         Int     @default(9100)
+  // Windows only: name of the installed Windows printer queue to print to
+  // (e.g. "POS-X Thermal Printer") when the printer is attached over USB.
+  // Null = auto-detect a POS/thermal queue, else the Windows default printer.
+  printerName         String?
 
   isActive  Boolean  @default(true)
   createdAt DateTime @default(now())
