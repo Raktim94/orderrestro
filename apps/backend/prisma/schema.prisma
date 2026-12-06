@@ -1850,6 +1850,13 @@ model OrderItem {
   kitchenNote String?
   status      KotItemStatus @default(NEW)
 
+  // Per-diner assignment (#203): which seat/diner this line is for and any
+  // allergy/dietary instruction staff recorded for that diner. Staff-entered
+  // communication only — never inferred, never presented as proof a dish is
+  // safe. Kitchen-facing: kept out of customer receipts and public APIs.
+  seatNumber  Int?
+  allergyNote String?
+
   // Recipe costing. portionRatio: share of a full portion's stock this line uses (Half = the
   // item's halfPortionRatio, else 1), frozen when the sale was paid. The production COST of the
   // line lives in OrderItemCost, a separate table, because order rows are returned to waiters,

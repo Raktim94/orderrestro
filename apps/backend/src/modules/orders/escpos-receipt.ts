@@ -281,6 +281,8 @@ export interface EscposKotOrder {
     nameSnapshot: string;
     quantity: number;
     kitchenNote: string | null;
+    seatNumber?: number | null;
+    allergyNote?: string | null;
     modifiers: { nameSnapshot: string }[];
   }[];
 }
@@ -335,6 +337,16 @@ export function buildKotEscPosJob({
   let units = 0;
   for (const item of order.items) {
     units += item.quantity;
+    // Per-diner allergy (#203): kitchen-only, and worded as a prompt to
+    // verify with the server — never as a guarantee about the dish.
+    if (item.allergyNote) {
+      w.text(
+        `ALLERGY${item.seatNumber != null ? ` — Seat ${item.seatNumber}` : ''}: ${item.allergyNote} — please confirm with server`,
+        { bold: true, size: 'tall' },
+      );
+    } else if (item.seatNumber != null) {
+      w.text(`Seat ${item.seatNumber}`, { bold: true });
+    }
     w.text(`${item.quantity} x ${item.nameSnapshot}`, {
       bold: true,
       size: 'tall',
