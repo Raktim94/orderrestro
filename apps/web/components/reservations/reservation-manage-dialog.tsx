@@ -4,6 +4,7 @@ import { useStaffFormat, type StaffFormat } from "@/hooks/use-staff-format";
 import { useI18n } from "@/lib/i18n/context";
 import type { DepositPaymentMethodDto } from "@nodedr-restaurant/types";
 import { Check, MessageCircle, Phone, Users, X } from "lucide-react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "@/lib/toast";
 import { Badge } from "@/components/ui/badge";
@@ -11,7 +12,9 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { ChannelBadge } from "@/components/orders/channel-badges";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { useManagedOrders } from "@/hooks/use-orders";
 import {
+  useApplyDeposit,
   useRecordDepositPayment,
   useRefundDeposit,
   useSetDeposit,
@@ -38,6 +41,105 @@ const when = (fmt: StaffFormat, iso: string) =>
     hour: "numeric",
     minute: "2-digit",
   });
+
+// Apply the held deposit to an open bill (the money becomes a real Payment
+// on that order server-side). Keyed by reservation id from the parent so
+// switching bookings mounts a fresh picker. Two-step confirm: applying
+// moves the full held amount and cannot be undone from this dialog —
+// giving it back afterwards is an order refund.
+function DepositApplyRow({
+  branchId,
+  reservationId,
+  heldLabel,
+  fmt,
+}: {
+  branchId: string | null;
+  reservationId: string;
+  heldLabel: string;
+  fmt: StaffFormat;
+}) {
+  const { t } = useI18n();
+  const queryClient = useQueryClient();
+  const applyDeposit = useApplyDeposit(branchId);
+  const orders = useManagedOrders(branchId, "active");
+  const [orderId, setOrderId] = useState("");
+  const [confirming, setConfirming] = useState(false);
+  const openOrders = (orders.data ?? []).filter(
+    (o) => o.status !== "PAID" && o.status !== "CANCELLED",
+  );
+  const selected = openOrders.find((o) => o.id === orderId);
+
+  if (orders.isLoading) return null;
+  if (openOrders.length === 0)
+    return (
+      <p className="text-xs text-muted-foreground">
+        {t("No open bills to apply this deposit to.")}
+      </p>
+    );
+
+  return (
+    <div className="flex gap-2">
+      <select
+        className="min-w-0 flex-1 rounded-md border border-input bg-background px-2 text-sm"
+        value={orderId}
+        onChange={(e) => {
+          setOrderId(e.target.value);
+          setConfirming(false);
+        }}
+        aria-label={t("Choose a bill")}
+      >
+        <option value="">{t("Choose a bill")}</option>
+        {openOrders.map((o) => (
+          <option key={o.id} value={o.id}>
+            #{o.orderNumber} · {fmt.currency(o.totalAmount)}
+            {o.table ? ` · ${o.table.name ?? o.table.number}` : ""}
+          </option>
+        ))}
+      </select>
+      {confirming ? (
+        <>
+          <Button
+            size="sm"
+            disabled={applyDeposit.isPending || !selected}
+            onClick={() =>
+              selected &&
+              applyDeposit.mutate(
+                { id: reservationId, orderId: selected.id },
+                {
+                  onSuccess: () => {
+                    toast.success(t("Deposit applied to bill"));
+                    void queryClient.invalidateQueries({ queryKey: ["orders"] });
+                    setConfirming(false);
+                    setOrderId("");
+                  },
+                  onError: (err) =>
+                    toast.error(err instanceof Error ? err.message : t("Something went wrong")),
+                },
+              )
+            }
+          >
+            {t("Apply {amount} to bill #{orderNumber}?", {
+              amount: heldLabel,
+              orderNumber: selected?.orderNumber ?? "",
+            })}
+          </Button>
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={applyDeposit.isPending}
+            onClick={() => setConfirming(false)}
+          >
+            {t("Cancel")}
+          </Button>
+        </>
+      ) : (
+        <Button size="sm" variant="outline" disabled={!selected} onClick={() => setConfirming(true)}>
+          {t("Apply to bill")}
+        </Button>
+      )}
+    </div>
+  );
+}
 
 // Manage window for a table booking: see who/when, call or WhatsApp the
 // guest, and accept / reject / cancel it.
@@ -276,6 +378,15 @@ export function ReservationManageDialog({
                         {t("Refund deposit")}
                       </Button>
                     </div>
+                  )}
+                  {depHeld > 0 && (
+                    <DepositApplyRow
+                      key={r.id}
+                      branchId={branchId}
+                      reservationId={r.id}
+                      heldLabel={fmt.currency(depHeld)}
+                      fmt={fmt}
+                    />
                   )}
                   {!r.deposit && (
                     <div className="flex gap-2">
