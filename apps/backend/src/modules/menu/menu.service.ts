@@ -114,8 +114,34 @@ export class MenuService {
     return item;
   }
 
+  /**
+   * Weighed items need a positive per-kg price and cannot also be combos
+   * or portioned items: the charge is computed from the weighed grams,
+   * so a half portion or combo bundle would make the price meaningless.
+   */
+  private assertWeightedItem(input: {
+    soldByWeight?: boolean | null;
+    weightPricePerKg?: number | null;
+    halfPrice?: number | null;
+    isCombo?: boolean | null;
+  }) {
+    if (!input.soldByWeight) return;
+    if (input.weightPricePerKg == null || !(input.weightPricePerKg > 0)) {
+      throw new BadRequestException(
+        'Weighed items need a per-kg price above zero',
+      );
+    }
+    if (input.halfPrice != null) {
+      throw new BadRequestException('Weighed items cannot have half portions');
+    }
+    if (input.isCombo) {
+      throw new BadRequestException('Combos cannot be sold by weight');
+    }
+  }
+
   async createItem(branchId: string, dto: MenuItemDto) {
     const { modifierGroupIds, ...rest } = dto;
+    this.assertWeightedItem(rest);
     await this.assertModifierGroupsInBranch(branchId, modifierGroupIds);
     return this.prisma.menuItem.create({
       data: {
@@ -141,6 +167,22 @@ export class MenuService {
     const existing = await this.getItem(branchId, id);
     // Editors may send an entire cached item. Only the pause endpoint changes the pause.
     const { modifierGroupIds, pausedUntil: _pause, ...rest } = dto; // eslint-disable-line @typescript-eslint/no-unused-vars
+    this.assertWeightedItem({
+      soldByWeight: rest.soldByWeight ?? existing.soldByWeight,
+      weightPricePerKg:
+        rest.weightPricePerKg !== undefined
+          ? rest.weightPricePerKg
+          : existing.weightPricePerKg == null
+            ? null
+            : Number(existing.weightPricePerKg),
+      halfPrice:
+        rest.halfPrice !== undefined
+          ? rest.halfPrice
+          : existing.halfPrice == null
+            ? null
+            : Number(existing.halfPrice),
+      isCombo: existing.isCombo,
+    });
     if (modifierGroupIds) {
       await this.assertModifierGroupsInBranch(branchId, modifierGroupIds);
     }
@@ -514,7 +556,10 @@ export class MenuService {
     comboItemId: string,
     components: { componentItemId: string; quantity: number }[],
   ) {
-    await this.getItem(branchId, comboItemId);
+    const comboItem = await this.getItem(branchId, comboItemId);
+    if (comboItem.soldByWeight && components.length > 0) {
+      throw new BadRequestException('Weighed items cannot be combos');
+    }
     if (components.some((c) => c.componentItemId === comboItemId)) {
       throw new BadRequestException(
         'A combo cannot include itself as a component',

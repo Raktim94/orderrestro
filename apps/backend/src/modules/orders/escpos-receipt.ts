@@ -72,6 +72,8 @@ export interface EscposReceiptOrder {
     unitPriceSnapshot: number;
     lineTotal: number;
     taxRateSnapshot: number;
+    weightGrams?: number | null;
+    weightPricePerKgSnapshot?: number | null;
     modifiers: { nameSnapshot: string; priceAdjSnapshot: number }[];
   }[];
   payments: {
@@ -168,6 +170,11 @@ export function buildReceiptEscPosJob({
       money(item.lineTotal),
       { indent: 2 },
     );
+    if (item.weightGrams != null) {
+      w.text(
+        `  ${item.weightGrams} g @ ${money(item.weightPricePerKgSnapshot ?? 0)}/kg`,
+      );
+    }
     if (Number(item.taxRateSnapshot) > 0) {
       w.text(`  ${taxLabel} @ ${item.taxRateSnapshot}%`);
     }

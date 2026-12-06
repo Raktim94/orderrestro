@@ -74,7 +74,10 @@ export class PublicMenuService {
       orderBy: { sortOrder: 'asc' },
       include: {
         items: {
-          where: { isActive: true },
+          // Weighed items need a weight at the till; customer channels have
+          // no weight entry yet, so they stay off the public/kiosk menu
+          // instead of failing at checkout with a missing weight.
+          where: { isActive: true, soldByWeight: false },
           orderBy: { sortOrder: 'asc' },
           select: {
             id: true,

@@ -53,6 +53,10 @@ export const cartItemSchema = z.object({
   portion: z.enum(["HALF", "FULL", "CUSTOM"]).optional(),
   customPrice: z.number().nonnegative().max(1_000_000).optional(),
   customLabel: z.string().trim().max(40).optional(),
+  // Weighed lines only (menu item soldByWeight): grams weighed for this
+  // line. Server validates presence/absence against the menu item and
+  // computes the charge; never accepted as a price from the client.
+  weightGrams: z.number().int().positive().max(1_000_000).optional(),
 });
 export type CartItemDto = z.infer<typeof cartItemSchema>;
 

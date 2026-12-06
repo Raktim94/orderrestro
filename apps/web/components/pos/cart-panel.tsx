@@ -232,26 +232,32 @@ export function CartPanel({
                     </p>
                   </div>
                   <div className="flex items-center gap-1">
-                    <Button
-                      variant="outline"
-                      size="icon"
-                      className="h-9 w-9"
-                      aria-label={translate("Remove one {name}", { name })}
-                      onClick={() => onDecrement(line.key)}
-                    >
-                      <Minus className="h-3 w-3" />
-                    </Button>
-                    <span className="w-6 text-center text-sm tabular-nums" aria-label={translate("Quantity")}>{line.quantity}</span>
-                    <Button
-                      variant="outline"
-                      size="icon"
-                      className="h-9 w-9"
-                      aria-label={translate("Add one {name}", { name })}
-                      disabled={pauseLabels.has(line.menuItemId)}
-                      onClick={() => onIncrement(line.key)}
-                    >
-                      <Plus className="h-3 w-3" />
-                    </Button>
+                    {/* Weighed lines are quantity-1 by construction; the
+                        weight itself is the quantity. */}
+                    {line.weightGrams == null && (
+                      <>
+                        <Button
+                          variant="outline"
+                          size="icon"
+                          className="h-9 w-9"
+                          aria-label={translate("Remove one {name}", { name })}
+                          onClick={() => onDecrement(line.key)}
+                        >
+                          <Minus className="h-3 w-3" />
+                        </Button>
+                        <span className="w-6 text-center text-sm tabular-nums" aria-label={translate("Quantity")}>{line.quantity}</span>
+                        <Button
+                          variant="outline"
+                          size="icon"
+                          className="h-9 w-9"
+                          aria-label={translate("Add one {name}", { name })}
+                          disabled={pauseLabels.has(line.menuItemId)}
+                          onClick={() => onIncrement(line.key)}
+                        >
+                          <Plus className="h-3 w-3" />
+                        </Button>
+                      </>
+                    )}
                     <Button
                       variant="ghost"
                       size="icon"
