@@ -5,6 +5,7 @@ import {
   Logger,
   NotFoundException,
 } from '@nestjs/common';
+import { Cron } from '@nestjs/schedule';
 import { Prisma } from '@prisma/client';
 import type {
   CreateReservationDto,
@@ -316,5 +317,89 @@ export class ReservationsService {
       });
     }
     return updated;
+  }
+
+  /**
+   * Remind staff about reservations starting within the next 24 hours that
+   * no reminder has been sent for yet. Runs on a cron (all branches) and can
+   * be triggered manually for one branch via POST /v1/reservations/reminders/send.
+   *
+   * Each due reservation is claimed atomically (updateMany on
+   * reminderSentAt: null) before notifying, so concurrent ticks or a manual
+   * trigger racing the cron can never notify twice for the same booking.
+   * If the notification itself fails the claim is released, so the next tick
+   * retries instead of the reminder being silently lost.
+   */
+  async sendReminderReminders(branchId?: string) {
+    const now = new Date();
+    const windowEnd = new Date(now.getTime() + 24 * 60 * 60 * 1000);
+    const due = await this.prisma.reservation.findMany({
+      where: {
+        ...(branchId ? { branchId } : {}),
+        status: { in: ['RESERVED', 'CONFIRMED'] },
+        reservedAt: { gte: now, lt: windowEnd },
+        reminderSentAt: null,
+      },
+      orderBy: { reservedAt: 'asc' },
+    });
+
+    let sent = 0;
+    const reservationIds: string[] = [];
+    for (const reservation of due) {
+      const claimed = await this.prisma.reservation.updateMany({
+        where: { id: reservation.id, reminderSentAt: null },
+        data: { reminderSentAt: new Date() },
+      });
+      if (claimed.count === 0) continue;
+
+      try {
+        await this.notifications.notifyByPermission(
+          reservation.branchId,
+          'reservations.manage',
+          {
+            type: 'reservation.reminder',
+            title: 'Upcoming reservation reminder',
+            body: `${reservation.customerName} — party of ${reservation.guestCount}, ${new Date(
+              reservation.reservedAt,
+            ).toLocaleString()}`,
+            entity: 'Reservation',
+            entityId: reservation.id,
+          },
+        );
+      } catch (err) {
+        await this.prisma.reservation
+          .update({
+            where: { id: reservation.id },
+            data: { reminderSentAt: null },
+          })
+          .catch(() => {});
+        this.logger.warn(
+          `Failed to send reminder for reservation ${reservation.id}: ${err instanceof Error ? err.message : String(err)}`,
+        );
+        continue;
+      }
+
+      this.realtime.emitToBranch(reservation.branchId, 'reservation.reminder', {
+        id: reservation.id,
+      });
+      sent += 1;
+      reservationIds.push(reservation.id);
+    }
+    return { sent, reservationIds };
+  }
+
+  /** Every 15 minutes: remind staff about reservations starting within 24 hours. */
+  @Cron('0 */15 * * * *')
+  async sendReminderRemindersCron() {
+    try {
+      const { sent } = await this.sendReminderReminders();
+      if (sent > 0) {
+        this.logger.log(`Sent ${sent} reservation reminder(s)`);
+      }
+    } catch (err) {
+      this.logger.error(
+        `Reservation reminder sweep failed: ${err instanceof Error ? err.message : String(err)}`,
+      );
+    }
   }
 }
