@@ -10,7 +10,11 @@ import {
 } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import {
+  applyDepositSchema,
   createReservationSchema,
+  recordDepositPaymentSchema,
+  refundDepositSchema,
+  setDepositSchema,
   updateReservationStatusSchema,
   type SessionUser,
 } from '@nodedr-restaurant/types';
@@ -49,6 +53,78 @@ export class ReservationsController {
   ) {
     await this.branchAccess.assertAccess(user.restaurantId, branchId);
     return this.reservationsService.create(branchId, body as never);
+  }
+
+  // --- Reservation deposits (#198): requested vs received vs refunded --
+  // Recording/applying needs reservations.manage; giving money back needs
+  // refunds.process, the same permission order refunds use.
+
+  @Auth('reservations.manage')
+  @Patch(':id/deposit')
+  @UsePipes(new ZodValidationPipe(setDepositSchema))
+  async setDeposit(
+    @CurrentUser() user: SessionUser,
+    @Query('branchId') branchId: string,
+    @Param('id') id: string,
+    @Body() body: unknown,
+  ) {
+    await this.branchAccess.assertAccess(user.restaurantId, branchId);
+    const { amount } = body as { amount: number };
+    return this.reservationsService.setDeposit(branchId, id, amount);
+  }
+
+  @Auth('reservations.manage')
+  @Post(':id/deposit/payments')
+  @UsePipes(new ZodValidationPipe(recordDepositPaymentSchema))
+  async recordDepositPayment(
+    @CurrentUser() user: SessionUser,
+    @Query('branchId') branchId: string,
+    @Param('id') id: string,
+    @Body() body: unknown,
+  ) {
+    await this.branchAccess.assertAccess(user.restaurantId, branchId);
+    return this.reservationsService.recordDepositPayment(
+      branchId,
+      id,
+      body as never,
+      user.id,
+    );
+  }
+
+  @Auth('refunds.process')
+  @Post(':id/deposit/refunds')
+  @UsePipes(new ZodValidationPipe(refundDepositSchema))
+  async refundDeposit(
+    @CurrentUser() user: SessionUser,
+    @Query('branchId') branchId: string,
+    @Param('id') id: string,
+    @Body() body: unknown,
+  ) {
+    await this.branchAccess.assertAccess(user.restaurantId, branchId);
+    return this.reservationsService.refundDeposit(
+      branchId,
+      id,
+      body as never,
+      user.id,
+    );
+  }
+
+  @Auth('reservations.manage')
+  @Post(':id/deposit/apply')
+  @UsePipes(new ZodValidationPipe(applyDepositSchema))
+  async applyDeposit(
+    @CurrentUser() user: SessionUser,
+    @Query('branchId') branchId: string,
+    @Param('id') id: string,
+    @Body() body: unknown,
+  ) {
+    await this.branchAccess.assertAccess(user.restaurantId, branchId);
+    return this.reservationsService.applyDeposit(
+      branchId,
+      id,
+      body as never,
+      user.id,
+    );
   }
 
   /**

@@ -129,6 +129,7 @@ export class KotPrintService {
         ticket: {
           number: kot.ticketNumber,
           station: kot.station?.name ?? null,
+          course: kot.courseNameSnapshot ?? null,
           reprint: copy,
         },
         order: {

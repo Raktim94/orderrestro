@@ -41,6 +41,11 @@ export const menuItemSchema = z.object({
   price: z.coerce.number().nonnegative(),
   // Set to enable the Half / Full / Custom portion picker; `price` is the full portion.
   halfPrice: z.number().nonnegative().nullable().optional(),
+  // Sold by weight: charge is weightPricePerKg (tax-inclusive, like
+  // `price`) x weighed grams, computed server-side. Mutually exclusive
+  // with portions; combos are rejected server-side.
+  soldByWeight: z.boolean().default(false),
+  weightPricePerKg: z.coerce.number().positive().nullable().optional(),
   taxRatePercent: z.coerce.number().min(0).max(100).default(0),
   costPrice: z.coerce.number().nonnegative().optional(),
   prepTimeMinutes: z.number().int().nonnegative().optional(),
@@ -56,9 +61,21 @@ export const menuItemSchema = z.object({
   availableTo: z.string().regex(/^\d{2}:\d{2}$/).optional(),
   barcode: z.string().optional(),
   isActive: z.boolean().default(true),
+  // Course this item belongs to by default (Starters/Mains/...); null = none.
+  defaultCourseId: z.string().nullable().optional(),
   modifierGroupIds: z.array(z.string()).default([]),
 });
 export type MenuItemDto = z.infer<typeof menuItemSchema>;
+
+export const courseSchema = z.object({
+  name: z.string().trim().min(1).max(80),
+  sortOrder: z.number().int().default(0),
+  isActive: z.boolean().default(true),
+});
+export type CourseDto = z.infer<typeof courseSchema>;
+
+export const updateCourseSchema = courseSchema.partial();
+export type UpdateCourseDto = z.infer<typeof updateCourseSchema>;
 
 export const menuItemPauseSchema = z.union([
   z.strictObject({ minutes: z.number().int().min(1).max(1440) }),

@@ -61,6 +61,8 @@ export function CartPanel({
   branchId = null,
   taxMode = "INCLUSIVE",
   ticketMode = "KDS",
+  courses = [],
+  onCourseChange,
 }: {
   lines: CartLine[];
   pauseLabels: ReadonlyMap<string, string>;
@@ -93,6 +95,9 @@ export function CartPanel({
   /** EXCLUSIVE branches show a pre-tax-free subtotal: prices are grossed up in addLine. */
   taxMode?: "INCLUSIVE" | "EXCLUSIVE";
   ticketMode?: "KDS" | "BILL_ONLY";
+  /** Active branch courses for the per-line course picker (empty = feature off). */
+  courses?: { id: string; name: string }[];
+  onCourseChange?: (key: string, courseId: string | undefined) => void;
 }) {
   const fmt = useStaffFormat();
   const { t: translate, t } = useI18n();
@@ -358,31 +363,54 @@ export function CartPanel({
                     ) : line.seatNumber != null ? (
                       <p className="text-xs text-muted-foreground">{t("Seat {number}", { number: line.seatNumber })}</p>
                     ) : null}
+                    {courses.length > 0 && onCourseChange && (
+                      <Select
+                        value={line.courseId ?? ""}
+                        onValueChange={(v) => onCourseChange(line.key, v || undefined)}
+                      >
+                        <SelectTrigger className="mt-1 h-8 w-40 text-xs" aria-label={translate("Course")}>
+                          <SelectValue placeholder={translate("No course")} />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {courses.map((c) => (
+                            <SelectItem key={c.id} value={c.id}>
+                              {c.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    )}
                     <p className="mt-1 text-sm font-medium tabular-nums text-foreground">
                       {fmt.currency(line.unitPrice * line.quantity)}
                     </p>
                   </div>
                   <div className="flex items-center gap-1">
-                    <Button
-                      variant="outline"
-                      size="icon"
-                      className="h-11 w-11"
-                      aria-label={translate("Remove one {name}", { name })}
-                      onClick={() => onDecrement(line.key)}
-                    >
-                      <Minus className="h-4 w-4" />
-                    </Button>
-                    <span className="w-8 text-center text-sm tabular-nums" aria-label={translate("Quantity")}>{line.quantity}</span>
-                    <Button
-                      variant="outline"
-                      size="icon"
-                      className="h-11 w-11"
-                      aria-label={translate("Add one {name}", { name })}
-                      disabled={pauseLabels.has(line.menuItemId)}
-                      onClick={() => onIncrement(line.key)}
-                    >
-                      <Plus className="h-4 w-4" />
-                    </Button>
+                    {/* Weighed lines are quantity-1 by construction; the
+                        weight itself is the quantity. */}
+                    {line.weightGrams == null && (
+                      <>
+                        <Button
+                          variant="outline"
+                          size="icon"
+                          className="h-11 w-11"
+                          aria-label={translate("Remove one {name}", { name })}
+                          onClick={() => onDecrement(line.key)}
+                        >
+                          <Minus className="h-4 w-4" />
+                        </Button>
+                        <span className="w-8 text-center text-sm tabular-nums" aria-label={translate("Quantity")}>{line.quantity}</span>
+                        <Button
+                          variant="outline"
+                          size="icon"
+                          className="h-11 w-11"
+                          aria-label={translate("Add one {name}", { name })}
+                          disabled={pauseLabels.has(line.menuItemId)}
+                          onClick={() => onIncrement(line.key)}
+                        >
+                          <Plus className="h-4 w-4" />
+                        </Button>
+                      </>
+                    )}
                     <Button
                       variant="ghost"
                       size="icon"

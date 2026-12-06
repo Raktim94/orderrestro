@@ -23,6 +23,7 @@ import {
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import {
+  useCourses,
   useStations,
   useUpdateMenuItem,
   useUploadItemImage,
@@ -53,8 +54,11 @@ export function EditItemDialog({
   const [name, setName] = useState(item.name);
   const [categoryId, setCategoryId] = useState(item.categoryId);
   const [stationId, setStationId] = useState(item.stationId ?? "");
+  const [defaultCourseId, setDefaultCourseId] = useState(item.defaultCourseId ?? "");
   const [price, setPrice] = useState(item.price);
   const [halfPrice, setHalfPrice] = useState(item.halfPrice ?? "");
+  const [soldByWeight, setSoldByWeight] = useState(item.soldByWeight);
+  const [weightPricePerKg, setWeightPricePerKg] = useState(item.weightPricePerKg ?? "");
   const [taxRatePercent, setTaxRatePercent] = useState(item.taxRatePercent);
   const [isVeg, setIsVeg] = useState(item.isVeg);
   const [optionDrafts, setOptionDrafts] = useState<GroupDraft[]>(() => draftsFromItem(item));
@@ -67,6 +71,7 @@ export function EditItemDialog({
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const { data: stations } = useStations(branchId);
+  const { data: courses } = useCourses(branchId);
   const { data: settings } = useDisplaySettings(branchId);
   const { data: me, isLoading: meLoading } = useCurrentUser();
   const updateItem = useUpdateMenuItem(branchId);
@@ -139,8 +144,11 @@ export function EditItemDialog({
           name,
           categoryId,
           stationId: stationId || undefined,
+          defaultCourseId: defaultCourseId || null,
           price: Number(price),
-          halfPrice: halfPrice.trim() === "" ? null : Number(halfPrice),
+          halfPrice: soldByWeight || halfPrice.trim() === "" ? null : Number(halfPrice),
+          soldByWeight,
+          weightPricePerKg: soldByWeight ? Number(weightPricePerKg) : null,
           taxRatePercent: Number(taxRatePercent),
           isVeg,
           imageUrl,
@@ -289,6 +297,33 @@ export function EditItemDialog({
             </div>
 
             <div className="flex flex-col gap-2">
+              <div className="flex items-center justify-between rounded-xl border border-border/70 px-3.5 py-2.5">
+                <Label htmlFor="edit-by-weight" className="cursor-pointer font-medium">
+                  {t("Sold by weight")}
+                </Label>
+                <Switch id="edit-by-weight" checked={soldByWeight} onCheckedChange={setSoldByWeight} />
+              </div>
+              {soldByWeight && (
+                <>
+                  <Label htmlFor="edit-per-kg">{t("Price per kg")}</Label>
+                  <Input
+                    id="edit-per-kg"
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    value={weightPricePerKg}
+                    onChange={(e) => setWeightPricePerKg(e.target.value)}
+                    required
+                    className="rounded-xl"
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    {t("Weighed items are priced by weight at the till; they cannot have portions or be combos.")}
+                  </p>
+                </>
+              )}
+            </div>
+
+            <div className="flex flex-col gap-2">
               <Label>{t("Kitchen station")}</Label>
               <Select value={stationId} onValueChange={(v) => setStationId(v ?? "")}>
                 <SelectTrigger className="rounded-xl">
@@ -298,6 +333,22 @@ export function EditItemDialog({
                   {stations?.map((s) => (
                     <SelectItem key={s.id} value={s.id}>
                       {s.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="flex flex-col gap-2">
+              <Label>{t("Default course")}</Label>
+              <Select value={defaultCourseId} onValueChange={(v) => setDefaultCourseId(v ?? "")}>
+                <SelectTrigger className="rounded-xl">
+                  <SelectValue placeholder={t("No course")} />
+                </SelectTrigger>
+                <SelectContent>
+                  {(courses ?? []).filter((c) => c.isActive || c.id === defaultCourseId).map((c) => (
+                    <SelectItem key={c.id} value={c.id}>
+                      {c.name}
                     </SelectItem>
                   ))}
                 </SelectContent>

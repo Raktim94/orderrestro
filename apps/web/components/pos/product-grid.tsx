@@ -130,7 +130,9 @@ export function ProductGrid({
           Array.from({ length: 8 }).map((_, i) => <Skeleton key={i} className="h-full rounded-2xl" />)}
         {filtered?.map((item) => {
           const c = showCost ? costOf.get(item.id) : undefined;
-          const price = fmt.currency(toInclusivePrice(Number(item.price), Number(item.taxRatePercent ?? 0), taxMode));
+          const price = item.soldByWeight
+            ? `${fmt.currency(toInclusivePrice(Number(item.weightPricePerKg ?? 0), Number(item.taxRatePercent ?? 0), taxMode))}/kg`
+            : fmt.currency(toInclusivePrice(Number(item.price), Number(item.taxRatePercent ?? 0), taxMode));
           return (
             <button
               key={item.id}

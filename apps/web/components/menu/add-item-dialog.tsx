@@ -26,6 +26,7 @@ import { Switch } from "@/components/ui/switch";
 import { ItemOptionsEditor, problemWithDrafts, saveOptionDrafts, type GroupDraft } from "@/components/menu/item-options-editor";
 import { useQueryClient } from "@tanstack/react-query";
 import {
+  useCourses,
   useCreateMenuItem,
   useStations,
   useUploadItemImage,
@@ -46,8 +47,11 @@ export function AddItemDialog({
   const [name, setName] = useState("");
   const [categoryId, setCategoryId] = useState<string>("");
   const [stationId, setStationId] = useState<string>("");
+  const [defaultCourseId, setDefaultCourseId] = useState<string>("");
   const [price, setPrice] = useState("");
   const [halfPrice, setHalfPrice] = useState("");
+  const [soldByWeight, setSoldByWeight] = useState(false);
+  const [weightPricePerKg, setWeightPricePerKg] = useState("");
   const [taxRatePercent, setTaxRatePercent] = useState("5");
   const [isVeg, setIsVeg] = useState(true);
   const [optionDrafts, setOptionDrafts] = useState<GroupDraft[]>([]);
@@ -58,6 +62,7 @@ export function AddItemDialog({
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const { data: stations } = useStations(branchId);
+  const { data: courses } = useCourses(branchId);
   const { data: settings } = useDisplaySettings(branchId);
   const createItem = useCreateMenuItem(branchId);
   const uploadImage = useUploadItemImage();
@@ -68,7 +73,11 @@ export function AddItemDialog({
     setName("");
     setCategoryId("");
     setStationId("");
+    setDefaultCourseId("");
     setPrice("");
+    setHalfPrice("");
+    setSoldByWeight(false);
+    setWeightPricePerKg("");
     setTaxRatePercent("5");
     setIsVeg(true);
     setOptionDrafts([]);
@@ -120,8 +129,11 @@ export function AddItemDialog({
         name,
         categoryId,
         stationId: stationId || undefined,
+        defaultCourseId: defaultCourseId || null,
         price: Number(price),
-        halfPrice: halfPrice.trim() === "" ? undefined : Number(halfPrice),
+        halfPrice: soldByWeight || halfPrice.trim() === "" ? undefined : Number(halfPrice),
+        soldByWeight,
+        weightPricePerKg: soldByWeight ? Number(weightPricePerKg) : undefined,
         taxRatePercent: Number(taxRatePercent),
         isVeg,
         isVegan: false,
@@ -287,6 +299,33 @@ export function AddItemDialog({
             </div>
 
             <div className="flex flex-col gap-2">
+              <div className="flex items-center justify-between rounded-xl border border-border/70 px-3.5 py-2.5">
+                <Label htmlFor="add-by-weight" className="cursor-pointer font-medium">
+                  {t("Sold by weight")}
+                </Label>
+                <Switch id="add-by-weight" checked={soldByWeight} onCheckedChange={setSoldByWeight} />
+              </div>
+              {soldByWeight && (
+                <>
+                  <Label htmlFor="add-per-kg">{t("Price per kg")}</Label>
+                  <Input
+                    id="add-per-kg"
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    value={weightPricePerKg}
+                    onChange={(e) => setWeightPricePerKg(e.target.value)}
+                    required
+                    className="rounded-xl"
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    {t("Weighed items are priced by weight at the till; they cannot have portions or be combos.")}
+                  </p>
+                </>
+              )}
+            </div>
+
+            <div className="flex flex-col gap-2">
               <Label>{t("Kitchen station")}</Label>
               <Select value={stationId} onValueChange={(v) => setStationId(v ?? "")}>
                 <SelectTrigger className="rounded-xl">
@@ -296,6 +335,22 @@ export function AddItemDialog({
                   {stations?.map((s) => (
                     <SelectItem key={s.id} value={s.id}>
                       {s.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="flex flex-col gap-2">
+              <Label>{t("Default course")}</Label>
+              <Select value={defaultCourseId} onValueChange={(v) => setDefaultCourseId(v ?? "")}>
+                <SelectTrigger className="rounded-xl">
+                  <SelectValue placeholder={t("No course")} />
+                </SelectTrigger>
+                <SelectContent>
+                  {(courses ?? []).filter((c) => c.isActive).map((c) => (
+                    <SelectItem key={c.id} value={c.id}>
+                      {c.name}
                     </SelectItem>
                   ))}
                 </SelectContent>

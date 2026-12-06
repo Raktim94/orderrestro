@@ -18,7 +18,7 @@ import { ProductGrid } from "@/components/pos/product-grid";
 import { Card } from "@/components/ui/card";
 import { useBranch } from "@/hooks/use-branch";
 import { useDisplaySettings } from "@/hooks/use-settings";
-import { useMenuItems, type MenuItem } from "@/hooks/use-menu";
+import { useCourses, useMenuItems, type MenuItem } from "@/hooks/use-menu";
 import { toInclusivePrice } from "@/lib/pricing-preview";
 import { findItemByCode, pushKey, SCAN_MAX_GAP_MS, type ScanBuffer } from "@/lib/pos-scan";
 import { useMenuPauseLabels } from "@/hooks/use-menu-pauses";
@@ -49,6 +49,9 @@ function PosPageInner() {
   const fmt = useStaffFormat();
   const { branchId, isLoading: branchLoading } = useBranch();
   const menu = useMenuItems(branchId);
+  const { data: coursesData } = useCourses(branchId);
+  const activeCourses = (coursesData ?? []).filter((c) => c.isActive);
+  const courseNameById = new Map(activeCourses.map((c) => [c.id, c.name]));
   const queryClient = useQueryClient();
   const { t: translate, t } = useI18n();
   const allItems = menu.data;
@@ -171,15 +174,21 @@ function PosPageInner() {
     modifierIds: string[],
     modifierLabel: string,
     portion?: Portion,
+    courseId?: string,
+    weightGrams?: number,
     diner?: DinerAssignment,
   ) => {
-    const key = cartLineKey(menuItemId, modifierIds, portion, diner?.seatNumber, diner?.allergyNote);
+    const key = cartLineKey(menuItemId, modifierIds, portion, courseId, weightGrams, diner?.seatNumber, diner?.allergyNote);
     setLines((prev) => {
-      const existing = prev.find((l) => l.key === key);
-      if (existing) {
-        return prev.map((l) => (l.key === key ? { ...l, quantity: l.quantity + 1 } : l));
+      // Weighed lines never merge into a quantity: each weighing is its
+      // own line (the server only accepts quantity 1 for them).
+      if (weightGrams == null) {
+        const existing = prev.find((l) => l.key === key);
+        if (existing) {
+          return prev.map((l) => (l.key === key ? { ...l, quantity: l.quantity + 1 } : l));
+        }
       }
-      return [...prev, { key, menuItemId, name, unitPrice, quantity: 1, modifierIds, modifierLabel, portion, seatNumber: diner?.seatNumber, allergyNote: diner?.allergyNote }];
+      return [...prev, { key, menuItemId, name, unitPrice, quantity: 1, modifierIds, modifierLabel, portion, courseId, courseName: courseId ? courseNameById.get(courseId) : undefined, weightGrams, seatNumber: diner?.seatNumber, allergyNote: diner?.allergyNote }];
     });
     setCartAnnouncement(translate("{name} added to cart", { name }));
   };
@@ -190,7 +199,7 @@ function PosPageInner() {
       toast.warning(`${item.name} · ${pause}`);
       return;
     }
-    if (item.modifierGroups.length > 0 || item.halfPrice != null) {
+    if (item.modifierGroups.length > 0 || item.halfPrice != null || item.soldByWeight) {
       setPickerItem(item);
       return;
     }
@@ -200,6 +209,8 @@ function PosPageInner() {
       toInclusivePrice(Number(item.price), Number(item.taxRatePercent ?? 0), taxMode),
       [],
       "",
+      undefined,
+      item.defaultCourseId ?? undefined,
     );
   };
 
@@ -241,7 +252,7 @@ function PosPageInner() {
     return () => window.removeEventListener("keydown", onKey);
   }, [translate, pickerItem]);
 
-  const handleModifierConfirm = (modifierIds: string[], modifierLabel: string, portion?: Portion, diner?: DinerAssignment) => {
+  const handleModifierConfirm = (modifierIds: string[], modifierLabel: string, portion?: Portion, weightGrams?: number, diner?: DinerAssignment) => {
     if (!pickerItem || pauseLabels.has(pickerItem.id)) return;
     const modifierTotal = modifierIds.reduce((sum, id) => {
       const mod = pickerItem.modifierGroups
@@ -249,9 +260,13 @@ function PosPageInner() {
         .find((m) => m.id === id);
       return sum + (mod ? Number(mod.priceAdjustment) : 0);
     }, 0);
+    // Weighed charge mirrors the server formula for display; the server
+    // recomputes authoritatively from weightGrams + the menu per-kg price.
     const base =
-      portion?.customPrice ??
-      (portion?.kind === "HALF" ? Number(pickerItem.halfPrice) : Number(pickerItem.price));
+      weightGrams != null
+        ? Math.round(((Number(pickerItem.weightPricePerKg ?? 0) * weightGrams) / 1000) * 100) / 100
+        : (portion?.customPrice ??
+          (portion?.kind === "HALF" ? Number(pickerItem.halfPrice) : Number(pickerItem.price)));
     addLine(
       pickerItem.id,
       pickerItem.name,
@@ -263,7 +278,23 @@ function PosPageInner() {
       modifierIds,
       modifierLabel,
       portion,
+      pickerItem.defaultCourseId ?? undefined,
+      weightGrams,
       diner,
+    );
+  };
+
+  const updateLineCourse = (key: string, courseId: string | undefined) => {
+    setLines((prev) =>
+      prev.map((l) => {
+        if (l.key !== key) return l;
+        return {
+          ...l,
+          key: cartLineKey(l.menuItemId, l.modifierIds, l.portion, courseId, l.weightGrams, l.seatNumber, l.allergyNote),
+          courseId,
+          courseName: courseId ? courseNameById.get(courseId) : undefined,
+        };
+      }),
     );
   };
 
@@ -314,6 +345,8 @@ function PosPageInner() {
       modifierIds: l.modifierIds,
       ...(l.seatNumber != null ? { seatNumber: l.seatNumber } : {}),
       ...(l.allergyNote ? { allergyNote: l.allergyNote } : {}),
+      ...(l.weightGrams != null ? { weightGrams: l.weightGrams } : {}),
+      ...(l.courseId ? { courseId: l.courseId } : {}),
       ...(l.portion
         ? {
             portion: l.portion.kind,
@@ -555,6 +588,8 @@ function PosPageInner() {
                 branchId={branchId}
                 taxMode={taxMode}
                 ticketMode={ticketMode}
+                courses={activeCourses}
+                onCourseChange={updateLineCourse}
               />
             )}
           </Card>

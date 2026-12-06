@@ -148,6 +148,7 @@ export function TicketCard({ ticket, branchId }: { ticket: KotTicket; branchId: 
           <p className="text-xs text-muted-foreground">
             {ticket.order.table ? t("Table {number}", { number: ticket.order.table.number }) : fmt.code(ticket.order.type)}
             {ticket.station && ` · ${ticket.station.name}`}
+            {ticket.courseNameSnapshot && ` · ${ticket.courseNameSnapshot}`}
             {customerDisplayName(ticket.order) && ` · ${customerDisplayName(ticket.order)}`}
           </p>
         </div>

@@ -83,6 +83,69 @@ export class MenuService {
     });
   }
 
+  // --- Courses (course pacing, #199) ---------------------------------------
+  // Readable by anyone who can view the menu (the POS needs the list to
+  // assign lines); managed with menu.manage like stations.
+
+  listCourses(branchId: string) {
+    return this.prisma.branchCourse.findMany({
+      where: { branchId },
+      orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
+    });
+  }
+
+  createCourse(
+    branchId: string,
+    dto: { name: string; sortOrder?: number; isActive?: boolean },
+  ) {
+    return this.prisma.branchCourse.create({
+      data: {
+        branchId,
+        name: dto.name,
+        sortOrder: dto.sortOrder ?? 0,
+        isActive: dto.isActive ?? true,
+      },
+    });
+  }
+
+  async updateCourse(
+    branchId: string,
+    id: string,
+    dto: { name?: string; sortOrder?: number; isActive?: boolean },
+  ) {
+    const course = await this.prisma.branchCourse.findFirst({
+      where: { id, branchId },
+    });
+    if (!course) throw new NotFoundException('Course not found');
+    return this.prisma.branchCourse.update({ where: { id }, data: dto });
+  }
+
+  async deleteCourse(branchId: string, id: string) {
+    const course = await this.prisma.branchCourse.findFirst({
+      where: { id, branchId },
+    });
+    if (!course) throw new NotFoundException('Course not found');
+    // Menu items defaulting to it and past order lines/tickets lose the
+    // link (SET NULL); their name snapshots keep history readable.
+    return this.prisma.branchCourse.delete({ where: { id } });
+  }
+
+  private async assertDefaultCourseInBranch(
+    branchId: string,
+    courseId: string | null | undefined,
+  ) {
+    if (!courseId) return;
+    const course = await this.prisma.branchCourse.findFirst({
+      where: { id: courseId, branchId },
+      select: { id: true },
+    });
+    if (!course) {
+      throw new BadRequestException(
+        'Default course is invalid for this branch',
+      );
+    }
+  }
+
   // --- Menu items -----------------------------------------------------------
 
   listItems(branchId: string, categoryId?: string) {
@@ -114,8 +177,35 @@ export class MenuService {
     return item;
   }
 
+  /**
+   * Weighed items need a positive per-kg price and cannot also be combos
+   * or portioned items: the charge is computed from the weighed grams,
+   * so a half portion or combo bundle would make the price meaningless.
+   */
+  private assertWeightedItem(input: {
+    soldByWeight?: boolean | null;
+    weightPricePerKg?: number | null;
+    halfPrice?: number | null;
+    isCombo?: boolean | null;
+  }) {
+    if (!input.soldByWeight) return;
+    if (input.weightPricePerKg == null || !(input.weightPricePerKg > 0)) {
+      throw new BadRequestException(
+        'Weighed items need a per-kg price above zero',
+      );
+    }
+    if (input.halfPrice != null) {
+      throw new BadRequestException('Weighed items cannot have half portions');
+    }
+    if (input.isCombo) {
+      throw new BadRequestException('Combos cannot be sold by weight');
+    }
+  }
+
   async createItem(branchId: string, dto: MenuItemDto) {
     const { modifierGroupIds, ...rest } = dto;
+    this.assertWeightedItem(rest);
+    await this.assertDefaultCourseInBranch(branchId, rest.defaultCourseId);
     await this.assertModifierGroupsInBranch(branchId, modifierGroupIds);
     return this.prisma.menuItem.create({
       data: {
@@ -141,6 +231,25 @@ export class MenuService {
     const existing = await this.getItem(branchId, id);
     // Editors may send an entire cached item. Only the pause endpoint changes the pause.
     const { modifierGroupIds, pausedUntil: _pause, ...rest } = dto; // eslint-disable-line @typescript-eslint/no-unused-vars
+    this.assertWeightedItem({
+      soldByWeight: rest.soldByWeight ?? existing.soldByWeight,
+      weightPricePerKg:
+        rest.weightPricePerKg !== undefined
+          ? rest.weightPricePerKg
+          : existing.weightPricePerKg == null
+            ? null
+            : Number(existing.weightPricePerKg),
+      halfPrice:
+        rest.halfPrice !== undefined
+          ? rest.halfPrice
+          : existing.halfPrice == null
+            ? null
+            : Number(existing.halfPrice),
+      isCombo: existing.isCombo,
+    });
+    if (rest.defaultCourseId !== undefined) {
+      await this.assertDefaultCourseInBranch(branchId, rest.defaultCourseId);
+    }
     if (modifierGroupIds) {
       await this.assertModifierGroupsInBranch(branchId, modifierGroupIds);
     }
@@ -514,7 +623,10 @@ export class MenuService {
     comboItemId: string,
     components: { componentItemId: string; quantity: number }[],
   ) {
-    await this.getItem(branchId, comboItemId);
+    const comboItem = await this.getItem(branchId, comboItemId);
+    if (comboItem.soldByWeight && components.length > 0) {
+      throw new BadRequestException('Weighed items cannot be combos');
+    }
     if (components.some((c) => c.componentItemId === comboItemId)) {
       throw new BadRequestException(
         'A combo cannot include itself as a component',
