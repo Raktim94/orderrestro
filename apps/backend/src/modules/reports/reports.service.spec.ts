@@ -292,3 +292,225 @@ describe('ReportsService sales-variance', () => {
     ).rejects.toBeInstanceOf(BadRequestException);
   });
 });
+
+function makeCountsReports(o: {
+  takes?: unknown[];
+  movements?: unknown[];
+  takeAdjustments?: unknown[];
+  orderItems?: unknown[];
+  totalSalesLines?: number;
+  recipes?: unknown[];
+  ingredients?: unknown[];
+}) {
+  const prisma = {
+    stockTake: { findMany: jest.fn().mockResolvedValue(o.takes ?? []) },
+    stockMovement: {
+      groupBy: jest
+        .fn()
+        // First call: all movements; second: stock-take corrections only.
+        .mockResolvedValueOnce(o.movements ?? [])
+        .mockResolvedValue(o.takeAdjustments ?? []),
+    },
+    orderItem: {
+      findMany: jest.fn().mockResolvedValue(o.orderItems ?? []),
+      count: jest.fn().mockResolvedValue(o.totalSalesLines ?? 0),
+    },
+    ingredient: { findMany: jest.fn().mockResolvedValue(o.ingredients ?? []) },
+    productRecipe: { findMany: jest.fn().mockResolvedValue(o.recipes ?? []) },
+  };
+  const time = { tzForBranch: jest.fn().mockResolvedValue('Asia/Kolkata') };
+  const svc = new ReportsService(prisma as never, time as never, {} as never);
+  return { svc, prisma };
+}
+
+describe('ReportsService counts-variance', () => {
+  const openingTake = {
+    // Before the IST-midnight range start (2026-11-30T18:30Z) for 2026-12-01.
+    takenAt: new Date('2026-11-30T00:00:00Z'),
+    lines: [
+      {
+        ingredientId: 'ing-tomato',
+        name: 'Tomato',
+        unit: 'KG',
+        expected: '8',
+        counted: '10',
+        difference: '2',
+      },
+      {
+        ingredientId: 'ing-onion',
+        name: 'Onion',
+        unit: 'KG',
+        expected: '3',
+        counted: '3',
+        difference: '0',
+      },
+    ],
+  };
+  const closingTake = {
+    takenAt: new Date('2026-12-08T00:00:00Z'),
+    lines: [
+      {
+        ingredientId: 'ing-tomato',
+        name: 'Tomato',
+        unit: 'KG',
+        expected: '12',
+        counted: '11',
+        difference: '-1',
+      },
+      {
+        ingredientId: 'ing-onion',
+        name: 'Onion',
+        unit: 'KG',
+        expected: '2',
+        counted: '1.5',
+        difference: '-0.5',
+      },
+    ],
+  };
+  const ingredients = [
+    { id: 'ing-tomato', name: 'Tomato', unit: 'KG' },
+    { id: 'ing-onion', name: 'Onion', unit: 'KG' },
+  ];
+  const recipe = {
+    id: 'rp-1',
+    branchId: 'b1',
+    outputIngredientId: 'stock-1',
+    version: 1,
+    isActive: true,
+    baseOutputQty: 0.5,
+    lines: [
+      { ingredientId: 'ing-tomato', quantity: 0.5 },
+      { ingredientId: 'ing-onion', quantity: 0.2 },
+    ],
+  } as any;
+  const orderItem = {
+    quantity: 2,
+    portionRatio: 1,
+    recipeVersion: 1,
+    menuItem: { stockIngredientId: 'stock-1' },
+  };
+  const run = (svc: ReportsService) =>
+    svc.run('counts-variance', 'b1', '2026-12-01', '2026-12-31');
+
+  it('reconciles actual physical usage against sales theory between counts', async () => {
+    const { svc } = makeCountsReports({
+      takes: [openingTake, closingTake],
+      movements: [
+        { ingredientId: 'ing-tomato', type: 'RECEIPT', _sum: { quantity: 20 } },
+        {
+          ingredientId: 'ing-tomato',
+          type: 'PURCHASE_RETURN',
+          _sum: { quantity: -2 },
+        },
+        {
+          ingredientId: 'ing-tomato',
+          type: 'CONSUMPTION',
+          _sum: { quantity: -16 },
+        },
+        { ingredientId: 'ing-tomato', type: 'WASTE', _sum: { quantity: -1 } },
+        {
+          ingredientId: 'ing-tomato',
+          type: 'ADJUSTMENT',
+          _sum: { quantity: -1 },
+        },
+        { ingredientId: 'ing-onion', type: 'RECEIPT', _sum: { quantity: 5 } },
+        {
+          ingredientId: 'ing-onion',
+          type: 'PRODUCTION_USE',
+          _sum: { quantity: -0.5 },
+        },
+      ],
+      takeAdjustments: [{ ingredientId: 'ing-tomato', _sum: { quantity: -1 } }],
+      orderItems: [orderItem],
+      totalSalesLines: 3,
+      recipes: [recipe],
+      ingredients,
+    });
+    const result = await run(svc);
+    const rows = result.rows as unknown[][];
+    // Tomato: opening 10 + received 20 (take adjustment -1 excluded) - sent back 2 - closing 11 = 17 actual.
+    // Theory: 2 sold x 0.5 / 0.5 base = 2. Variance 15.
+    expect(rows.find((r) => r[0] === 'Tomato')).toEqual([
+      'Tomato',
+      'KG',
+      10,
+      20,
+      2,
+      11,
+      17,
+      2,
+      16,
+      1,
+      -1,
+      15,
+      750,
+    ]);
+    // Onion: 3 + 5 - 1.5 = 6.5 actual; theory 0.8; book usage 0.5.
+    expect(rows.find((r) => r[0] === 'Onion')).toEqual([
+      'Onion',
+      'KG',
+      3,
+      5,
+      0,
+      1.5,
+      6.5,
+      0.8,
+      0.5,
+      0,
+      0,
+      5.7,
+      712.5,
+    ]);
+    // 3 sold lines, 1 had a usable recipe.
+    expect(result.totals).toEqual([
+      'Sales lines between counts',
+      3,
+      'without usable recipe',
+      2,
+    ]);
+  });
+
+  it('keeps actual usage unknown when an ingredient was not counted at both ends', async () => {
+    const { svc } = makeCountsReports({
+      takes: [
+        openingTake,
+        {
+          takenAt: closingTake.takenAt,
+          lines: [{ ingredientId: 'ing-onion', counted: '1.5' }],
+        },
+      ],
+      ingredients,
+    });
+    const rows = (await run(svc)).rows as unknown[][];
+    const tomato = rows.find((r) => r[0] === 'Tomato')!;
+    expect(tomato[5]).toBeNull();
+    expect(tomato[6]).toBeNull();
+    expect(tomato[11]).toBeNull();
+    expect(tomato[12]).toBeNull();
+  });
+
+  it('rejects a period with no opening or closing count', async () => {
+    const noOpening = makeCountsReports({
+      takes: [closingTake],
+    });
+    await expect(run(noOpening.svc)).rejects.toBeInstanceOf(
+      BadRequestException,
+    );
+    const noClosing = makeCountsReports({
+      takes: [openingTake],
+    });
+    await expect(run(noClosing.svc)).rejects.toBeInstanceOf(
+      BadRequestException,
+    );
+  });
+
+  it('is gated by the sales view like other sales-derived reports', () => {
+    expect(canViewReport(['reports.access'], 'counts-variance')).toBe(false);
+    expect(
+      canViewReport(
+        ['reports.access', 'dashboard.sales.view'],
+        'counts-variance',
+      ),
+    ).toBe(true);
+  });
+});

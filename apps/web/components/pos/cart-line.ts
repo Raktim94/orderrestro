@@ -7,6 +7,8 @@ export interface CartLine {
   modifierIds: string[];
   modifierLabel?: string;
   portion?: Portion;
+  courseId?: string;
+  courseName?: string;
 }
 
 export type PortionKind = "HALF" | "FULL" | "CUSTOM";
@@ -30,7 +32,7 @@ export function cartLineName(line: CartLine, t: (key: string) => string = (key) 
   return `${name} (${label})`;
 }
 
-export function cartLineKey(menuItemId: string, modifierIds: string[], portion?: Portion): string {
+export function cartLineKey(menuItemId: string, modifierIds: string[], portion?: Portion, courseId?: string): string {
   const p = portion ? `${portion.kind}:${portion.customLabel ?? ""}:${portion.customPrice ?? ""}` : "";
-  return `${menuItemId}::${[...modifierIds].sort().join(",")}::${p}`;
+  return `${menuItemId}::${[...modifierIds].sort().join(",")}::${p}::${courseId ?? ""}`;
 }

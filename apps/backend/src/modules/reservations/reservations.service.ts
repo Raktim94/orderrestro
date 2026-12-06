@@ -9,7 +9,10 @@ import { randomUUID } from 'crypto';
 import { Cron } from '@nestjs/schedule';
 import { Prisma } from '@prisma/client';
 import type {
+  ApplyDepositDto,
   CreateReservationDto,
+  RecordDepositPaymentDto,
+  RefundDepositDto,
   ReservationStatusDto,
 } from '@nodedr-restaurant/types';
 import { EmailService } from '../email/email.service';
@@ -62,7 +65,23 @@ export class ReservationsService {
     }
     return this.prisma.reservation.findMany({
       where,
-      include: { table: { select: { id: true, number: true, name: true } } },
+      include: {
+        table: { select: { id: true, number: true, name: true } },
+        // Deposit money movements, so the UI can show paid/refunded/net
+        // without a second round trip; amounts are small per reservation.
+        depositPayments: {
+          select: {
+            id: true,
+            kind: true,
+            amount: true,
+            method: true,
+            reference: true,
+            reason: true,
+            createdAt: true,
+          },
+          orderBy: { createdAt: 'asc' },
+        },
+      },
       orderBy: { reservedAt: 'asc' },
     });
   }
@@ -208,6 +227,12 @@ export class ReservationsService {
         data: {
           ...dto,
           branchId,
+          // A requested deposit starts as REQUESTED, never as paid: only
+          // ReservationPayment rows record money actually received.
+          depositStatus:
+            dto.deposit && dto.deposit > 0
+              ? ('REQUESTED' as const)
+              : ('NONE' as const),
           // Unguessable token for the guest manage/cancel link (#200).
           publicToken: randomUUID(),
           ...(options.fromWebsite ? { channel: 'ONLINE' as const } : {}),
@@ -408,6 +433,19 @@ export class ReservationsService {
         data: { status },
       });
       if (result.tableId) await this.syncTableStatus(tx, result.tableId);
+      // Cancelling/no-show waives an UNPAID deposit request (no automatic
+      // fee is invented); money actually held stays held and refundable.
+      if (
+        (status === 'CANCELLED' || status === 'NO_SHOW') &&
+        result.deposit &&
+        result.depositStatus === 'REQUESTED'
+      ) {
+        await tx.reservation.update({
+          where: { id },
+          data: { depositStatus: 'CANCELLED' },
+        });
+        result.depositStatus = 'CANCELLED';
+      }
       return result;
     });
 
@@ -421,6 +459,397 @@ export class ReservationsService {
       });
     }
     return updated;
+  }
+
+  // ---------------------------------------------------------------------
+  // Reservation deposits (#198, manual payments first).
+  //
+  // `deposit` is the amount REQUESTED in branch currency; only
+  // ReservationPayment rows are money received/returned. depositStatus is
+  // derived server-side from those rows after every movement:
+  //   net > 0 and >= requested        -> PAID
+  //   net > 0 and <  requested        -> PARTIALLY_PAID
+  //   net = 0, some money was refunded -> REFUNDED
+  //   net = 0, requested > 0           -> REQUESTED (or CANCELLED once a
+  //                                       cancelled/no-show reservation
+  //                                       waives it in updateStatus)
+  //   net = 0, nothing requested       -> NONE
+  // APPLIED is terminal for the deposit itself: the money now belongs to
+  // the bill as a Payment, and giving it back goes through order refunds.
+  // Every mutating method takes the reservation row lock first, so the
+  // idempotency check and the balance validation cannot race a second
+  // server or a retried request into double-recording.
+  // ---------------------------------------------------------------------
+
+  private async depositTotals(
+    tx: Prisma.TransactionClient,
+    reservationId: string,
+  ) {
+    const groups = await tx.reservationPayment.groupBy({
+      by: ['kind'],
+      where: { reservationId },
+      _sum: { amount: true },
+    });
+    let paid = new Prisma.Decimal(0);
+    let refunded = new Prisma.Decimal(0);
+    for (const g of groups) {
+      const sum = g._sum.amount ?? new Prisma.Decimal(0);
+      if (g.kind === 'PAYMENT') paid = paid.plus(sum);
+      else refunded = refunded.plus(sum);
+    }
+    return { paid, refunded, net: paid.minus(refunded) };
+  }
+
+  private deriveDepositStatus(
+    current: string,
+    requested: Prisma.Decimal | null,
+    paid: Prisma.Decimal,
+    refunded: Prisma.Decimal,
+  ):
+    | 'NONE'
+    | 'REQUESTED'
+    | 'PARTIALLY_PAID'
+    | 'PAID'
+    | 'APPLIED'
+    | 'REFUNDED'
+    | 'CANCELLED' {
+    if (current === 'APPLIED') return 'APPLIED';
+    const net = paid.minus(refunded);
+    const requestedAmt = requested ?? new Prisma.Decimal(0);
+    if (net.gt(0)) {
+      return requestedAmt.gt(0) && net.gte(requestedAmt)
+        ? 'PAID'
+        : 'PARTIALLY_PAID';
+    }
+    if (current === 'CANCELLED') return 'CANCELLED';
+    if (paid.gt(0)) return 'REFUNDED';
+    return requestedAmt.gt(0) ? 'REQUESTED' : 'NONE';
+  }
+
+  private async lockReservationForDeposit(
+    tx: Prisma.TransactionClient,
+    branchId: string,
+    id: string,
+  ) {
+    await tx.$queryRaw`SELECT id FROM "reservations" WHERE id = ${id} FOR UPDATE`;
+    const reservation = await tx.reservation.findFirst({
+      where: { id, branchId },
+    });
+    if (!reservation) throw new NotFoundException('Reservation not found');
+    return reservation;
+  }
+
+  private depositView(
+    reservation: {
+      deposit: Prisma.Decimal | null;
+      depositStatus: string;
+      depositAppliedOrderId: string | null;
+      depositAppliedPaymentId: string | null;
+    },
+    totals: {
+      paid: Prisma.Decimal;
+      refunded: Prisma.Decimal;
+      net: Prisma.Decimal;
+    },
+  ) {
+    return {
+      requested: reservation.deposit?.toNumber() ?? null,
+      paid: totals.paid.toNumber(),
+      refunded: totals.refunded.toNumber(),
+      net: totals.net.toNumber(),
+      status: reservation.depositStatus,
+      appliedOrderId: reservation.depositAppliedOrderId,
+      appliedPaymentId: reservation.depositAppliedPaymentId,
+    };
+  }
+
+  /** Define (or change) the deposit amount requested from the guest. */
+  async setDeposit(branchId: string, id: string, amount: number) {
+    const view = await this.prisma.$transaction(async (tx) => {
+      const reservation = await this.lockReservationForDeposit(
+        tx,
+        branchId,
+        id,
+      );
+      if (reservation.depositStatus === 'APPLIED') {
+        throw new BadRequestException(
+          'This deposit has already been applied to a bill and cannot be changed.',
+        );
+      }
+      const totals = await this.depositTotals(tx, id);
+      const next = new Prisma.Decimal(amount);
+      if (next.lt(totals.net)) {
+        throw new BadRequestException(
+          `Deposit amount cannot be below the ${totals.net.toNumber()} already received; refund the difference first.`,
+        );
+      }
+      const status = this.deriveDepositStatus(
+        reservation.depositStatus,
+        next,
+        totals.paid,
+        totals.refunded,
+      );
+      const updated = await tx.reservation.update({
+        where: { id },
+        data: { deposit: next, depositStatus: status },
+      });
+      return this.depositView(updated, totals);
+    });
+    this.realtime.emitToBranch(branchId, 'reservation.updated', {
+      id,
+      depositStatus: view.status,
+    });
+    return view;
+  }
+
+  /** Record manual money received against the requested deposit. */
+  async recordDepositPayment(
+    branchId: string,
+    id: string,
+    dto: RecordDepositPaymentDto,
+    userId: string,
+  ) {
+    const view = await this.prisma.$transaction(async (tx) => {
+      const reservation = await this.lockReservationForDeposit(
+        tx,
+        branchId,
+        id,
+      );
+      if (dto.idempotencyKey) {
+        const existing = await tx.reservationPayment.findFirst({
+          where: {
+            reservationId: id,
+            kind: 'PAYMENT',
+            idempotencyKey: dto.idempotencyKey,
+          },
+        });
+        if (existing) {
+          return this.depositView(
+            reservation,
+            await this.depositTotals(tx, id),
+          );
+        }
+      }
+      if (!['RESERVED', 'CONFIRMED', 'ARRIVED'].includes(reservation.status)) {
+        throw new BadRequestException(
+          `A ${reservation.status.toLowerCase().replace('_', ' ')} reservation cannot take deposit payments.`,
+        );
+      }
+      if (
+        reservation.depositStatus === 'APPLIED' ||
+        reservation.depositStatus === 'CANCELLED'
+      ) {
+        throw new BadRequestException(
+          'This deposit is already applied or cancelled and cannot take payments.',
+        );
+      }
+      const requested = reservation.deposit ?? new Prisma.Decimal(0);
+      if (requested.lte(0)) {
+        throw new BadRequestException(
+          'Set a deposit amount for this reservation first.',
+        );
+      }
+      const totals = await this.depositTotals(tx, id);
+      const amount = new Prisma.Decimal(dto.amount);
+      const outstanding = requested.minus(totals.net);
+      if (amount.gt(outstanding)) {
+        throw new BadRequestException(
+          `Payment exceeds the outstanding deposit balance of ${outstanding.toNumber()}.`,
+        );
+      }
+      await tx.reservationPayment.create({
+        data: {
+          reservationId: id,
+          branchId,
+          kind: 'PAYMENT',
+          amount,
+          method: dto.method,
+          reference: dto.reference,
+          idempotencyKey: dto.idempotencyKey,
+          createdById: userId,
+        },
+      });
+      const nextTotals = await this.depositTotals(tx, id);
+      const status = this.deriveDepositStatus(
+        reservation.depositStatus,
+        requested,
+        nextTotals.paid,
+        nextTotals.refunded,
+      );
+      const updated = await tx.reservation.update({
+        where: { id },
+        data: { depositStatus: status },
+      });
+      return this.depositView(updated, nextTotals);
+    });
+    this.realtime.emitToBranch(branchId, 'reservation.updated', {
+      id,
+      depositStatus: view.status,
+    });
+    return view;
+  }
+
+  /** Return held deposit money to the guest, with a recorded reason. */
+  async refundDeposit(
+    branchId: string,
+    id: string,
+    dto: RefundDepositDto,
+    userId: string,
+  ) {
+    if (!dto.reason?.trim()) {
+      throw new BadRequestException('A refund reason is required.');
+    }
+    const view = await this.prisma.$transaction(async (tx) => {
+      const reservation = await this.lockReservationForDeposit(
+        tx,
+        branchId,
+        id,
+      );
+      if (dto.idempotencyKey) {
+        const existing = await tx.reservationPayment.findFirst({
+          where: {
+            reservationId: id,
+            kind: 'REFUND',
+            idempotencyKey: dto.idempotencyKey,
+          },
+        });
+        if (existing) {
+          return this.depositView(
+            reservation,
+            await this.depositTotals(tx, id),
+          );
+        }
+      }
+      if (reservation.depositStatus === 'APPLIED') {
+        throw new BadRequestException(
+          'This deposit has been applied to a bill; refund it through the bill instead.',
+        );
+      }
+      const totals = await this.depositTotals(tx, id);
+      const amount = new Prisma.Decimal(dto.amount);
+      if (totals.net.lte(0)) {
+        throw new BadRequestException(
+          'No deposit money is currently held for this reservation.',
+        );
+      }
+      if (amount.gt(totals.net)) {
+        throw new BadRequestException(
+          `Refund exceeds the deposit money held (${totals.net.toNumber()}).`,
+        );
+      }
+      await tx.reservationPayment.create({
+        data: {
+          reservationId: id,
+          branchId,
+          kind: 'REFUND',
+          amount,
+          method: dto.method,
+          reason: dto.reason.trim(),
+          idempotencyKey: dto.idempotencyKey,
+          createdById: userId,
+        },
+      });
+      const nextTotals = await this.depositTotals(tx, id);
+      const status = this.deriveDepositStatus(
+        reservation.depositStatus,
+        reservation.deposit,
+        nextTotals.paid,
+        nextTotals.refunded,
+      );
+      const updated = await tx.reservation.update({
+        where: { id },
+        data: { depositStatus: status },
+      });
+      return this.depositView(updated, nextTotals);
+    });
+    this.realtime.emitToBranch(branchId, 'reservation.updated', {
+      id,
+      depositStatus: view.status,
+    });
+    return view;
+  }
+
+  /**
+   * Apply the net held deposit to a bill as a real Payment (method OTHER,
+   * reference carries the reservation id), exactly once. The money stops
+   * being a deposit from here on; order refunds handle giving it back.
+   */
+  async applyDeposit(
+    branchId: string,
+    id: string,
+    dto: ApplyDepositDto,
+    userId: string,
+  ) {
+    const view = await this.prisma.$transaction(async (tx) => {
+      const reservation = await this.lockReservationForDeposit(
+        tx,
+        branchId,
+        id,
+      );
+      if (reservation.depositStatus === 'APPLIED') {
+        throw new BadRequestException(
+          'This deposit has already been applied to a bill.',
+        );
+      }
+      const totals = await this.depositTotals(tx, id);
+      if (totals.net.lte(0)) {
+        throw new BadRequestException(
+          'No deposit money is held for this reservation to apply.',
+        );
+      }
+      const order = await tx.order.findFirst({
+        where: { id: dto.orderId, branchId },
+        select: { id: true, status: true, totalAmount: true },
+      });
+      if (!order) throw new NotFoundException('Bill not found');
+      if (order.status === 'PAID' || order.status === 'CANCELLED') {
+        throw new BadRequestException(
+          'A deposit can only be applied to a bill that is still open.',
+        );
+      }
+      const [paidAgg, refundAgg] = await Promise.all([
+        tx.payment.aggregate({
+          where: { orderId: order.id },
+          _sum: { amount: true },
+        }),
+        tx.refund.aggregate({
+          where: { orderId: order.id },
+          _sum: { amount: true },
+        }),
+      ]);
+      const due = order.totalAmount
+        .minus(paidAgg._sum.amount ?? new Prisma.Decimal(0))
+        .plus(refundAgg._sum.amount ?? new Prisma.Decimal(0));
+      if (totals.net.gt(due)) {
+        throw new BadRequestException(
+          `Deposit held (${totals.net.toNumber()}) exceeds the amount still due on that bill (${due.toNumber()}); refund the excess first.`,
+        );
+      }
+      const payment = await tx.payment.create({
+        data: {
+          orderId: order.id,
+          method: 'OTHER',
+          amount: totals.net,
+          reference: `Reservation deposit (${id})`,
+          createdById: userId,
+          clientRequestId: `res-deposit:${id}`,
+        },
+      });
+      const updated = await tx.reservation.update({
+        where: { id },
+        data: {
+          depositStatus: 'APPLIED',
+          depositAppliedOrderId: order.id,
+          depositAppliedPaymentId: payment.id,
+        },
+      });
+      return this.depositView(updated, totals);
+    });
+    this.realtime.emitToBranch(branchId, 'reservation.updated', {
+      id,
+      depositStatus: view.status,
+    });
+    return view;
   }
 
   /**
