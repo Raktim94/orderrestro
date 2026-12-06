@@ -3,7 +3,7 @@
 import { useStaffFormat } from "@/hooks/use-staff-format";
 import { useI18n } from "@/lib/i18n/context";
 import { ApiError } from "@/lib/api";
-import { CloudOff, Flame, Globe, Printer, Star, Timer, X } from "lucide-react";
+import { AlertTriangle, CloudOff, Flame, Globe, Printer, Star, Timer, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { StatusNote, useNoteToast } from "@/components/ui/status-note";
 import { Button } from "@/components/ui/button";
@@ -148,6 +148,7 @@ export function TicketCard({ ticket, branchId }: { ticket: KotTicket; branchId: 
           <p className="text-xs text-muted-foreground">
             {ticket.order.table ? t("Table {number}", { number: ticket.order.table.number }) : fmt.code(ticket.order.type)}
             {ticket.station && ` · ${ticket.station.name}`}
+            {ticket.courseNameSnapshot && ` · ${ticket.courseNameSnapshot}`}
             {customerDisplayName(ticket.order) && ` · ${customerDisplayName(ticket.order)}`}
           </p>
         </div>
@@ -180,6 +181,16 @@ export function TicketCard({ ticket, branchId }: { ticket: KotTicket; branchId: 
             <p className="font-medium text-foreground">
               {item.orderItem.quantity}× {item.orderItem.nameSnapshot}
             </p>
+            {item.orderItem.allergyNote ? (
+              <p className="flex items-center gap-1 text-xs font-semibold text-destructive">
+                <AlertTriangle className="h-3 w-3 shrink-0" />
+                {item.orderItem.seatNumber != null
+                  ? t("ALLERGY — Seat {seat}: {note} — please confirm with server", { seat: item.orderItem.seatNumber, note: item.orderItem.allergyNote })
+                  : t("ALLERGY: {note} — please confirm with server", { note: item.orderItem.allergyNote })}
+              </p>
+            ) : item.orderItem.seatNumber != null ? (
+              <p className="text-xs text-muted-foreground">{t("Seat {number}", { number: item.orderItem.seatNumber })}</p>
+            ) : null}
             {item.orderItem.modifiers.length > 0 && (
               <p className="text-xs text-muted-foreground">
                 {item.orderItem.modifiers.map((m) => m.nameSnapshot).join(", ")}

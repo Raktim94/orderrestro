@@ -285,6 +285,29 @@ describe('kitchen ticket job', () => {
     expect(text.indexOf('ORDER NOTE')).toBeLessThan(text.indexOf('Paella'));
   });
 
+  it('prints a per-diner ALLERGY line above the affected item only', () => {
+    const { text } = readJob(
+      buildKotEscPosJob({
+        branchName: 'Casa',
+        order: {
+          ...kot,
+          items: [
+            { ...kot.items[0], seatNumber: 2, allergyNote: 'nut allergy' },
+            { ...kot.items[1], seatNumber: 4, allergyNote: null },
+          ],
+        },
+        ...fmt,
+      }).buffer,
+    );
+    // Wrapped at the paper width, em-dashes fall back to '-' in CP858.
+    expect(text).toContain('ALLERGY - Seat 2: nut allergy - please confirm');
+    expect(text).toContain('with server');
+    expect(text.indexOf('ALLERGY')).toBeLessThan(text.indexOf('Paella'));
+    expect(text).toContain('Seat 4');
+    // The plain item carries no allergy banner of its own.
+    expect(text.match(/ALLERGY/g)).toHaveLength(1);
+  });
+
   it('builds a sample kitchen ticket for the test print', () => {
     const { text } = readJob(buildKotTestSlip().buffer);
     expect(text).toContain('KITCHEN ORDER');

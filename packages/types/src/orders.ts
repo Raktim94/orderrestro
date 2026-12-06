@@ -53,10 +53,19 @@ export const cartItemSchema = z.object({
   portion: z.enum(["HALF", "FULL", "CUSTOM"]).optional(),
   customPrice: z.number().nonnegative().max(1_000_000).optional(),
   customLabel: z.string().trim().max(40).optional(),
+  // Per-diner assignment (#203, staff POS only): seat number and a
+  // staff-entered allergy/dietary note for that diner. Free text entered
+  // by staff — never inferred from menu allergen data.
+  seatNumber: z.number().int().positive().max(99).optional(),
+  allergyNote: z.string().trim().max(500).optional(),
   // Weighed lines only (menu item soldByWeight): grams weighed for this
   // line. Server validates presence/absence against the menu item and
   // computes the charge; never accepted as a price from the client.
   weightGrams: z.number().int().positive().max(1_000_000).optional(),
+  // Course assigned to this line (branch course id). Server validates it
+  // belongs to the branch and is active; omitted = the item's default
+  // course, if any.
+  courseId: z.string().optional(),
   // Gross/tare capture for weighed lines: when grossWeightGrams is sent,
   // the server derives net = gross - tare and checks it against
   // weightGrams when both are sent.

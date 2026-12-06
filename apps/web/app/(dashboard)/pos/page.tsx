@@ -8,7 +8,7 @@ import { StatusNote, useNoteToast } from "@/components/ui/status-note";
 import { publishDisplay } from "@/lib/customer-display";
 import { BranchNotice } from "@/components/layout/branch-notice";
 import { CartPanel, type DeliveryDetails, type PosOrderType, type TakeawayDetails } from "@/components/pos/cart-panel";
-import { cartLineKey, cartLineName, type CartLine, type Portion, type Weighing } from "@/components/pos/cart-line";
+import { cartLineKey, cartLineName, type CartLine, type DinerAssignment, type Portion, type Weighing } from "@/components/pos/cart-line";
 import { clearDraft, switchTableDraft, type Drafts } from "@/lib/pos-drafts";
 import { CheckoutPanel } from "@/components/pos/checkout-panel";
 import { KitchenProgressWidget } from "@/components/pos/kitchen-progress-widget";
@@ -18,7 +18,7 @@ import { ProductGrid } from "@/components/pos/product-grid";
 import { Card } from "@/components/ui/card";
 import { useBranch } from "@/hooks/use-branch";
 import { useDisplaySettings } from "@/hooks/use-settings";
-import { useMenuItems, type MenuItem } from "@/hooks/use-menu";
+import { useCourses, useMenuItems, type MenuItem } from "@/hooks/use-menu";
 import { toInclusivePrice } from "@/lib/pricing-preview";
 import { findItemByCode, pushKey, SCAN_MAX_GAP_MS, type ScanBuffer } from "@/lib/pos-scan";
 import { useMenuPauseLabels } from "@/hooks/use-menu-pauses";
@@ -49,6 +49,9 @@ function PosPageInner() {
   const fmt = useStaffFormat();
   const { branchId, isLoading: branchLoading } = useBranch();
   const menu = useMenuItems(branchId);
+  const { data: coursesData } = useCourses(branchId);
+  const activeCourses = (coursesData ?? []).filter((c) => c.isActive);
+  const courseNameById = new Map(activeCourses.map((c) => [c.id, c.name]));
   const queryClient = useQueryClient();
   const { t: translate, t } = useI18n();
   const allItems = menu.data;
@@ -171,10 +174,12 @@ function PosPageInner() {
     modifierIds: string[],
     modifierLabel: string,
     portion?: Portion,
+    courseId?: string,
     weightGrams?: number,
+    diner?: DinerAssignment,
     weighing?: Weighing,
   ) => {
-    const key = cartLineKey(menuItemId, modifierIds, portion, weightGrams, weighing?.grossWeightGrams, weighing?.tareWeightGrams);
+    const key = cartLineKey(menuItemId, modifierIds, portion, courseId, weightGrams, diner?.seatNumber, diner?.allergyNote, weighing?.grossWeightGrams, weighing?.tareWeightGrams);
     setLines((prev) => {
       // Weighed lines never merge into a quantity: each weighing is its
       // own line (the server only accepts quantity 1 for them).
@@ -184,7 +189,7 @@ function PosPageInner() {
           return prev.map((l) => (l.key === key ? { ...l, quantity: l.quantity + 1 } : l));
         }
       }
-      return [...prev, { key, menuItemId, name, unitPrice, quantity: 1, modifierIds, modifierLabel, portion, weightGrams, grossWeightGrams: weighing?.grossWeightGrams, tareWeightGrams: weighing?.tareWeightGrams }];
+      return [...prev, { key, menuItemId, name, unitPrice, quantity: 1, modifierIds, modifierLabel, portion, courseId, courseName: courseId ? courseNameById.get(courseId) : undefined, weightGrams, seatNumber: diner?.seatNumber, allergyNote: diner?.allergyNote, grossWeightGrams: weighing?.grossWeightGrams, tareWeightGrams: weighing?.tareWeightGrams }];
     });
     setCartAnnouncement(translate("{name} added to cart", { name }));
   };
@@ -205,6 +210,8 @@ function PosPageInner() {
       toInclusivePrice(Number(item.price), Number(item.taxRatePercent ?? 0), taxMode),
       [],
       "",
+      undefined,
+      item.defaultCourseId ?? undefined,
     );
   };
 
@@ -246,7 +253,7 @@ function PosPageInner() {
     return () => window.removeEventListener("keydown", onKey);
   }, [translate, pickerItem]);
 
-  const handleModifierConfirm = (modifierIds: string[], modifierLabel: string, portion?: Portion, weightGrams?: number, weighing?: Weighing) => {
+  const handleModifierConfirm = (modifierIds: string[], modifierLabel: string, portion?: Portion, weightGrams?: number, diner?: DinerAssignment, weighing?: Weighing) => {
     if (!pickerItem || pauseLabels.has(pickerItem.id)) return;
     const modifierTotal = modifierIds.reduce((sum, id) => {
       const mod = pickerItem.modifierGroups
@@ -272,8 +279,24 @@ function PosPageInner() {
       modifierIds,
       modifierLabel,
       portion,
+      pickerItem.defaultCourseId ?? undefined,
       weightGrams,
+      diner,
       weighing,
+    );
+  };
+
+  const updateLineCourse = (key: string, courseId: string | undefined) => {
+    setLines((prev) =>
+      prev.map((l) => {
+        if (l.key !== key) return l;
+        return {
+          ...l,
+          key: cartLineKey(l.menuItemId, l.modifierIds, l.portion, courseId, l.weightGrams, l.seatNumber, l.allergyNote, l.grossWeightGrams, l.tareWeightGrams),
+          courseId,
+          courseName: courseId ? courseNameById.get(courseId) : undefined,
+        };
+      }),
     );
   };
 
@@ -322,7 +345,10 @@ function PosPageInner() {
       menuItemId: l.menuItemId,
       quantity: l.quantity,
       modifierIds: l.modifierIds,
+      ...(l.seatNumber != null ? { seatNumber: l.seatNumber } : {}),
+      ...(l.allergyNote ? { allergyNote: l.allergyNote } : {}),
       ...(l.weightGrams != null ? { weightGrams: l.weightGrams } : {}),
+      ...(l.courseId ? { courseId: l.courseId } : {}),
       ...(l.grossWeightGrams != null
         ? { grossWeightGrams: l.grossWeightGrams, tareWeightGrams: l.tareWeightGrams ?? 0 }
         : {}),
@@ -567,6 +593,8 @@ function PosPageInner() {
                 branchId={branchId}
                 taxMode={taxMode}
                 ticketMode={ticketMode}
+                courses={activeCourses}
+                onCourseChange={updateLineCourse}
               />
             )}
           </Card>

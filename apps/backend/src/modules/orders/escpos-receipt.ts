@@ -292,6 +292,8 @@ export interface EscposKotOrder {
     nameSnapshot: string;
     quantity: number;
     kitchenNote: string | null;
+    seatNumber?: number | null;
+    allergyNote?: string | null;
     grossWeightGrams?: number | null;
     tareWeightGrams?: number | null;
     modifiers: { nameSnapshot: string }[];
@@ -302,6 +304,7 @@ export interface EscposKotOrder {
 export interface KotTicketInfo {
   number: string;
   station?: string | null;
+  course?: string | null;
   reprint?: number;
 }
 
@@ -330,7 +333,7 @@ export function buildKotEscPosJob({
   w.text(branchName, { align: 'center' });
   if (ticket) {
     w.text(
-      `Ticket ${ticket.number}${ticket.station ? ` - ${ticket.station}` : ''}`,
+      `Ticket ${ticket.number}${ticket.station ? ` - ${ticket.station}` : ''}${ticket.course ? ` - ${ticket.course}` : ''}`,
       { align: 'center' },
     );
   }
@@ -348,6 +351,16 @@ export function buildKotEscPosJob({
   let units = 0;
   for (const item of order.items) {
     units += item.quantity;
+    // Per-diner allergy (#203): kitchen-only, and worded as a prompt to
+    // verify with the server — never as a guarantee about the dish.
+    if (item.allergyNote) {
+      w.text(
+        `ALLERGY${item.seatNumber != null ? ` — Seat ${item.seatNumber}` : ''}: ${item.allergyNote} — please confirm with server`,
+        { bold: true, size: 'tall' },
+      );
+    } else if (item.seatNumber != null) {
+      w.text(`Seat ${item.seatNumber}`, { bold: true });
+    }
     w.text(`${item.quantity} x ${item.nameSnapshot}`, {
       bold: true,
       size: 'tall',

@@ -26,6 +26,7 @@ import { Switch } from "@/components/ui/switch";
 import { ItemOptionsEditor, problemWithDrafts, saveOptionDrafts, type GroupDraft } from "@/components/menu/item-options-editor";
 import { useQueryClient } from "@tanstack/react-query";
 import {
+  useCourses,
   useCreateMenuItem,
   useStations,
   useUploadItemImage,
@@ -46,6 +47,7 @@ export function AddItemDialog({
   const [name, setName] = useState("");
   const [categoryId, setCategoryId] = useState<string>("");
   const [stationId, setStationId] = useState<string>("");
+  const [defaultCourseId, setDefaultCourseId] = useState<string>("");
   const [price, setPrice] = useState("");
   const [halfPrice, setHalfPrice] = useState("");
   const [soldByWeight, setSoldByWeight] = useState(false);
@@ -60,6 +62,7 @@ export function AddItemDialog({
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const { data: stations } = useStations(branchId);
+  const { data: courses } = useCourses(branchId);
   const { data: settings } = useDisplaySettings(branchId);
   const createItem = useCreateMenuItem(branchId);
   const uploadImage = useUploadItemImage();
@@ -70,6 +73,7 @@ export function AddItemDialog({
     setName("");
     setCategoryId("");
     setStationId("");
+    setDefaultCourseId("");
     setPrice("");
     setHalfPrice("");
     setSoldByWeight(false);
@@ -125,6 +129,7 @@ export function AddItemDialog({
         name,
         categoryId,
         stationId: stationId || undefined,
+        defaultCourseId: defaultCourseId || null,
         price: Number(price),
         halfPrice: soldByWeight || halfPrice.trim() === "" ? undefined : Number(halfPrice),
         soldByWeight,
@@ -330,6 +335,22 @@ export function AddItemDialog({
                   {stations?.map((s) => (
                     <SelectItem key={s.id} value={s.id}>
                       {s.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="flex flex-col gap-2">
+              <Label>{t("Default course")}</Label>
+              <Select value={defaultCourseId} onValueChange={(v) => setDefaultCourseId(v ?? "")}>
+                <SelectTrigger className="rounded-xl">
+                  <SelectValue placeholder={t("No course")} />
+                </SelectTrigger>
+                <SelectContent>
+                  {(courses ?? []).filter((c) => c.isActive).map((c) => (
+                    <SelectItem key={c.id} value={c.id}>
+                      {c.name}
                     </SelectItem>
                   ))}
                 </SelectContent>

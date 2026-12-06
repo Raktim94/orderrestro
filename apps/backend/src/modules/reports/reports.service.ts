@@ -58,6 +58,11 @@ export const REPORT_CATALOG = [
     title: 'Sales vs actual ingredient usage',
     group: 'Inventory',
   },
+  {
+    key: 'counts-variance',
+    title: 'Usage between stock counts (actual vs theoretical)',
+    group: 'Inventory',
+  },
 ] as const;
 
 // Reports that expose revenue / sales totals. They need the dedicated
@@ -80,6 +85,8 @@ export const SALES_REPORT_KEYS: ReadonlySet<string> = new Set([
   'staff-sales',
   // Sales-derived ingredient usage: revenue-adjacent, needs the sales view.
   'sales-variance',
+  // Theoretical side is sales-derived too, so the same gate applies.
+  'counts-variance',
 ]);
 
 function reportPermission(key: string): string | undefined {
@@ -232,6 +239,95 @@ export class ReportsService {
         round2(r.disc),
         round2(r.tips),
       ]);
+  }
+
+  /**
+   * Theoretical ingredient usage implied by paid sales in a range, grouped
+   * by ingredient. Uses the recipe version snapshotted on each OrderItem at
+   * sale time (recipeVersion), so a later recipe edit never rewrites
+   * history; lines whose snapped version no longer matches the active
+   * recipe are excluded rather than silently producing wrong numbers.
+   * `usableLines` counts the sold lines that contributed, so callers can
+   * state how many lines lacked usable recipe history.
+   */
+  private async theoreticalFromSales(
+    branchId: string,
+    range: { gte: Date; lt: Date },
+  ) {
+    const orderItems = await this.prisma.orderItem.findMany({
+      where: {
+        order: { branchId, status: 'PAID', billedAt: range },
+        status: { not: 'CANCELLED' },
+        recipeVersion: { not: null },
+      },
+      select: {
+        quantity: true,
+        portionRatio: true,
+        recipeVersion: true,
+        menuItem: { select: { stockIngredientId: true } },
+      },
+    });
+
+    // One findMany for every stock ingredient on the sold lines (the same
+    // batching the order path uses); highest active version first wins.
+    const stockIngIds = [
+      ...new Set(
+        orderItems
+          .map((oi) => oi.menuItem.stockIngredientId)
+          .filter((id): id is string => id != null),
+      ),
+    ];
+    const recipes = stockIngIds.length
+      ? await this.prisma.productRecipe.findMany({
+          where: {
+            branchId,
+            outputIngredientId: { in: stockIngIds },
+            isActive: true,
+          },
+          include: {
+            lines: {
+              include: {
+                ingredient: { select: { id: true } },
+              },
+              orderBy: { id: 'asc' },
+            },
+          },
+          orderBy: [{ outputIngredientId: 'asc' }, { version: 'desc' }],
+        })
+      : [];
+    const recipeByStockIng = new Map<string, (typeof recipes)[number]>();
+    for (const r of recipes) {
+      if (!recipeByStockIng.has(r.outputIngredientId)) {
+        recipeByStockIng.set(r.outputIngredientId, r);
+      }
+    }
+
+    const byIngredient = new Map<
+      string,
+      { quantity: number; lineCount: number }
+    >();
+    let usableLines = 0;
+    for (const oi of orderItems) {
+      const stockIngId = oi.menuItem.stockIngredientId;
+      if (!stockIngId) continue;
+      const recipe = recipeByStockIng.get(stockIngId);
+      if (!recipe || recipe.version !== oi.recipeVersion) continue;
+      // Recipe lines are per `baseOutputQty` of the finished item.
+      const base = Number(recipe.baseOutputQty);
+      if (!(base > 0) || recipe.lines.length === 0) continue;
+      usableLines += 1;
+      const qty = (Number(oi.quantity) * Number(oi.portionRatio)) / base;
+      for (const line of recipe.lines) {
+        const existing = byIngredient.get(line.ingredientId) ?? {
+          quantity: 0,
+          lineCount: 0,
+        };
+        existing.quantity += qty * Number(line.quantity);
+        existing.lineCount += 1;
+        byIngredient.set(line.ingredientId, existing);
+      }
+    }
+    return { byIngredient, usableLines };
   }
 
   async run(
@@ -897,21 +993,8 @@ export class ReportsService {
         // sale time (recipeVersion), so a later recipe edit never rewrites
         // history; lines whose snapped version no longer matches the active
         // recipe are excluded rather than silently producing wrong numbers.
-        const [orderItems, stockMovements, ingredients] = await Promise.all([
-          this.prisma.orderItem.findMany({
-            where: {
-              order: { branchId, status: 'PAID', billedAt: range },
-              status: { not: 'CANCELLED' },
-              recipeVersion: { not: null },
-            },
-            select: {
-              id: true,
-              quantity: true,
-              portionRatio: true,
-              recipeVersion: true,
-              menuItem: { select: { stockIngredientId: true } },
-            },
-          }),
+        const [theoretical, stockMovements, ingredients] = await Promise.all([
+          this.theoreticalFromSales(branchId, range),
           // Aggregate in PostgreSQL: only raw material used by production
           // counts as actual usage, and a busy branch has many movements.
           this.prisma.stockMovement.groupBy({
@@ -928,71 +1011,14 @@ export class ReportsService {
           ingredients.map((i) => [i.id, { name: i.name, unit: i.unit }]),
         );
 
-        // One findMany for every stock ingredient on the sold lines (the same
-        // batching the order path uses); highest active version first wins.
-        const stockIngIds = [
-          ...new Set(
-            orderItems
-              .map((oi) => oi.menuItem.stockIngredientId)
-              .filter((id): id is string => id != null),
-          ),
-        ];
-        const recipes = stockIngIds.length
-          ? await this.prisma.productRecipe.findMany({
-              where: {
-                branchId,
-                outputIngredientId: { in: stockIngIds },
-                isActive: true,
-              },
-              include: {
-                lines: {
-                  include: {
-                    ingredient: {
-                      select: { id: true, name: true, unit: true },
-                    },
-                  },
-                  orderBy: { id: 'asc' },
-                },
-              },
-              orderBy: [{ outputIngredientId: 'asc' }, { version: 'desc' }],
-            })
-          : [];
-        const recipeByStockIng = new Map<string, (typeof recipes)[number]>();
-        for (const r of recipes) {
-          if (!recipeByStockIng.has(r.outputIngredientId)) {
-            recipeByStockIng.set(r.outputIngredientId, r);
-          }
-        }
-
         // Theoretical: Σ(OrderItem.quantity × portionRatio × recipeLine.quantity)
         // grouped by ingredient, at the recipe version snapped at sale time.
-        const theoreticalByIng = new Map<
-          string,
-          {
-            theoretical: number;
-            lineCount: number;
-          }
-        >();
-        for (const oi of orderItems) {
-          const stockIngId = oi.menuItem.stockIngredientId;
-          if (!stockIngId) continue;
-          const recipe = recipeByStockIng.get(stockIngId);
-          if (!recipe || recipe.version !== oi.recipeVersion) continue;
-          // Recipe lines are per `baseOutputQty` of the finished item.
-          const base = Number(recipe.baseOutputQty);
-          if (!(base > 0)) continue;
-          const qty = (Number(oi.quantity) * Number(oi.portionRatio)) / base;
-          for (const line of recipe.lines) {
-            const key = line.ingredientId;
-            const existing = theoreticalByIng.get(key) ?? {
-              theoretical: 0,
-              lineCount: 0,
-            };
-            existing.theoretical += qty * Number(line.quantity);
-            existing.lineCount++;
-            theoreticalByIng.set(key, existing);
-          }
-        }
+        const theoreticalByIng = new Map(
+          [...theoretical.byIngredient].map(
+            ([k, v]) =>
+              [k, { theoretical: v.quantity, lineCount: v.lineCount }] as const,
+          ),
+        );
 
         // Actual: raw material used up by production entries (net of reversals).
         const actualByIng = new Map<string, { quantity: number }>();
@@ -1037,6 +1063,231 @@ export class ReportsService {
             'Order lines',
           ],
           rows,
+        );
+      }
+
+      case 'counts-variance': {
+        // Actual vs theoretical usage BETWEEN two physical stock counts:
+        // actual usage is what physically disappeared between the counts
+        // (opening + received - sent back - closing), theoretical is what
+        // paid sales imply at the recipes snapshotted when sold. The two
+        // are independent: the ledger's book usages (CONSUMPTION /
+        // PRODUCTION_USE) and recorded waste are shown alongside so a
+        // manager can see how much of the variance the book already
+        // explains. Stock-take correction adjustments (note "Stock
+        // take: ...") are excluded from Received — including them would
+        // double-count the counted snapshots themselves — and reported
+        // in their own column instead.
+        const countedOf = (lines: unknown): Map<string, number> => {
+          const map = new Map<string, number>();
+          if (!Array.isArray(lines)) return map;
+          for (const line of lines) {
+            if (typeof line !== 'object' || line === null) continue;
+            const l = line as { ingredientId?: unknown; counted?: unknown };
+            if (typeof l.ingredientId !== 'string') continue;
+            const counted = Number(l.counted);
+            if (Number.isFinite(counted)) map.set(l.ingredientId, counted);
+          }
+          return map;
+        };
+        const takes = await this.prisma.stockTake.findMany({
+          where: { branchId, takenAt: { lte: range.lt } },
+          orderBy: { takenAt: 'asc' },
+          select: { takenAt: true, lines: true },
+        });
+        const openingTake =
+          [...takes].reverse().find((t) => t.takenAt <= range.gte) ?? null;
+        if (!openingTake) {
+          throw new BadRequestException(
+            'No stock count on or before the start date. Take a physical count first, or start the period on a count date.',
+          );
+        }
+        const closingTake =
+          [...takes].reverse().find((t) => t.takenAt > openingTake.takenAt) ??
+          null;
+        if (!closingTake) {
+          throw new BadRequestException(
+            'No later stock count by the end date. Take a physical count, or widen the period to include the next count.',
+          );
+        }
+        const opening = countedOf(openingTake.lines);
+        const closing = countedOf(closingTake.lines);
+        const period = { gte: openingTake.takenAt, lt: closingTake.takenAt };
+        const movementRange = {
+          gt: openingTake.takenAt,
+          lte: closingTake.takenAt,
+        };
+
+        const [
+          theoretical,
+          movements,
+          takeAdjustments,
+          ingredients,
+          totalSalesLines,
+        ] = await Promise.all([
+          this.theoreticalFromSales(branchId, period),
+          this.prisma.stockMovement.groupBy({
+            by: ['ingredientId', 'type'],
+            where: {
+              branchId,
+              createdAt: movementRange,
+              type: {
+                in: [
+                  'RECEIPT',
+                  'PRODUCTION',
+                  'REVERSAL',
+                  'PURCHASE_RETURN',
+                  'CONSUMPTION',
+                  'PRODUCTION_USE',
+                  'WASTE',
+                  'ADJUSTMENT',
+                ],
+              },
+            },
+            _sum: { quantity: true },
+          }),
+          this.prisma.stockMovement.groupBy({
+            by: ['ingredientId'],
+            where: {
+              branchId,
+              createdAt: movementRange,
+              type: 'ADJUSTMENT',
+              note: { startsWith: 'Stock take:' },
+            },
+            _sum: { quantity: true },
+          }),
+          this.prisma.ingredient.findMany({
+            where: { branchId },
+            select: { id: true, name: true, unit: true },
+          }),
+          this.prisma.orderItem.count({
+            where: {
+              order: { branchId, status: 'PAID', billedAt: period },
+              status: { not: 'CANCELLED' },
+            },
+          }),
+        ]);
+        const ingById = new Map(
+          ingredients.map((i) => [i.id, { name: i.name, unit: i.unit }]),
+        );
+        const takeAdjByIng = new Map<string, number>();
+        for (const a of takeAdjustments) {
+          takeAdjByIng.set(a.ingredientId, Number(a._sum.quantity ?? 0));
+        }
+        interface Agg {
+          received: number;
+          sentBack: number;
+          bookUsage: number;
+          waste: number;
+          adjustments: number;
+        }
+        const aggByIng = new Map<string, Agg>();
+        const aggOf = (id: string): Agg => {
+          const existing = aggByIng.get(id) ?? {
+            received: 0,
+            sentBack: 0,
+            bookUsage: 0,
+            waste: 0,
+            adjustments: 0,
+          };
+          aggByIng.set(id, existing);
+          return existing;
+        };
+        for (const m of movements) {
+          const qty = Number(m._sum.quantity ?? 0);
+          const agg = aggOf(m.ingredientId);
+          if (
+            m.type === 'RECEIPT' ||
+            m.type === 'PRODUCTION' ||
+            m.type === 'REVERSAL'
+          ) {
+            agg.received += qty;
+          } else if (m.type === 'PURCHASE_RETURN') {
+            agg.sentBack += Math.abs(qty);
+          } else if (m.type === 'CONSUMPTION' || m.type === 'PRODUCTION_USE') {
+            agg.bookUsage += Math.abs(qty);
+          } else if (m.type === 'WASTE') {
+            agg.waste += Math.abs(qty);
+          } else if (m.type === 'ADJUSTMENT') {
+            agg.adjustments += qty;
+          }
+        }
+
+        const allKeys = new Set([
+          ...opening.keys(),
+          ...closing.keys(),
+          ...theoretical.byIngredient.keys(),
+          ...aggByIng.keys(),
+        ]);
+        const rows = [...allKeys].map((key) => {
+          const info = ingById.get(key) ?? { name: key, unit: '' };
+          const openQty = opening.get(key);
+          const closeQty = closing.get(key);
+          const agg = aggOf(key);
+          // Manual (non-stock-take) adjustments are real stock in/out, so
+          // they belong in Received; take corrections are reported apart.
+          const manualAdj = agg.adjustments - (takeAdjByIng.get(key) ?? 0);
+          const received = agg.received + manualAdj;
+          // Actual usage is unknown (never zero) unless the ingredient was
+          // counted at BOTH ends: an uncounted ingredient cannot be
+          // reconciled, however much theory or ledger says about it.
+          const actual =
+            openQty === undefined || closeQty === undefined
+              ? null
+              : openQty + received - agg.sentBack - closeQty;
+          const theoreticalQty =
+            theoretical.byIngredient.get(key)?.quantity ?? 0;
+          const variance = actual === null ? null : actual - theoreticalQty;
+          return [
+            info.name,
+            info.unit,
+            openQty === undefined ? null : round2(openQty),
+            round2(received),
+            round2(agg.sentBack),
+            closeQty === undefined ? null : round2(closeQty),
+            actual === null ? null : round2(actual),
+            round2(theoreticalQty),
+            round2(agg.bookUsage),
+            round2(agg.waste),
+            round2(takeAdjByIng.get(key) ?? 0),
+            variance === null ? null : round2(variance),
+            variance === null || theoreticalQty <= 0
+              ? null
+              : round2((variance / theoreticalQty) * 100),
+          ];
+        });
+        rows.sort((a, b) => {
+          if (a[11] === null && b[11] !== null) return 1;
+          if (b[11] === null && a[11] !== null) return -1;
+          return (
+            Math.abs(Number(b[11] ?? 0)) - Math.abs(Number(a[11] ?? 0)) ||
+            String(a[0]).localeCompare(String(b[0]))
+          );
+        });
+
+        return out(
+          [
+            'Ingredient',
+            'Unit',
+            'Opening counted',
+            'Received',
+            'Sent back',
+            'Closing counted',
+            'Actual usage',
+            'Theoretical (from sales)',
+            'Book usage (ledger)',
+            'Waste recorded',
+            'Count corrections',
+            'Variance',
+            'Variance %',
+          ],
+          rows,
+          [
+            'Sales lines between counts',
+            totalSalesLines,
+            'without usable recipe',
+            totalSalesLines - theoretical.usableLines,
+          ],
         );
       }
 

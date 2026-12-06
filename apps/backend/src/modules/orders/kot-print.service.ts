@@ -129,6 +129,7 @@ export class KotPrintService {
         ticket: {
           number: kot.ticketNumber,
           station: kot.station?.name ?? null,
+          course: kot.courseNameSnapshot ?? null,
           reprint: copy,
         },
         order: {
@@ -150,6 +151,8 @@ export class KotPrintService {
             nameSnapshot: orderItem.nameSnapshot,
             quantity: orderItem.quantity,
             kitchenNote: orderItem.kitchenNote,
+            seatNumber: orderItem.seatNumber,
+            allergyNote: orderItem.allergyNote,
             grossWeightGrams: orderItem.grossWeightGrams,
             tareWeightGrams: orderItem.tareWeightGrams,
             modifiers: orderItem.modifiers.map((m) => ({
