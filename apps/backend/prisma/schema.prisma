@@ -202,6 +202,7 @@ model Branch {
   orders          Order[]
   customers       Customer[]
   reservations    Reservation[]
+  reservationPayments ReservationPayment[]
   waitlistEntries WaitlistEntry[]
   giftCards       GiftCard[]
   ingredients     Ingredient[]
@@ -391,6 +392,7 @@ model User {
   supplierPaymentsRecorded  SupplierPayment[]   @relation("SupplierPaymentRecordedBy")
 
   backupsTriggered Backup[] @relation("BackupTriggeredBy")
+  reservationPayments ReservationPayment[] @relation("ReservationPaymentCreatedBy")
 
   staffApiKeys              StaffApiKey[]
   integrationApiKeysCreated IntegrationApiKey[] @relation("IntegrationApiKeyCreatedBy")
@@ -2016,16 +2018,67 @@ model Reservation {
   table   Table?  @relation(fields: [tableId], references: [id], onDelete: SetNull)
 
   specialRequests String?
+  // Amount requested from the guest (branch currency). Money actually
+  // received lives in ReservationPayment rows; this column alone never
+  // meant "paid". depositStatus is server-derived from those rows.
   deposit         Decimal?          @db.Decimal(12, 2)
+  depositStatus   DepositStatus     @default(NONE)
+  // Set once, when the held deposit is applied to a bill as a Payment.
+  depositAppliedOrderId   String?
+  depositAppliedPaymentId String?
   status          ReservationStatus @default(RESERVED)
   channel         OrderChannel      @default(STAFF)
   reminderSentAt  DateTime?
+
+  depositPayments ReservationPayment[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   @@index([branchId, reservedAt])
   @@map("reservations")
+}
+
+enum DepositStatus {
+  NONE
+  REQUESTED
+  PARTIALLY_PAID
+  PAID
+  APPLIED
+  REFUNDED
+  CANCELLED
+}
+
+enum ReservationPaymentKind {
+  PAYMENT
+  REFUND
+}
+
+// One manual deposit movement: money received from (PAYMENT) or returned
+// to (REFUND) the guest against a reservation's requested deposit.
+// Amounts are always positive; kind carries the direction. Gateway
+// deposits are deliberately absent until #193 validation exists: an
+// unconfirmed gateway attempt must never read as paid here.
+model ReservationPayment {
+  id            String                 @id @default(cuid())
+  reservationId String
+  reservation   Reservation            @relation(fields: [reservationId], references: [id], onDelete: Cascade)
+  branchId      String
+  branch        Branch                 @relation(fields: [branchId], references: [id], onDelete: Cascade)
+
+  kind           ReservationPaymentKind
+  amount         Decimal                @db.Decimal(12, 2)
+  method         PaymentMethod
+  reference      String?
+  reason         String?
+  idempotencyKey String?
+  createdById    String
+  createdBy      User                   @relation("ReservationPaymentCreatedBy", fields: [createdById], references: [id])
+  createdAt      DateTime               @default(now())
+
+  @@unique([reservationId, idempotencyKey])
+  @@index([branchId, createdAt])
+  @@map("reservation_payments")
 }
 
 enum WaitlistStatus {
