@@ -53,3 +53,65 @@ describe('unitPriceSnapshot', () => {
     expect(line.menuItem.price * 1).toBe(line.priced.lineTotal);
   });
 });
+
+describe('weighed lines', () => {
+  const weightedItem = {
+    id: 'w1',
+    name: 'Mysore Pak',
+    price: 0,
+    halfPrice: null,
+    taxRatePercent: 0,
+    soldByWeight: true,
+    weightPricePerKg: 800,
+  } as never;
+  const build = (cart: Record<string, unknown>) =>
+    (svc() as any).buildLine(
+      { menuItemId: 'w1', quantity: 1, modifierIds: [], ...cart },
+      new Map([['w1', weightedItem]]),
+      new Map(),
+      'INCLUSIVE',
+      false,
+    );
+
+  it('prices by weighed grams and snapshots weight + per-kg price', () => {
+    const line = build({ weightGrams: 250 });
+    expect(line.priced.lineTotal).toBe(200);
+    expect(line.menuItem.price).toBe(200);
+    expect(line.menuItem.name).toBe('Mysore Pak (250 g)');
+    expect(line.weighted).toEqual({ weightGrams: 250, weightPricePerKg: 800 });
+  });
+
+  it('rounds the weighed charge to 2 decimals', () => {
+    const item = {
+      ...(weightedItem as unknown as Record<string, unknown>),
+      weightPricePerKg: 333,
+    } as never;
+    const line = (svc() as any).buildLine(
+      { menuItemId: 'w1', quantity: 1, modifierIds: [], weightGrams: 150 },
+      new Map([['w1', item]]),
+      new Map(),
+      'INCLUSIVE',
+      false,
+    );
+    expect(line.priced.lineTotal).toBe(49.95);
+  });
+
+  it('rejects missing weight, quantity != 1, portions, and weight on plain items', () => {
+    expect(() => build({})).toThrow(/needs a weight/);
+    expect(() => build({ weightGrams: 100, quantity: 2 })).toThrow(
+      /one weighed line/,
+    );
+    expect(() => build({ weightGrams: 100, portion: 'HALF' })).toThrow(
+      /no portions/,
+    );
+    expect(() =>
+      (svc() as any).buildLine(
+        { menuItemId: 'm1', quantity: 1, modifierIds: [], weightGrams: 100 },
+        new Map([['m1', menuItem]]),
+        new Map(),
+        'INCLUSIVE',
+        false,
+      ),
+    ).toThrow(/not sold by weight/);
+  });
+});
