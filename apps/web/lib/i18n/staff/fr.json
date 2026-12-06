@@ -3751,5 +3751,16 @@
   "Variance %": "Écart %",
   "Vouchers": "Bons",
   "Vouchers without expected qty": "Bons sans qté prévue",
-  "All posted production inputs in the selected period, in each ingredient's stock unit. A dash means unavailable: if any voucher lacks an expected quantity, the expected total and variance are unknown. A zero expectation has no percentage variance. Quantities are not totalled across ingredients.": "Toutes les consommations de production validées sur la période sélectionnée, dans l’unité de stock de chaque ingrédient. Un tiret indique une information indisponible : si un bon ne précise pas la quantité prévue, le total prévu et l’écart sont inconnus. Une prévision égale à zéro ne permet pas de calculer l’écart en pourcentage. Les quantités d’ingrédients différents ne sont pas additionnées."
+  "All posted production inputs in the selected period, in each ingredient's stock unit. A dash means unavailable: if any voucher lacks an expected quantity, the expected total and variance are unknown. A zero expectation has no percentage variance. Quantities are not totalled across ingredients.": "Toutes les consommations de production validées sur la période sélectionnée, dans l’unité de stock de chaque ingrédient. Un tiret indique une information indisponible : si un bon ne précise pas la quantité prévue, le total prévu et l’écart sont inconnus. Une prévision égale à zéro ne permet pas de calculer l’écart en pourcentage. Les quantités d’ingrédients différents ne sont pas additionnées.",
+  "Add a valid phone number, or leave it blank.": "Ajoutez un numéro de téléphone valide ou laissez-le vide.",
+  "Add an address (5+ characters) and phone number (6+) to send this order.": "Ajoutez une adresse (5 caractères minimum) et un numéro de téléphone (6 caractères minimum) pour envoyer cette commande.",
+  "Clear scheduled time": "Effacer l'heure programmée",
+  "Windows printer name": "Nom de l'imprimante Windows",
+  "Windows printer: {name}": "Imprimante Windows : {name}",
+  "On Windows, printing goes through the installed printer queue above. Leave blank to auto-detect a POS printer on this PC.": "Sous Windows, l'impression passe par la file d'imprimante installée ci-dessus. Laissez vide pour détecter automatiquement une imprimante POS sur ce PC.",
+  "Printer name saved": "Nom d'imprimante enregistré",
+  "Save printer name": "Enregistrer le nom de l'imprimante",
+  "Could not save the printer name": "Impossible d'enregistrer le nom de l'imprimante",
+  "Schedule for later": "Programmer pour plus tard",
+  "Tap a menu item or scan a barcode to add it": "Touchez un article du menu ou scannez un code-barres pour l'ajouter"
 }

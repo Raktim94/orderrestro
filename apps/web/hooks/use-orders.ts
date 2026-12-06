@@ -152,6 +152,7 @@ export interface OrderDetail {
   heldForPayment?: boolean;
   tableId: string | null;
   guestName: string | null;
+  guestPhone?: string | null;
   guestCount: number | null;
   deliveryAddress?: string | null;
   deliveryPincode?: string | null;
@@ -220,6 +221,7 @@ export interface ManagedOrder {
   payIntent?: "CASH" | "ONLINE" | null;
   heldForPayment?: boolean;
   guestName: string | null;
+  guestPhone?: string | null;
   deliveryAddress?: string | null;
   deliveryPincode?: string | null;
   deliveryLat?: number | null;

@@ -56,6 +56,7 @@ import {
   type PrintResult,
 } from './escpos-receipt';
 import { probeNetworkPrinter } from './escpos-network';
+import { listWindowsPrinters, resolveWindowsPrinter } from './escpos-windows';
 import {
   PrinterNotFoundError,
   findPrinterDescriptor,
@@ -645,6 +646,8 @@ export class OrdersController {
   ) {
     const lpDevices = await probeCharDevices();
     const libusbPrinter = findPrinterDescriptor();
+    const windowsPrinters =
+      process.platform === 'win32' ? await listWindowsPrinters() : [];
     let network: {
       host: string;
       port: number;
@@ -652,10 +655,14 @@ export class OrdersController {
       error: string | null;
     } | null = null;
     let connection = 'USB';
+    let windowsPrinter: string | null = null;
     if (branchId) {
       await this.branchAccess.assertAccess(user.restaurantId, branchId);
       const target = await this.ordersService.printerTarget(branchId);
       connection = target.printerConnection;
+      if (connection !== 'NETWORK' && process.platform === 'win32') {
+        windowsPrinter = await resolveWindowsPrinter(target.printerName);
+      }
       if (connection === 'NETWORK' && target.printerHost) {
         network = {
           host: target.printerHost,
@@ -670,11 +677,15 @@ export class OrdersController {
     const canPrint =
       connection === 'NETWORK'
         ? network?.reachable === true
-        : lpDevices.length > 0 || libusbPrinter !== null;
+        : process.platform === 'win32'
+          ? windowsPrinters.length > 0
+          : lpDevices.length > 0 || libusbPrinter !== null;
     return {
       connection,
       lpDevices,
       libusbPrinter,
+      windowsPrinters,
+      windowsPrinter,
       network,
       canPrint,
       notes: canPrint
@@ -685,9 +696,13 @@ export class OrdersController {
                 ? `Cannot reach ${network.host}:${network.port} from the server${network.error ? ` (${network.error})` : ''}.`
                 : 'Network printing is selected but no printer address is set.',
             ]
-          : [
-              'No printer detected. On the till, check `lsusb` lists it and `ls -l /dev/usb/lp0` exists; the backend container needs the USB passthrough from docker-compose.yml (Linux host only). A server in the cloud cannot reach a USB or LAN printer - use a network printer the server can reach, or the browser print buttons.',
-            ],
+          : process.platform === 'win32'
+            ? [
+                'No Windows printer found. Check the thermal printer is installed (Windows Settings > Bluetooth & devices > Printers & scanners) and switched on, then refresh.',
+              ]
+            : [
+                'No printer detected. On the till, check `lsusb` lists it and `ls -l /dev/usb/lp0` exists; the backend container needs the USB passthrough from docker-compose.yml (Linux host only). A server in the cloud cannot reach a USB or LAN printer - use a network printer the server can reach, or the browser print buttons.',
+              ],
     };
   }
 
@@ -706,6 +721,7 @@ export class OrdersController {
       printerConnection: 'USB',
       printerHost: null,
       printerPort: 9100,
+      printerName: null,
     };
     if (branchId) {
       await this.branchAccess.assertAccess(user.restaurantId, branchId);
@@ -735,6 +751,7 @@ export class OrdersController {
       printerConnection: 'USB',
       printerHost: null,
       printerPort: 9100,
+      printerName: null,
     };
     if (branchId) {
       await this.branchAccess.assertAccess(user.restaurantId, branchId);

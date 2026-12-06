@@ -72,5 +72,8 @@ export const branchSettingsSchema = z.object({
     .nullable()
     .optional(),
   printerPort: z.number().int().min(1).max(65535).optional(),
+  // Windows USB printing: installed Windows printer queue name. Null/blank
+  // auto-detects a POS/thermal queue (else the Windows default printer).
+  printerName: z.string().trim().max(255).nullable().optional(),
 });
 export type BranchSettingsDto = z.infer<typeof branchSettingsSchema>;

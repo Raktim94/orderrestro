@@ -401,5 +401,11 @@
   "Saved information may be out of date. Confirm with staff.": "Saved information may be out of date. Confirm with staff.",
   "Unknown": "Unknown",
   "signup.setupTokenInvalid": "Enter a valid setup token. Ask the server operator for the current token.",
-  "signup.emailExists": "An account with this email already exists. Sign in or use a different email."
+  "signup.emailExists": "An account with this email already exists. Sign in or use a different email.",
+  "Windows printer name": "Windows printer name",
+  "Windows printer: {name}": "Windows printer: {name}",
+  "On Windows, printing goes through the installed printer queue above. Leave blank to auto-detect a POS printer on this PC.": "On Windows, printing goes through the installed printer queue above. Leave blank to auto-detect a POS printer on this PC.",
+  "Printer name saved": "Printer name saved",
+  "Save printer name": "Save printer name",
+  "Could not save the printer name": "Could not save the printer name"
 }
