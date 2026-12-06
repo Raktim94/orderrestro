@@ -296,6 +296,7 @@ export interface EscposKotOrder {
 export interface KotTicketInfo {
   number: string;
   station?: string | null;
+  course?: string | null;
   reprint?: number;
 }
 
@@ -324,7 +325,7 @@ export function buildKotEscPosJob({
   w.text(branchName, { align: 'center' });
   if (ticket) {
     w.text(
-      `Ticket ${ticket.number}${ticket.station ? ` - ${ticket.station}` : ''}`,
+      `Ticket ${ticket.number}${ticket.station ? ` - ${ticket.station}` : ''}${ticket.course ? ` - ${ticket.course}` : ''}`,
       { align: 'center' },
     );
   }

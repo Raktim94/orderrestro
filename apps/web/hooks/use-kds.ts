@@ -13,6 +13,8 @@ export interface KotTicket {
   id: string;
   orderId: string;
   stationId: string | null;
+  courseId: string | null;
+  courseNameSnapshot: string | null;
   ticketNumber: string;
   status: KotStatusDto;
   isPriority: boolean;

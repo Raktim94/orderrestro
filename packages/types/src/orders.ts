@@ -57,6 +57,10 @@ export const cartItemSchema = z.object({
   // line. Server validates presence/absence against the menu item and
   // computes the charge; never accepted as a price from the client.
   weightGrams: z.number().int().positive().max(1_000_000).optional(),
+  // Course assigned to this line (branch course id). Server validates it
+  // belongs to the branch and is active; omitted = the item's default
+  // course, if any.
+  courseId: z.string().optional(),
 });
 export type CartItemDto = z.infer<typeof cartItemSchema>;
 

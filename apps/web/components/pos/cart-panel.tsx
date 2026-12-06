@@ -61,6 +61,8 @@ export function CartPanel({
   branchId = null,
   taxMode = "INCLUSIVE",
   ticketMode = "KDS",
+  courses = [],
+  onCourseChange,
 }: {
   lines: CartLine[];
   pauseLabels: ReadonlyMap<string, string>;
@@ -93,6 +95,9 @@ export function CartPanel({
   /** EXCLUSIVE branches show a pre-tax-free subtotal: prices are grossed up in addLine. */
   taxMode?: "INCLUSIVE" | "EXCLUSIVE";
   ticketMode?: "KDS" | "BILL_ONLY";
+  /** Active branch courses for the per-line course picker (empty = feature off). */
+  courses?: { id: string; name: string }[];
+  onCourseChange?: (key: string, courseId: string | undefined) => void;
 }) {
   const fmt = useStaffFormat();
   const { t: translate, t } = useI18n();
@@ -348,6 +353,23 @@ export function CartPanel({
                     <PauseBadge label={pauseLabels.get(line.menuItemId)} />
                     {line.modifierLabel && (
                       <p className="text-xs text-muted-foreground">{line.modifierLabel}</p>
+                    )}
+                    {courses.length > 0 && onCourseChange && (
+                      <Select
+                        value={line.courseId ?? ""}
+                        onValueChange={(v) => onCourseChange(line.key, v || undefined)}
+                      >
+                        <SelectTrigger className="mt-1 h-8 w-40 text-xs" aria-label={translate("Course")}>
+                          <SelectValue placeholder={translate("No course")} />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {courses.map((c) => (
+                            <SelectItem key={c.id} value={c.id}>
+                              {c.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
                     )}
                     <p className="mt-1 text-sm font-medium tabular-nums text-foreground">
                       {fmt.currency(line.unitPrice * line.quantity)}

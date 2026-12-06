@@ -10,6 +10,8 @@ export interface CartLine {
   // Weighed lines: grams weighed at the till. Quantity stays 1 and
   // unitPrice is the weighed charge (server recomputes authoritatively).
   weightGrams?: number;
+  courseId?: string;
+  courseName?: string;
 }
 
 export type PortionKind = "HALF" | "FULL" | "CUSTOM";
@@ -34,8 +36,8 @@ export function cartLineName(line: CartLine, t: (key: string) => string = (key) 
   return `${name} (${label})`;
 }
 
-export function cartLineKey(menuItemId: string, modifierIds: string[], portion?: Portion, weightGrams?: number): string {
+export function cartLineKey(menuItemId: string, modifierIds: string[], portion?: Portion, courseId?: string, weightGrams?: number): string {
   const p = portion ? `${portion.kind}:${portion.customLabel ?? ""}:${portion.customPrice ?? ""}` : "";
   const w = weightGrams != null ? `w:${weightGrams}` : "";
-  return `${menuItemId}::${[...modifierIds].sort().join(",")}::${p}::${w}`;
+  return `${menuItemId}::${[...modifierIds].sort().join(",")}::${p}::${courseId ?? ""}::${w}`;
 }
