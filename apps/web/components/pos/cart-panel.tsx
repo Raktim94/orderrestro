@@ -1,7 +1,8 @@
 "use client";
 
 import { useStaffFormat } from "@/hooks/use-staff-format";
-import { Minus, Plus, ShoppingCart, Trash2 } from "lucide-react";
+import { Bike, Clock, Minus, Plus, ShoppingBag, ShoppingCart, Trash2, UtensilsCrossed, X } from "lucide-react";
+import { useState } from "react";
 import { PauseBadge } from "@/components/menu/pause-badge";
 import { useI18n } from "@/lib/i18n/context";
 import { Button } from "@/components/ui/button";
@@ -13,6 +14,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
+import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cartLineName, type CartLine } from "@/components/pos/cart-line";
 import { SavedAddressPicker } from "@/components/pos/saved-address-picker";
@@ -23,6 +25,11 @@ export type PosOrderType = "DINE_IN" | "TAKEAWAY" | "DELIVERY";
 export interface DeliveryDetails {
   address: string;
   pincode: string;
+  phone: string;
+}
+/** Counter takeaway contact, typed at the till like a delivery address. */
+export interface TakeawayDetails {
+  customerName: string;
   phone: string;
 }
 
@@ -47,6 +54,8 @@ export function CartPanel({
   checkingTable = false,
   delivery,
   onDeliveryChange,
+  takeaway,
+  onTakeawayChange,
   scheduledFor,
   onScheduledForChange,
   branchId = null,
@@ -75,6 +84,8 @@ export function CartPanel({
   checkingTable?: boolean;
   delivery: DeliveryDetails;
   onDeliveryChange: (d: DeliveryDetails) => void;
+  takeaway: TakeawayDetails;
+  onTakeawayChange: (d: TakeawayDetails) => void;
   scheduledFor: string;
   onScheduledForChange: (v: string) => void;
   /** Used to look up a returning customer's saved addresses by phone. */
@@ -87,31 +98,50 @@ export function CartPanel({
   const { t: translate, t } = useI18n();
   const hasPaused = lines.some((line) => pauseLabels.has(line.menuItemId));
   const subtotal = subtotalOf(lines.map((l) => l.unitPrice * l.quantity));
+  // Pincode is optional: address + phone are enough to send the order;
+  // the server only applies zone fees/minimums when a pincode is given.
   const deliveryReady =
     orderType !== "DELIVERY" ||
-    (delivery.address.trim().length >= 5 && delivery.pincode.trim().length >= 3 && delivery.phone.trim().length >= 6);
+    (delivery.address.trim().length >= 5 && delivery.phone.trim().length >= 6);
+  const takeawayReady =
+    orderType !== "TAKEAWAY" ||
+    takeaway.phone.trim() === "" ||
+    takeaway.phone.trim().length >= 6;
+  const deliveryTouched = delivery.address !== "" || delivery.pincode !== "" || delivery.phone !== "";
+  // Scheduling is opt-in (see the toggle below): the native datetime input
+  // stays hidden until asked for, instead of showing its empty
+  // "dd-mm-yyyy --:-- --" segments on every ticket.
+  const [showSchedule, setShowSchedule] = useState(!!scheduledFor);
+  const [minSchedule, setMinSchedule] = useState("");
   const canSubmit =
-    lines.length > 0 && !hasPaused && (orderType !== "DINE_IN" || !!tableId) && deliveryReady && !isSubmitting && !checkingTable;
+    lines.length > 0 && !hasPaused && (orderType !== "DINE_IN" || !!tableId) && deliveryReady && takeawayReady && !isSubmitting && !checkingTable;
 
   return (
     <div className="flex h-full flex-col gap-4">
       <Tabs value={orderType} onValueChange={(v) => onOrderTypeChange(v as PosOrderType)}>
         <TabsList className="w-full">
           <TabsTrigger value="TAKEAWAY" className="flex-1">
+            <ShoppingBag className="mr-1.5 h-4 w-4" aria-hidden />
             {translate("Takeaway")}
           </TabsTrigger>
           <TabsTrigger value="DINE_IN" className="flex-1">
+            <UtensilsCrossed className="mr-1.5 h-4 w-4" aria-hidden />
             {translate("Dine-in")}
           </TabsTrigger>
           <TabsTrigger value="DELIVERY" className="flex-1">
+            <Bike className="mr-1.5 h-4 w-4" aria-hidden />
             {translate("Delivery")}
           </TabsTrigger>
         </TabsList>
       </Tabs>
 
       {orderType === "DINE_IN" && (
+        <div className="flex flex-col gap-1">
+          <label htmlFor="pos-table" className="text-xs font-medium text-muted-foreground">
+            {translate("Table")}
+          </label>
         <Select value={tableId} onValueChange={(v) => onTableChange(v ?? "")}>
-          <SelectTrigger className="w-full">
+          <SelectTrigger id="pos-table" className="w-full">
             <SelectValue placeholder={translate("Select table")}>
               {(value: string | null) => {
                 const t = tables.find((table) => table.id === value);
@@ -128,54 +158,145 @@ export function CartPanel({
             ))}
           </SelectContent>
         </Select>
+        </div>
+      )}
+
+      {orderType === "TAKEAWAY" && (
+        <div className="flex flex-col gap-2">
+          <div className="flex flex-col gap-1">
+            <label htmlFor="pos-takeaway-name" className="text-xs font-medium text-muted-foreground">
+              {translate("Customer name")}
+            </label>
+            <Input
+              id="pos-takeaway-name"
+              placeholder={translate("Customer name")}
+              value={takeaway.customerName}
+              onChange={(e) => onTakeawayChange({ ...takeaway, customerName: e.target.value })}
+            />
+          </div>
+          <div className="flex flex-col gap-1">
+            <label htmlFor="pos-takeaway-phone" className="text-xs font-medium text-muted-foreground">
+              {translate("Phone")}
+            </label>
+            <Input
+              id="pos-takeaway-phone"
+              placeholder={translate("Phone")}
+              inputMode="tel"
+              value={takeaway.phone}
+              onChange={(e) => onTakeawayChange({ ...takeaway, phone: e.target.value })}
+            />
+          </div>
+          {takeaway.phone.trim() !== "" && takeaway.phone.trim().length < 6 && (
+            <p className="text-xs text-muted-foreground">
+              {translate("Add a valid phone number, or leave it blank.")}
+            </p>
+          )}
+        </div>
       )}
 
       {orderType === "DELIVERY" && (
         <div className="flex flex-col gap-2">
-          <Input
-            aria-label={translate("Delivery address")}
-            placeholder={translate("Delivery address")}
-            value={delivery.address}
-            onChange={(e) => onDeliveryChange({ ...delivery, address: e.target.value })}
-          />
+          <div className="flex flex-col gap-1">
+            <label htmlFor="pos-delivery-address" className="text-xs font-medium text-muted-foreground">
+              {translate("Delivery address")}
+            </label>
+            <Input
+              id="pos-delivery-address"
+              placeholder={translate("Delivery address")}
+              value={delivery.address}
+              onChange={(e) => onDeliveryChange({ ...delivery, address: e.target.value })}
+            />
+          </div>
           <SavedAddressPicker
             branchId={branchId}
             phone={delivery.phone}
             onPick={(address, pincode) => onDeliveryChange({ ...delivery, address, pincode })}
           />
           <div className="grid grid-cols-2 gap-2">
-            <Input
-              aria-label={translate("Pincode")}
-              placeholder={translate("Pincode")}
-              inputMode="numeric"
-              value={delivery.pincode}
-              onChange={(e) => onDeliveryChange({ ...delivery, pincode: e.target.value })}
-            />
-            <Input
-              aria-label={translate("Delivery phone number")}
-              placeholder={translate("Phone")}
-              inputMode="tel"
-              value={delivery.phone}
-              onChange={(e) => onDeliveryChange({ ...delivery, phone: e.target.value })}
-            />
+            <div className="flex flex-col gap-1">
+              <label htmlFor="pos-pincode" className="text-xs font-medium text-muted-foreground">
+                {translate("Pincode")}
+              </label>
+              <Input
+                id="pos-pincode"
+                placeholder={translate("Pincode")}
+                inputMode="numeric"
+                value={delivery.pincode}
+                onChange={(e) => onDeliveryChange({ ...delivery, pincode: e.target.value })}
+              />
+            </div>
+            <div className="flex flex-col gap-1">
+              <label htmlFor="pos-phone" className="text-xs font-medium text-muted-foreground">
+                {translate("Phone")}
+              </label>
+              <Input
+                id="pos-phone"
+                placeholder={translate("Phone")}
+                inputMode="tel"
+                value={delivery.phone}
+                onChange={(e) => onDeliveryChange({ ...delivery, phone: e.target.value })}
+              />
+            </div>
           </div>
-          {!deliveryReady && (
-            <p role="alert" className="text-xs text-muted-foreground">
-              {translate("Add an address (5+ characters), pincode (3+) and phone number (6+) to send this order.")}
+          {deliveryTouched && !deliveryReady && (
+            <p className="text-xs text-muted-foreground">
+              {translate("Add an address (5+ characters) and phone number (6+) to send this order.")}
             </p>
           )}
         </div>
       )}
 
       {orderType !== "DINE_IN" && (
-        <label className="flex flex-col gap-1 text-xs text-muted-foreground">
-          {translate("Schedule for later (optional)")}
-          <Input
-            type="datetime-local"
-            value={scheduledFor}
-            onChange={(e) => onScheduledForChange(e.target.value)}
-          />
-        </label>
+        <div className="flex flex-col gap-2">
+          <div className="flex items-center justify-between">
+            <span className="flex items-center gap-1.5 text-sm font-medium text-foreground">
+              <Clock className="h-4 w-4 text-muted-foreground" aria-hidden />
+              {translate("Schedule for later")}
+            </span>
+            <Switch
+              checked={showSchedule}
+              onCheckedChange={(v) => {
+                setShowSchedule(v);
+                if (v) {
+                  setMinSchedule(
+                    new Date(Date.now() - new Date().getTimezoneOffset() * 60_000)
+                      .toISOString()
+                      .slice(0, 16),
+                  );
+                }
+                if (!v && scheduledFor) onScheduledForChange("");
+              }}
+              aria-label={translate("Schedule for later")}
+            />
+          </div>
+          {showSchedule && (
+            <div className="flex items-center gap-2">
+              <Input
+                type="datetime-local"
+                className="flex-1"
+                aria-label={translate("Schedule for later")}
+                min={minSchedule}
+                value={scheduledFor}
+                onChange={(e) => onScheduledForChange(e.target.value)}
+              />
+              {scheduledFor && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className="h-9 w-9 shrink-0"
+                  aria-label={translate("Clear scheduled time")}
+                  onClick={() => {
+                    onScheduledForChange("");
+                    setShowSchedule(false);
+                  }}
+                >
+                  <X className="h-4 w-4" />
+                </Button>
+              )}
+            </div>
+          )}
+        </div>
       )}
 
       {checkingTable && (
@@ -214,6 +335,7 @@ export function CartPanel({
           <div className="flex h-full flex-col items-center justify-center gap-2 text-center text-muted-foreground">
             <ShoppingCart className="h-8 w-8 opacity-40" />
             <p className="text-sm">{translate("Cart is empty")}</p>
+            <p className="text-xs">{translate("Tap a menu item or scan a barcode to add it")}</p>
           </div>
         ) : (
           <div className="flex flex-col divide-y divide-border">
@@ -235,31 +357,31 @@ export function CartPanel({
                     <Button
                       variant="outline"
                       size="icon"
-                      className="h-9 w-9"
+                      className="h-11 w-11"
                       aria-label={translate("Remove one {name}", { name })}
                       onClick={() => onDecrement(line.key)}
                     >
-                      <Minus className="h-3 w-3" />
+                      <Minus className="h-4 w-4" />
                     </Button>
-                    <span className="w-6 text-center text-sm tabular-nums" aria-label={translate("Quantity")}>{line.quantity}</span>
+                    <span className="w-8 text-center text-sm tabular-nums" aria-label={translate("Quantity")}>{line.quantity}</span>
                     <Button
                       variant="outline"
                       size="icon"
-                      className="h-9 w-9"
+                      className="h-11 w-11"
                       aria-label={translate("Add one {name}", { name })}
                       disabled={pauseLabels.has(line.menuItemId)}
                       onClick={() => onIncrement(line.key)}
                     >
-                      <Plus className="h-3 w-3" />
+                      <Plus className="h-4 w-4" />
                     </Button>
                     <Button
                       variant="ghost"
                       size="icon"
-                      className="h-9 w-9 text-muted-foreground hover:text-destructive"
+                      className="h-11 w-11 text-muted-foreground hover:text-destructive"
                       aria-label={translate("Delete {name} from cart", { name })}
                       onClick={() => onRemove(line.key)}
                     >
-                      <Trash2 className="h-3.5 w-3.5" />
+                      <Trash2 className="h-4 w-4" />
                     </Button>
                   </div>
                 </div>
@@ -270,14 +392,16 @@ export function CartPanel({
       </div>
 
       <div className="flex flex-col gap-3 border-t border-border pt-4">
-        <div className="flex items-center justify-between text-sm">
-          <span className="text-muted-foreground">
-            {taxMode === "EXCLUSIVE" ? translate("Subtotal (tax added on bill)") : translate("Subtotal (incl. tax)")}
-          </span>
-          <span className="font-semibold tabular-nums text-foreground">
-            {fmt.currency(subtotal)}
-          </span>
-        </div>
+        {lines.length > 0 && (
+          <div className="flex items-center justify-between text-sm">
+            <span className="text-muted-foreground">
+              {taxMode === "EXCLUSIVE" ? translate("Subtotal (tax added on bill)") : translate("Subtotal (incl. tax)")}
+            </span>
+            <span className="font-semibold tabular-nums text-foreground">
+              {fmt.currency(subtotal)}
+            </span>
+          </div>
+        )}
         {hasPaused && <p role="status" className="text-sm text-warning">{t("menu.removePaused")}</p>}
         <Button className="h-11 w-full" disabled={!canSubmit} onClick={onSubmit}>
           {isSubmitting

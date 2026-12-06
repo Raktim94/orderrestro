@@ -7,7 +7,7 @@ import { Suspense, useEffect, useRef, useState } from "react";
 import { StatusNote, useNoteToast } from "@/components/ui/status-note";
 import { publishDisplay } from "@/lib/customer-display";
 import { BranchNotice } from "@/components/layout/branch-notice";
-import { CartPanel, type DeliveryDetails, type PosOrderType } from "@/components/pos/cart-panel";
+import { CartPanel, type DeliveryDetails, type PosOrderType, type TakeawayDetails } from "@/components/pos/cart-panel";
 import { cartLineKey, cartLineName, type CartLine, type Portion } from "@/components/pos/cart-line";
 import { clearDraft, switchTableDraft, type Drafts } from "@/lib/pos-drafts";
 import { CheckoutPanel } from "@/components/pos/checkout-panel";
@@ -67,7 +67,31 @@ function PosPageInner() {
   // (the mobile-only total previously was the only aria-live on this page).
   const [cartAnnouncement, setCartAnnouncement] = useState("");
   const [orderType, setOrderType] = useState<PosOrderType>(preselectedTableId ? "DINE_IN" : "TAKEAWAY");
+  // Last-used order type on this device, so a dine-in/delivery counter
+  // doesn't have to switch away from the Takeaway default on every ticket.
+  // Applied once on mount; a preselected table from the floor plan wins.
+  useEffect(() => {
+    if (preselectedTableId) return;
+    try {
+      const saved = localStorage.getItem("pos-order-type");
+      if (saved === "DINE_IN" || saved === "DELIVERY" || saved === "TAKEAWAY") {
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time restore from device storage, not derived state
+        setOrderType(saved);
+      }
+    } catch {
+      return;
+    }
+  }, [preselectedTableId]);
+  const handleOrderTypeChange = (next: PosOrderType) => {
+    setOrderType(next);
+    try {
+      localStorage.setItem("pos-order-type", next);
+    } catch {
+      return;
+    }
+  };
   const [delivery, setDelivery] = useState<DeliveryDetails>({ address: "", pincode: "", phone: "" });
+  const [takeaway, setTakeaway] = useState<TakeawayDetails>({ customerName: "", phone: "" });
   const [scheduledFor, setScheduledFor] = useState("");
   const [tableId, setTableIdRaw] = useState(preselectedTableId);
   // Unsent cart per table, so switching tables never moves or loses items.
@@ -317,7 +341,15 @@ function PosPageInner() {
       {
         type: orderType,
         tableId: orderType === "DINE_IN" ? tableId : undefined,
-        ...(orderType === "DELIVERY" ? { delivery } : {}),
+        ...(orderType === "TAKEAWAY" && takeaway.customerName.trim()
+          ? { guestName: takeaway.customerName.trim() }
+          : {}),
+        ...(orderType === "TAKEAWAY" && takeaway.phone.trim()
+          ? { guestPhone: takeaway.phone.trim() }
+          : {}),
+        ...(orderType === "DELIVERY"
+          ? { delivery: { ...delivery, pincode: delivery.pincode.trim() || undefined } }
+          : {}),
         ...(orderType !== "DINE_IN" && scheduledFor
           ? { scheduledFor: new Date(scheduledFor).toISOString() }
           : {}),
@@ -370,6 +402,7 @@ function PosPageInner() {
     setTableIdRaw("");
     setActiveCustomer(null);
     setDelivery({ address: "", pincode: "", phone: "" });
+    setTakeaway({ customerName: "", phone: "" });
     setScheduledFor("");
   };
 
@@ -494,7 +527,7 @@ function PosPageInner() {
                 lines={lines}
                 pauseLabels={pauseLabels}
                 orderType={orderType}
-                onOrderTypeChange={setOrderType}
+                onOrderTypeChange={handleOrderTypeChange}
                 tables={tables}
                 tableId={tableId}
                 onTableChange={setTableId}
@@ -511,6 +544,8 @@ function PosPageInner() {
                 checkingTable={checkingTable}
                 delivery={delivery}
                 onDeliveryChange={setDelivery}
+                takeaway={takeaway}
+                onTakeawayChange={setTakeaway}
                 scheduledFor={scheduledFor}
                 onScheduledForChange={setScheduledFor}
                 branchId={branchId}
