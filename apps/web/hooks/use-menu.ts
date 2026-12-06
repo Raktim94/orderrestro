@@ -45,6 +45,7 @@ export interface MenuItem {
   imageUrl: string | null;
   price: string;
   halfPrice: string | null;
+  defaultCourseId: string | null;
   taxRatePercent: string;
   isVeg: boolean;
   isActive: boolean;
@@ -111,6 +112,48 @@ export function useDeleteCategory(branchId: string | null) {
       queryClient.invalidateQueries({ queryKey: ["menu", "categories", branchId] });
       queryClient.invalidateQueries({ queryKey: ["menu", "items", branchId] });
     },
+  });
+}
+
+export interface Course {
+  id: string;
+  branchId: string;
+  name: string;
+  sortOrder: number;
+  isActive: boolean;
+}
+
+export function useCourses(branchId: string | null) {
+  return useQuery({
+    queryKey: ["menu", "courses", branchId],
+    queryFn: () => api.get<Course[]>(`/menu/courses?branchId=${branchId}`),
+    enabled: !!branchId,
+  });
+}
+
+export function useCreateCourse(branchId: string | null) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (dto: { name: string; sortOrder?: number }) =>
+      api.post(`/menu/courses?branchId=${branchId}`, dto),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["menu", "courses", branchId] }),
+  });
+}
+
+export function useUpdateCourse(branchId: string | null) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, dto }: { id: string; dto: Partial<{ name: string; sortOrder: number; isActive: boolean }> }) =>
+      api.patch(`/menu/courses/${id}?branchId=${branchId}`, dto),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["menu", "courses", branchId] }),
+  });
+}
+
+export function useDeleteCourse(branchId: string | null) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => api.delete(`/menu/courses/${id}?branchId=${branchId}`),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["menu", "courses", branchId] }),
   });
 }
 

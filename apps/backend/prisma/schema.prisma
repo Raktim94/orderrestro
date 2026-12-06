@@ -199,6 +199,7 @@ model Branch {
   categories      MenuCategory[]
   modifierGroups  ModifierGroup[]
   stations        KitchenStation[]
+  courses         BranchCourse[]
   orders          Order[]
   customers       Customer[]
   reservations    Reservation[]
@@ -705,6 +706,30 @@ model KitchenStation {
 
   @@index([branchId])
   @@map("kitchen_stations")
+}
+
+// A serving course (Starters, Mains, Desserts...). Order lines may carry a
+// course; kitchen tickets group by station + course and later courses
+// start HELD (see KotStatus) until fired. No courses configured = the
+// original single-flow behaviour, unchanged.
+model BranchCourse {
+  id       String @id @default(cuid())
+  branchId String
+  branch   Branch @relation(fields: [branchId], references: [id], onDelete: Cascade)
+
+  name      String
+  sortOrder Int     @default(0)
+  isActive  Boolean @default(true)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  menuItems MenuItem[]
+  orderItems OrderItem[]
+  kots      Kot[]
+
+  @@index([branchId, sortOrder])
+  @@map("branch_courses")
 }
 
 enum SpiceLevel {
@@ -1423,6 +1448,10 @@ model MenuItem {
   category   MenuCategory    @relation(fields: [categoryId], references: [id])
   stationId  String?
   station    KitchenStation? @relation(fields: [stationId], references: [id], onDelete: SetNull)
+  // Course this item belongs to by default at the till; staff can override
+  // per cart line. Null = no default course.
+  defaultCourseId String?
+  defaultCourse   BranchCourse? @relation(fields: [defaultCourseId], references: [id], onDelete: SetNull)
 
   name        String
   sku         String?
@@ -1856,6 +1885,11 @@ model OrderItem {
   // kiosks and customers and a cost must never travel with them.
   portion      String? // HALF | FULL | CUSTOM as ordered; null for plain items
   portionRatio Decimal        @default(1) @db.Decimal(5, 3)
+  // Course assigned at order time, snapshotted by name so renames/deletes
+  // never rewrite old tickets. Null = no course (original single flow).
+  courseId           String?
+  course             BranchCourse? @relation(fields: [courseId], references: [id], onDelete: SetNull)
+  courseNameSnapshot String?
   // Snapshot of the ProductRecipe.version active when this line was sold, so
   // sales-based theoretical consumption can be reconstructed after later
   // recipe edits. Null = no active recipe recorded (older orders).
@@ -1932,6 +1966,11 @@ model Kot {
   order     Order           @relation(fields: [orderId], references: [id], onDelete: Cascade)
   stationId String?
   station   KitchenStation? @relation(fields: [stationId], references: [id], onDelete: SetNull)
+  // Course this ticket belongs to (grouped with station at creation);
+  // snapshot name so course edits/deletes never rewrite printed history.
+  courseId           String?
+  course             BranchCourse? @relation(fields: [courseId], references: [id], onDelete: SetNull)
+  courseNameSnapshot String?
 
   ticketNumber   String
   status         KotStatus @default(NEW)

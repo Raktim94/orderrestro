@@ -80,6 +80,7 @@ function build(opts: { zones?: boolean; pausedUntil?: Date } = {}) {
       }),
     },
     table: { update: jest.fn() },
+    branchCourse: { findMany: jest.fn(async () => []) },
   };
 
   const prisma: any = {
@@ -124,6 +125,7 @@ function build(opts: { zones?: boolean; pausedUntil?: Date } = {}) {
       ),
     },
     modifier: { findMany: jest.fn(async () => []) },
+    branchCourse: { findMany: jest.fn(async () => []) },
     menuItemModifierGroup: { findMany: jest.fn(async () => []) },
     deliveryZone: {
       count: jest.fn(async () => (opts.zones ? 1 : 0)),

@@ -23,6 +23,7 @@ import {
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import {
+  useCourses,
   useStations,
   useUpdateMenuItem,
   useUploadItemImage,
@@ -53,6 +54,7 @@ export function EditItemDialog({
   const [name, setName] = useState(item.name);
   const [categoryId, setCategoryId] = useState(item.categoryId);
   const [stationId, setStationId] = useState(item.stationId ?? "");
+  const [defaultCourseId, setDefaultCourseId] = useState(item.defaultCourseId ?? "");
   const [price, setPrice] = useState(item.price);
   const [halfPrice, setHalfPrice] = useState(item.halfPrice ?? "");
   const [taxRatePercent, setTaxRatePercent] = useState(item.taxRatePercent);
@@ -67,6 +69,7 @@ export function EditItemDialog({
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const { data: stations } = useStations(branchId);
+  const { data: courses } = useCourses(branchId);
   const { data: settings } = useDisplaySettings(branchId);
   const { data: me, isLoading: meLoading } = useCurrentUser();
   const updateItem = useUpdateMenuItem(branchId);
@@ -139,6 +142,7 @@ export function EditItemDialog({
           name,
           categoryId,
           stationId: stationId || undefined,
+          defaultCourseId: defaultCourseId || null,
           price: Number(price),
           halfPrice: halfPrice.trim() === "" ? null : Number(halfPrice),
           taxRatePercent: Number(taxRatePercent),
@@ -298,6 +302,22 @@ export function EditItemDialog({
                   {stations?.map((s) => (
                     <SelectItem key={s.id} value={s.id}>
                       {s.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="flex flex-col gap-2">
+              <Label>{t("Default course")}</Label>
+              <Select value={defaultCourseId} onValueChange={(v) => setDefaultCourseId(v ?? "")}>
+                <SelectTrigger className="rounded-xl">
+                  <SelectValue placeholder={t("No course")} />
+                </SelectTrigger>
+                <SelectContent>
+                  {(courses ?? []).filter((c) => c.isActive || c.id === defaultCourseId).map((c) => (
+                    <SelectItem key={c.id} value={c.id}>
+                      {c.name}
                     </SelectItem>
                   ))}
                 </SelectContent>
