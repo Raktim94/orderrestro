@@ -1024,6 +1024,7 @@ export class OrdersService {
         printerConnection: true,
         printerHost: true,
         printerPort: true,
+        printerName: true,
       },
     });
     return (
@@ -1031,6 +1032,7 @@ export class OrdersService {
         printerConnection: 'USB',
         printerHost: null,
         printerPort: 9100,
+        printerName: null,
       }
     );
   }
