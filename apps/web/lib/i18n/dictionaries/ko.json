@@ -398,8 +398,8 @@
   "Between the opening count (latest stock count on or before the start date) and the closing count (latest on or before the end date). Actual usage is what physically disappeared: opening + received − sent back − closing. An ingredient not counted at both ends shows a dash. Book usage and waste are what the ledger recorded; count corrections are the stock-take adjustments themselves.": "시작일 이전의 최신 재고 실사(기초)와 종료일 이전의 최신 실사(기말) 사이. 실제 사용량은 물리적으로 사라진 양입니다: 기초 + 입고 − 반품 − 기말. 양쪽 모두 세지 않은 재료는 대시로 표시됩니다. 장부 사용량과 폐기는 원장에 기록된 것이며, 실사 조정은 재고 조정 자체입니다.",
   "Windows printer name": "Windows 프린터 이름",
   "Windows printer: {name}": "Windows 프린터: {name}",
-  "On Windows, printing goes through the installed printer queue above. Leave blank to auto-detect a POS printer on this PC.": "Windows에서는 위에 설치된 프린터 대기열을 통해 인쇄됩니다. 이 PC에서 POS 프린터를 자동으로 검색하려면 비워 두세요.",
-  "Printer name saved": "프린터 이름이 저장됨",
+  "On Windows, printing goes through the installed printer queue above. Leave blank to auto-detect a POS printer on this PC.": "Windows에서는 위에 설치된 프린터 대기열을 통해 인쇄합니다. 비워 두면 이 PC의 POS 프린터를 자동으로 감지합니다.",
+  "Printer name saved": "프린터 이름을 저장했습니다",
   "Save printer name": "프린터 이름 저장",
-  "Could not save the printer name": "프린터 이름을 저장할 수 없음"
+  "Could not save the printer name": "프린터 이름을 저장할 수 없습니다"
 }

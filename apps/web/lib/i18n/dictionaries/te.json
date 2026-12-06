@@ -398,7 +398,7 @@
   "Between the opening count (latest stock count on or before the start date) and the closing count (latest on or before the end date). Actual usage is what physically disappeared: opening + received − sent back − closing. An ingredient not counted at both ends shows a dash. Book usage and waste are what the ledger recorded; count corrections are the stock-take adjustments themselves.": "ప్రారంభ గణన (ప్రారంభ తేదీన లేదా అంతకు ముందు తాజా స్టాక్ గణన) మరియు ముగింపు గణన (ముగింపు తేదీన లేదా అంతకు ముందు) మధ్య. వాస్తవ వినియోగం అంటే భౌతికంగా అదృశ్యమైనది: ప్రారంభం + అందుకున్నది − వెనక్కి పంపింది − ముగింపు. రెండు చివరలా లెక్కించని పదార్థం డాష్ చూపుతుంది. పుస్తక వినియోగం మరియు వ్యర్థం అంటే లెడ్జర్‌లో నమోదైనది; గణన సర్దుబాట్లు అంటే స్టాక్-టేక్ సర్దుబాటులే.",
   "Windows printer name": "Windows ప్రింటర్ పేరు",
   "Windows printer: {name}": "Windows ప్రింటర్: {name}",
-  "On Windows, printing goes through the installed printer queue above. Leave blank to auto-detect a POS printer on this PC.": "Windowsలో, ముద్రణ పైన ఇన్‌స్టాల్ చేసిన ప్రింటర్ క్యూ ద్వారా జరుగుతుంది. ఈ PCలో POS ప్రింటర్‌ను స్వయంచాలకంగా గుర్తించడానికి ఖాళీగా వదిలేయండి.",
+  "On Windows, printing goes through the installed printer queue above. Leave blank to auto-detect a POS printer on this PC.": "Windows‌లో ప్రింటింగ్ పైన ఇన్‌స్టాల్ చేసిన ప్రింటర్ క్యూ ద్వారా జరుగుతుంది. ఈ PCలో POS ప్రింటర్‌ను ఆటోమేటిక్‌గా గుర్తించడానికి ఖాళీగా వదిలేయండి.",
   "Printer name saved": "ప్రింటర్ పేరు సేవ్ చేయబడింది",
   "Save printer name": "ప్రింటర్ పేరును సేవ్ చేయండి",
   "Could not save the printer name": "ప్రింటర్ పేరును సేవ్ చేయలేకపోయాము"
