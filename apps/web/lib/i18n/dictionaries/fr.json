@@ -269,6 +269,7 @@
   "Hide password": "Masquer le mot de passe",
   "Hold ticket": "Mettre le bon en attente",
   "Fire": "Lancer",
+  "Between the opening count (latest stock count on or before the start date) and the closing count (latest on or before the end date). Actual usage is what physically disappeared: opening + received − sent back − closing. An ingredient not counted at both ends shows a dash. Book usage and waste are what the ledger recorded; count corrections are the stock-take adjustments themselves.": "Entre le comptage d'ouverture (dernier comptage de stock à la date de début ou avant) et le comptage de clôture (dernier au plus tard à la date de fin). L'utilisation réelle est ce qui a physiquement disparu : ouverture + reçu − retourné − clôture. Un ingrédient non compté aux deux extrémités affiche un tiret. L'utilisation comptable et les pertes sont ce que le livre a enregistré ; les corrections de comptage sont les ajustements d'inventaire eux-mêmes.",
   "Dismiss message": "Fermer le message",
   "Invalid login ID or password": "Adresse e-mail, numéro de téléphone ou mot de passe incorrect",
   "Too many incorrect codes. Try again in 15 minutes.": "Trop de codes incorrects. Réessayez dans 15 minutes.",

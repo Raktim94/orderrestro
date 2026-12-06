@@ -340,6 +340,7 @@
   "Hide password": "Ocultar senha",
   "Hold ticket": "Segurar comanda",
   "Fire": "Liberar",
+  "Between the opening count (latest stock count on or before the start date) and the closing count (latest on or before the end date). Actual usage is what physically disappeared: opening + received − sent back − closing. An ingredient not counted at both ends shows a dash. Book usage and waste are what the ledger recorded; count corrections are the stock-take adjustments themselves.": "Entre a contagem inicial (contagem de estoque mais recente na data inicial ou antes) e a contagem final (mais recente até a data final). O uso real é o que desapareceu fisicamente: inicial + recebido − devolvido − final. Um ingrediente não contado nas duas extremidades mostra um traço. O uso contábil e o desperdício são o que está registrado; as correções de contagem são os próprios ajustes de inventário.",
   "Dismiss message": "Fechar mensagem",
   "Invalid login ID or password": "E-mail, telefone ou senha incorretos",
   "Too many incorrect codes. Try again in 15 minutes.": "Muitos códigos incorretos. Tente novamente em 15 minutos.",

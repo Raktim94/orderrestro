@@ -340,6 +340,7 @@
   "Hide password": "Hide password",
   "Hold ticket": "Hold ticket",
   "Fire": "Fire",
+  "Between the opening count (latest stock count on or before the start date) and the closing count (latest on or before the end date). Actual usage is what physically disappeared: opening + received − sent back − closing. An ingredient not counted at both ends shows a dash. Book usage and waste are what the ledger recorded; count corrections are the stock-take adjustments themselves.": "Between the opening count (latest stock count on or before the start date) and the closing count (latest on or before the end date). Actual usage is what physically disappeared: opening + received − sent back − closing. An ingredient not counted at both ends shows a dash. Book usage and waste are what the ledger recorded; count corrections are the stock-take adjustments themselves.",
   "Dismiss message": "Dismiss message",
   "Invalid login ID or password": "Invalid login ID or password",
   "Too many incorrect codes. Try again in 15 minutes.": "Too many incorrect codes. Try again in 15 minutes.",
