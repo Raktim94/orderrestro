@@ -17,7 +17,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
-import type { Portion, PortionKind } from "@/components/pos/cart-line";
+import type { Portion, PortionKind, Weighing } from "@/components/pos/cart-line";
 
 // Structural subset of an item, so both the staff POS menu and the public
 // QR menu can use this picker.
@@ -28,6 +28,11 @@ export interface PickerItem {
   // Items with a halfPrice get a Half / Full (/ Custom) section; price is the full portion.
   price?: string;
   halfPrice?: string | null;
+  // Weighed items get a grams input instead of portions; the charge is
+  // computed from weightPricePerKg here for display and authoritatively
+  // on the server at order creation.
+  soldByWeight?: boolean;
+  weightPricePerKg?: string | null;
   modifierGroups: {
     modifierGroup: {
       id: string;
@@ -65,11 +70,14 @@ function ModifierPickerBody({
   pauseLabel?: string;
   formatPrice: (amount: number | string) => string;
   allowCustom: boolean;
-  onConfirm: (modifierIds: string[], modifierLabel: string, portion?: Portion) => void;
+  onConfirm: (modifierIds: string[], modifierLabel: string, portion?: Portion, weightGrams?: number, weighing?: Weighing) => void;
 }) {
   const fmt = useStaffFormat();
   const { t } = useI18n();
-  const hasPortions = item.halfPrice != null;
+  const hasPortions = item.halfPrice != null && !item.soldByWeight;
+  const [weightInput, setWeightInput] = useState("");
+  const [grossInput, setGrossInput] = useState("");
+  const [tareInput, setTareInput] = useState("");
   const [portionKind, setPortionKind] = useState<PortionKind>("FULL");
   const [customLabel, setCustomLabel] = useState("");
   // Editable price per portion, pre-filled from the menu; staff can overwrite any of them.
@@ -98,6 +106,30 @@ function ModifierPickerBody({
   };
 
   const handleConfirm = () => {
+    let weightGrams: number | undefined;
+    let weighing: Weighing | undefined;
+    if (item.soldByWeight) {
+      if (grossInput.trim() !== "") {
+        const gross = Number(grossInput);
+        const tare = tareInput.trim() === "" ? 0 : Number(tareInput);
+        if (
+          !Number.isFinite(gross) || gross <= 0 || !Number.isInteger(gross) ||
+          !Number.isFinite(tare) || tare < 0 || tare >= gross || !Number.isInteger(tare)
+        ) {
+          toast.error(t("Enter a weight in grams"));
+          return;
+        }
+        weightGrams = gross - tare;
+        weighing = { grossWeightGrams: gross, tareWeightGrams: tare };
+      } else {
+        const grams = Number(weightInput);
+        if (!Number.isFinite(grams) || grams <= 0 || !Number.isInteger(grams)) {
+          toast.error(t("Enter a weight in grams"));
+          return;
+        }
+        weightGrams = grams;
+      }
+    }
     let portion: Portion | undefined;
     if (hasPortions) {
       const price = Number(customPrice);
@@ -123,7 +155,7 @@ function ModifierPickerBody({
       .flatMap((g) => [...(selected[g.id] ?? [])].map((id) => g.modifiers.find((m) => m.id === id)?.name))
       .filter(Boolean)
       .join(", ");
-    onConfirm(allSelected, label, portion);
+    onConfirm(allSelected, label, portion, weightGrams, weighing);
   };
 
   return (
@@ -187,6 +219,54 @@ function ModifierPickerBody({
                 aria-label={t("{value} portion price", { value: fmt.code(portionKind) })}
               />
             </div>
+          </div>
+        )}
+        {item.soldByWeight && (
+          <div className="flex flex-col gap-2">
+            <h3 className="text-sm font-medium text-foreground">{t("Weight (grams)")}</h3>
+            <div className="grid grid-cols-2 gap-2">
+              <Input
+                type="number"
+                inputMode="numeric"
+                min="1"
+                step="10"
+                placeholder={t("Gross (grams)")}
+                value={grossInput}
+                onChange={(e) => setGrossInput(e.target.value)}
+                aria-label={t("Gross (grams)")}
+              />
+              <Input
+                type="number"
+                inputMode="numeric"
+                min="0"
+                step="10"
+                placeholder={t("Tare (grams)")}
+                value={tareInput}
+                onChange={(e) => setTareInput(e.target.value)}
+                aria-label={t("Tare (grams)")}
+              />
+            </div>
+            <Input
+              type="number"
+              inputMode="numeric"
+              min="1"
+              step="10"
+              placeholder="250"
+              value={weightInput}
+              onChange={(e) => setWeightInput(e.target.value)}
+              aria-label={t("Weight (grams)")}
+            />
+            {(() => {
+              const previewGrams =
+                grossInput.trim() !== ""
+                  ? Number(grossInput) - (tareInput.trim() === "" ? 0 : Number(tareInput))
+                  : Number(weightInput);
+              return previewGrams > 0 && item.weightPricePerKg != null ? (
+                <p className="text-xs tabular-nums text-muted-foreground">
+                  {previewGrams} g · {formatPrice((Number(item.weightPricePerKg) * previewGrams) / 1000)}
+                </p>
+              ) : null;
+            })()}
           </div>
         )}
         {groups.map((group) => (
@@ -254,7 +334,7 @@ export function ModifierPickerDialog({
   formatPrice?: (amount: number | string) => string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onConfirm: (modifierIds: string[], modifierLabel: string, portion?: Portion) => void;
+  onConfirm: (modifierIds: string[], modifierLabel: string, portion?: Portion, weightGrams?: number, weighing?: Weighing) => void;
   allowCustom?: boolean;
 }) {
   const fmt = useStaffFormat();
@@ -268,8 +348,8 @@ export function ModifierPickerDialog({
             pauseLabel={pauseLabel}
             formatPrice={formatPrice ?? fmt.currency}
             allowCustom={allowCustom}
-            onConfirm={(modifierIds, label, portion) => {
-              onConfirm(modifierIds, label, portion);
+            onConfirm={(modifierIds, label, portion, weightGrams, weighing) => {
+              onConfirm(modifierIds, label, portion, weightGrams, weighing);
               onOpenChange(false);
             }}
           />

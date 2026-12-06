@@ -41,6 +41,11 @@ export const menuItemSchema = z.object({
   price: z.coerce.number().nonnegative(),
   // Set to enable the Half / Full / Custom portion picker; `price` is the full portion.
   halfPrice: z.number().nonnegative().nullable().optional(),
+  // Sold by weight: charge is weightPricePerKg (tax-inclusive, like
+  // `price`) x weighed grams, computed server-side. Mutually exclusive
+  // with portions; combos are rejected server-side.
+  soldByWeight: z.boolean().default(false),
+  weightPricePerKg: z.coerce.number().positive().nullable().optional(),
   taxRatePercent: z.coerce.number().min(0).max(100).default(0),
   costPrice: z.coerce.number().nonnegative().optional(),
   prepTimeMinutes: z.number().int().nonnegative().optional(),

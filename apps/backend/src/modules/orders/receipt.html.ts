@@ -66,6 +66,10 @@ interface ReceiptOrder {
     unitPriceSnapshot: number;
     lineTotal: number;
     taxRateSnapshot: number;
+    weightGrams?: number | null;
+    weightPricePerKgSnapshot?: number | null;
+    grossWeightGrams?: number | null;
+    tareWeightGrams?: number | null;
     modifiers: { nameSnapshot: string; priceAdjSnapshot: number }[];
   }[];
   payments: {
@@ -122,6 +126,10 @@ export function buildReceiptHtml({
       return `
         <tr>
           <td>${esc(item.nameSnapshot)}${modifierLines}${
+            item.weightGrams != null
+              ? `<div class="sub">${item.grossWeightGrams != null ? `Gross ${item.grossWeightGrams} g · Tare ${item.tareWeightGrams ?? 0} g · Net ` : ''}${item.weightGrams} g @ ${esc(money(item.weightPricePerKgSnapshot ?? 0))}/kg</div>`
+              : ''
+          }${
             Number(item.taxRateSnapshot) > 0
               ? `<div class="sub">${esc(taxLabel)} @ ${item.taxRateSnapshot}%</div>`
               : ''

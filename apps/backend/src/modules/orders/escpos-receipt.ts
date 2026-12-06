@@ -72,6 +72,10 @@ export interface EscposReceiptOrder {
     unitPriceSnapshot: number;
     lineTotal: number;
     taxRateSnapshot: number;
+    weightGrams?: number | null;
+    weightPricePerKgSnapshot?: number | null;
+    grossWeightGrams?: number | null;
+    tareWeightGrams?: number | null;
     modifiers: { nameSnapshot: string; priceAdjSnapshot: number }[];
   }[];
   payments: {
@@ -168,6 +172,13 @@ export function buildReceiptEscPosJob({
       money(item.lineTotal),
       { indent: 2 },
     );
+    if (item.weightGrams != null) {
+      w.text(
+        item.grossWeightGrams != null
+          ? `  Gross ${item.grossWeightGrams} g · Tare ${item.tareWeightGrams ?? 0} g · Net ${item.weightGrams} g @ ${money(item.weightPricePerKgSnapshot ?? 0)}/kg`
+          : `  ${item.weightGrams} g @ ${money(item.weightPricePerKgSnapshot ?? 0)}/kg`,
+      );
+    }
     if (Number(item.taxRateSnapshot) > 0) {
       w.text(`  ${taxLabel} @ ${item.taxRateSnapshot}%`);
     }
@@ -281,6 +292,8 @@ export interface EscposKotOrder {
     nameSnapshot: string;
     quantity: number;
     kitchenNote: string | null;
+    grossWeightGrams?: number | null;
+    tareWeightGrams?: number | null;
     modifiers: { nameSnapshot: string }[];
   }[];
 }
@@ -340,6 +353,11 @@ export function buildKotEscPosJob({
       size: 'tall',
     });
     for (const mod of item.modifiers) w.text(`    + ${mod.nameSnapshot}`);
+    if (item.grossWeightGrams != null) {
+      w.text(
+        `    GROSS ${item.grossWeightGrams} g · TARE ${item.tareWeightGrams ?? 0} g`,
+      );
+    }
     if (item.kitchenNote) {
       w.text(`    NOTE: ${item.kitchenNote}`, { bold: true });
     }

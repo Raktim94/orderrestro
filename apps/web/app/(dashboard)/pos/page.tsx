@@ -8,7 +8,7 @@ import { StatusNote, useNoteToast } from "@/components/ui/status-note";
 import { publishDisplay } from "@/lib/customer-display";
 import { BranchNotice } from "@/components/layout/branch-notice";
 import { CartPanel, type DeliveryDetails, type PosOrderType } from "@/components/pos/cart-panel";
-import { cartLineKey, cartLineName, type CartLine, type Portion } from "@/components/pos/cart-line";
+import { cartLineKey, cartLineName, type CartLine, type Portion, type Weighing } from "@/components/pos/cart-line";
 import { clearDraft, switchTableDraft, type Drafts } from "@/lib/pos-drafts";
 import { CheckoutPanel } from "@/components/pos/checkout-panel";
 import { KitchenProgressWidget } from "@/components/pos/kitchen-progress-widget";
@@ -147,14 +147,20 @@ function PosPageInner() {
     modifierIds: string[],
     modifierLabel: string,
     portion?: Portion,
+    weightGrams?: number,
+    weighing?: Weighing,
   ) => {
-    const key = cartLineKey(menuItemId, modifierIds, portion);
+    const key = cartLineKey(menuItemId, modifierIds, portion, weightGrams, weighing?.grossWeightGrams, weighing?.tareWeightGrams);
     setLines((prev) => {
-      const existing = prev.find((l) => l.key === key);
-      if (existing) {
-        return prev.map((l) => (l.key === key ? { ...l, quantity: l.quantity + 1 } : l));
+      // Weighed lines never merge into a quantity: each weighing is its
+      // own line (the server only accepts quantity 1 for them).
+      if (weightGrams == null) {
+        const existing = prev.find((l) => l.key === key);
+        if (existing) {
+          return prev.map((l) => (l.key === key ? { ...l, quantity: l.quantity + 1 } : l));
+        }
       }
-      return [...prev, { key, menuItemId, name, unitPrice, quantity: 1, modifierIds, modifierLabel, portion }];
+      return [...prev, { key, menuItemId, name, unitPrice, quantity: 1, modifierIds, modifierLabel, portion, weightGrams, grossWeightGrams: weighing?.grossWeightGrams, tareWeightGrams: weighing?.tareWeightGrams }];
     });
     setCartAnnouncement(translate("{name} added to cart", { name }));
   };
@@ -165,7 +171,7 @@ function PosPageInner() {
       toast.warning(`${item.name} · ${pause}`);
       return;
     }
-    if (item.modifierGroups.length > 0 || item.halfPrice != null) {
+    if (item.modifierGroups.length > 0 || item.halfPrice != null || item.soldByWeight) {
       setPickerItem(item);
       return;
     }
@@ -216,7 +222,7 @@ function PosPageInner() {
     return () => window.removeEventListener("keydown", onKey);
   }, [translate, pickerItem]);
 
-  const handleModifierConfirm = (modifierIds: string[], modifierLabel: string, portion?: Portion) => {
+  const handleModifierConfirm = (modifierIds: string[], modifierLabel: string, portion?: Portion, weightGrams?: number, weighing?: Weighing) => {
     if (!pickerItem || pauseLabels.has(pickerItem.id)) return;
     const modifierTotal = modifierIds.reduce((sum, id) => {
       const mod = pickerItem.modifierGroups
@@ -224,9 +230,13 @@ function PosPageInner() {
         .find((m) => m.id === id);
       return sum + (mod ? Number(mod.priceAdjustment) : 0);
     }, 0);
+    // Weighed charge mirrors the server formula for display; the server
+    // recomputes authoritatively from weightGrams + the menu per-kg price.
     const base =
-      portion?.customPrice ??
-      (portion?.kind === "HALF" ? Number(pickerItem.halfPrice) : Number(pickerItem.price));
+      weightGrams != null
+        ? Math.round(((Number(pickerItem.weightPricePerKg ?? 0) * weightGrams) / 1000) * 100) / 100
+        : (portion?.customPrice ??
+          (portion?.kind === "HALF" ? Number(pickerItem.halfPrice) : Number(pickerItem.price)));
     addLine(
       pickerItem.id,
       pickerItem.name,
@@ -238,6 +248,8 @@ function PosPageInner() {
       modifierIds,
       modifierLabel,
       portion,
+      weightGrams,
+      weighing,
     );
   };
 
@@ -286,6 +298,10 @@ function PosPageInner() {
       menuItemId: l.menuItemId,
       quantity: l.quantity,
       modifierIds: l.modifierIds,
+      ...(l.weightGrams != null ? { weightGrams: l.weightGrams } : {}),
+      ...(l.grossWeightGrams != null
+        ? { grossWeightGrams: l.grossWeightGrams, tareWeightGrams: l.tareWeightGrams ?? 0 }
+        : {}),
       ...(l.portion
         ? {
             portion: l.portion.kind,

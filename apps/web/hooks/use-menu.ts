@@ -45,6 +45,8 @@ export interface MenuItem {
   imageUrl: string | null;
   price: string;
   halfPrice: string | null;
+  soldByWeight: boolean;
+  weightPricePerKg: string | null;
   taxRatePercent: string;
   isVeg: boolean;
   isActive: boolean;

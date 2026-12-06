@@ -1462,6 +1462,13 @@ model MenuItem {
   // Price of a half portion; null = item has no portion picker. `price` is the full portion.
   halfPrice Decimal? @db.Decimal(12, 2)
 
+  // Sold by weight (buffet/bakery counter): the charge is computed
+  // server-side as weightPricePerKg x weighed grams, snapshotted per
+  // order line. Manual weight entry only for now; scale adapters are a
+  // separate, tested-hardware step. Incompatible with portions/combos.
+  soldByWeight     Boolean  @default(false)
+  weightPricePerKg Decimal? @db.Decimal(12, 2)
+
   sortOrder Int      @default(0)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -1860,6 +1867,15 @@ model OrderItem {
   // sales-based theoretical consumption can be reconstructed after later
   // recipe edits. Null = no active recipe recorded (older orders).
   recipeVersion Int?
+  // Weighed lines: grams weighed for this line and the per-kg price frozen
+  // at sale time (null on ordinary quantity-priced lines). Quantity stays
+  // 1 on weighed lines; unitPriceSnapshot holds the weighed charge.
+  // weightGrams is always NET; gross/tare snapshot how it was derived
+  // when the till weighed a container (gross - tare = net, server-checked).
+  weightGrams          Int?
+  grossWeightGrams     Int?
+  tareWeightGrams      Int?
+  weightPricePerKgSnapshot Decimal? @db.Decimal(12, 2)
   cost         OrderItemCost?
 
   modifiers    OrderItemModifier[]
