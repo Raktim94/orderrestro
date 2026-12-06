@@ -412,5 +412,11 @@
   "Saved information may be out of date. Confirm with staff.": "Le informazioni salvate potrebbero non essere aggiornate. Conferma con il personale.",
   "Unknown": "Sconosciuto",
   "signup.setupTokenInvalid": "Inserisci un token di configurazione valido. Chiedi quello attuale all’amministratore del server.",
-  "signup.emailExists": "Esiste già un account con questa email. Accedi oppure usa un altro indirizzo."
+  "signup.emailExists": "Esiste già un account con questa email. Accedi oppure usa un altro indirizzo.",
+  "Windows printer name": "Nome della stampante Windows",
+  "Windows printer: {name}": "Stampante Windows: {name}",
+  "On Windows, printing goes through the installed printer queue above. Leave blank to auto-detect a POS printer on this PC.": "Su Windows, la stampa usa la coda di stampa installata qui sopra. Lascia vuoto per rilevare automaticamente una stampante POS su questo PC.",
+  "Printer name saved": "Nome stampante salvato",
+  "Save printer name": "Salva nome stampante",
+  "Could not save the printer name": "Impossibile salvare il nome della stampante"
 }

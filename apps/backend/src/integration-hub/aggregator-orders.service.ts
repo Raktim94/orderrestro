@@ -366,7 +366,7 @@ export class AggregatorOrdersService {
                   }
                 : undefined,
             items: lines,
-          } as Parameters<OrdersService['createOrder']>[2],
+          },
           {
             channel: 'ONLINE',
             requireAcceptance: true,
