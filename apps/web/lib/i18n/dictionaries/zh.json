@@ -395,6 +395,7 @@
   "Unknown": "未知",
   "signup.setupTokenInvalid": "请输入有效的设置令牌，并向服务器管理员索取当前令牌。",
   "signup.emailExists": "该邮箱已注册账户。请登录，或使用其他邮箱。",
+  "Between the opening count (latest stock count on or before the start date) and the closing count (latest on or before the end date). Actual usage is what physically disappeared: opening + received − sent back − closing. An ingredient not counted at both ends shows a dash. Book usage and waste are what the ledger recorded; count corrections are the stock-take adjustments themselves.": "在期初盘点（开始日期当时的最新盘点）与期末盘点（结束日期当时的最新盘点）之间。实际使用量是物理上消失的部分：期初 + 收入 − 退回 − 期末。两端均未盘点的食材显示为短横线。账面使用量和损耗是账本记录的内容；盘点修正即库存盘点调整本身。",
   "Windows printer name": "Windows 打印机名称",
   "Windows printer: {name}": "Windows 打印机：{name}",
   "On Windows, printing goes through the installed printer queue above. Leave blank to auto-detect a POS printer on this PC.": "在 Windows 上，打印通过上方已安装的打印机队列进行。留空则自动检测此电脑上的 POS 打印机。",

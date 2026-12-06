@@ -395,6 +395,7 @@
   "Unknown": "不明",
   "signup.setupTokenInvalid": "有効なセットアップトークンを入力してください。最新のトークンはサーバーの運用者にお尋ねください。",
   "signup.emailExists": "このメールアドレスのアカウントはすでに存在します。ログインするか、別のメールアドレスをお使いください。",
+  "Between the opening count (latest stock count on or before the start date) and the closing count (latest on or before the end date). Actual usage is what physically disappeared: opening + received − sent back − closing. An ingredient not counted at both ends shows a dash. Book usage and waste are what the ledger recorded; count corrections are the stock-take adjustments themselves.": "開始日以前の最新の棚卸し（開始数）と終了日以前の最新の棚卸し（終了数）の間。実際の使用量は物理的に減った分です：開始＋受入−返品−終了。両端で数えられていない食材はダッシュで表示されます。帳簿使用量と廃棄量は台帳に記録されたもので、在庫調整は棚卸調整そのものです。",
   "Windows printer name": "Windowsプリンター名",
   "Windows printer: {name}": "Windowsプリンター: {name}",
   "On Windows, printing goes through the installed printer queue above. Leave blank to auto-detect a POS printer on this PC.": "Windowsでは、上のインストール済みプリンターキューを通して印刷します。空欄にすると、このPCのPOSプリンターを自動検出します。",

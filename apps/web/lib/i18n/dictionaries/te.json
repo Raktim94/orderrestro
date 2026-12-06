@@ -395,6 +395,7 @@
   "Unknown": "తెలియదు",
   "signup.setupTokenInvalid": "సరైన సెటప్ టోకెన్‌ను నమోదు చేయండి. ప్రస్తుత టోకెన్ కోసం సర్వర్ నిర్వాహకుడిని అడగండి.",
   "signup.emailExists": "ఈ ఈమెయిల్‌తో ఇప్పటికే ఖాతా ఉంది. సైన్ ఇన్ చేయండి లేదా మరొక ఈమెయిల్ వాడండి.",
+  "Between the opening count (latest stock count on or before the start date) and the closing count (latest on or before the end date). Actual usage is what physically disappeared: opening + received − sent back − closing. An ingredient not counted at both ends shows a dash. Book usage and waste are what the ledger recorded; count corrections are the stock-take adjustments themselves.": "ప్రారంభ గణన (ప్రారంభ తేదీన లేదా అంతకు ముందు తాజా స్టాక్ గణన) మరియు ముగింపు గణన (ముగింపు తేదీన లేదా అంతకు ముందు) మధ్య. వాస్తవ వినియోగం అంటే భౌతికంగా అదృశ్యమైనది: ప్రారంభం + అందుకున్నది − వెనక్కి పంపింది − ముగింపు. రెండు చివరలా లెక్కించని పదార్థం డాష్ చూపుతుంది. పుస్తక వినియోగం మరియు వ్యర్థం అంటే లెడ్జర్‌లో నమోదైనది; గణన సర్దుబాట్లు అంటే స్టాక్-టేక్ సర్దుబాటులే.",
   "Windows printer name": "Windows ప్రింటర్ పేరు",
   "Windows printer: {name}": "Windows ప్రింటర్: {name}",
   "On Windows, printing goes through the installed printer queue above. Leave blank to auto-detect a POS printer on this PC.": "Windows‌లో ప్రింటింగ్ పైన ఇన్‌స్టాల్ చేసిన ప్రింటర్ క్యూ ద్వారా జరుగుతుంది. ఈ PCలో POS ప్రింటర్‌ను ఆటోమేటిక్‌గా గుర్తించడానికి ఖాళీగా వదిలేయండి.",

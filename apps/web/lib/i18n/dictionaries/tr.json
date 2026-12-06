@@ -395,6 +395,7 @@
   "Unknown": "Bilinmiyor",
   "signup.setupTokenInvalid": "Geçerli bir kurulum belirteci girin. Güncel belirteci sunucuyu işleten kişiden isteyin.",
   "signup.emailExists": "Bu e-posta ile zaten bir hesap var. Giriş yapın ya da farklı bir e-posta kullanın.",
+  "Between the opening count (latest stock count on or before the start date) and the closing count (latest on or before the end date). Actual usage is what physically disappeared: opening + received − sent back − closing. An ingredient not counted at both ends shows a dash. Book usage and waste are what the ledger recorded; count corrections are the stock-take adjustments themselves.": "Açılış sayımı (başlangıç tarihinde veya öncesindeki en son stok sayımı) ile kapanış sayımı (bitiş tarihinde veya öncesindeki en son) arasında. Gerçek kullanım, fiziksel olarak kaybolandır: açılış + alınan − iade edilen − kapanış. İki uçta da sayılmayan malzeme tire gösterir. Defter kullanımı ve fire, deftere kaydedilendir; sayım düzeltmeleri stok sayımı düzeltmelerinin kendisidir.",
   "Windows printer name": "Windows yazıcı adı",
   "Windows printer: {name}": "Windows yazıcısı: {name}",
   "On Windows, printing goes through the installed printer queue above. Leave blank to auto-detect a POS printer on this PC.": "Windows'ta yazdırma, yukarıda kurulu yazıcı kuyruğu üzerinden yapılır. Bu bilgisayardaki POS yazıcısını otomatik algılamak için boş bırakın.",

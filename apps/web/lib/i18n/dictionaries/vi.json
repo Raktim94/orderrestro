@@ -395,6 +395,7 @@
   "Unknown": "Không rõ",
   "signup.setupTokenInvalid": "Nhập mã thiết lập hợp lệ. Hãy hỏi người vận hành máy chủ để lấy mã hiện tại.",
   "signup.emailExists": "Email này đã có tài khoản. Hãy đăng nhập hoặc dùng email khác.",
+  "Between the opening count (latest stock count on or before the start date) and the closing count (latest on or before the end date). Actual usage is what physically disappeared: opening + received − sent back − closing. An ingredient not counted at both ends shows a dash. Book usage and waste are what the ledger recorded; count corrections are the stock-take adjustments themselves.": "Giữa số kiểm kê đầu kỳ (kiểm kê kho mới nhất vào hoặc trước ngày bắt đầu) và số kiểm kê cuối kỳ (mới nhất vào hoặc trước ngày kết thúc). Mức sử dụng thực tế là phần biến mất vật lý: đầu kỳ + đã nhận − gửi trả − cuối kỳ. Nguyên liệu không được đếm ở cả hai đầu hiển thị dấu gạch ngang. Mức sử dụng theo sổ và chất thải là những gì sổ cái đã ghi; hiệu chỉnh kiểm kê chính là các điều chỉnh stock-take.",
   "Windows printer name": "Tên máy in Windows",
   "Windows printer: {name}": "Máy in Windows: {name}",
   "On Windows, printing goes through the installed printer queue above. Leave blank to auto-detect a POS printer on this PC.": "Trên Windows, việc in đi qua hàng đợi máy in đã cài ở trên. Để trống để tự động nhận diện máy in POS trên máy tính này.",

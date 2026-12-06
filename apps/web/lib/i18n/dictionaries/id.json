@@ -395,6 +395,7 @@
   "Unknown": "Tidak diketahui",
   "signup.setupTokenInvalid": "Masukkan token penyiapan yang valid. Tanyakan token terbaru kepada operator server.",
   "signup.emailExists": "Akun dengan email ini sudah ada. Silakan masuk atau gunakan email lain.",
+  "Between the opening count (latest stock count on or before the start date) and the closing count (latest on or before the end date). Actual usage is what physically disappeared: opening + received − sent back − closing. An ingredient not counted at both ends shows a dash. Book usage and waste are what the ledger recorded; count corrections are the stock-take adjustments themselves.": "Antara hitungan pembuka (hitungan stok terbaru pada atau sebelum tanggal mulai) dan hitungan penutup (terbaru pada atau sebelum tanggal akhir). Penggunaan aktual adalah yang secara fisik hilang: awal + diterima − dikembalikan − akhir. Bahan yang tidak dihitung di kedua ujung menunjukkan tanda hubung. Penggunaan buku dan limbah adalah yang tercatat di ledger; koreksi hitungan adalah penyesuaian stock-take itu sendiri.",
   "Windows printer name": "Nama printer Windows",
   "Windows printer: {name}": "Printer Windows: {name}",
   "On Windows, printing goes through the installed printer queue above. Leave blank to auto-detect a POS printer on this PC.": "Di Windows, pencetakan melalui antrean printer yang terpasang di atas. Kosongkan untuk mendeteksi printer POS di PC ini secara otomatis.",

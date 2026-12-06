@@ -419,5 +419,6 @@
   "On Windows, printing goes through the installed printer queue above. Leave blank to auto-detect a POS printer on this PC.": "No Windows, a impressão usa a fila de impressora instalada acima. Deixe em branco para detectar automaticamente uma impressora POS neste PC.",
   "Printer name saved": "Nome da impressora salvo",
   "Save printer name": "Salvar nome da impressora",
-  "Could not save the printer name": "Não foi possível salvar o nome da impressora"
+  "Could not save the printer name": "Não foi possível salvar o nome da impressora",
+  "Between the opening count (latest stock count on or before the start date) and the closing count (latest on or before the end date). Actual usage is what physically disappeared: opening + received − sent back − closing. An ingredient not counted at both ends shows a dash. Book usage and waste are what the ledger recorded; count corrections are the stock-take adjustments themselves.": "Entre a contagem inicial (contagem de estoque mais recente na data inicial ou antes) e a contagem final (mais recente até a data final). O uso real é o que desapareceu fisicamente: inicial + recebido − devolvido − final. Um ingrediente não contado nas duas extremidades mostra um traço. O uso contábil e o desperdício são o que está registrado; as correções de contagem são os próprios ajustes de inventário."
 }

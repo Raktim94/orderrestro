@@ -395,6 +395,7 @@
   "Unknown": "अज्ञात",
   "signup.setupTokenInvalid": "सही सेटअप टोकन दर्ज करें। मौजूदा टोकन के लिए सर्वर संचालक से पूछें।",
   "signup.emailExists": "इस ईमेल से पहले ही एक खाता बना हुआ है। साइन इन करें या कोई दूसरा ईमेल इस्तेमाल करें।",
+  "Between the opening count (latest stock count on or before the start date) and the closing count (latest on or before the end date). Actual usage is what physically disappeared: opening + received − sent back − closing. An ingredient not counted at both ends shows a dash. Book usage and waste are what the ledger recorded; count corrections are the stock-take adjustments themselves.": "शुरुआती गिनती (शुरू तिथि पर या उससे पहले की नवीनतम स्टॉक गिनती) और समापन गिनती (अंतिम तिथि पर या उससे पहले) के बीच। वास्तविक उपयोग वह है जो भौतिक रूप से गायब हुआ: शुरुआती + प्राप्त − वापस भेजा − समापन। दोनों सिरों पर न गिना गया घटक डैश दिखाता है। बही उपयोग और बर्बादी वह है जो खाते में दर्ज हुआ; गिनती सुधार स्वयं स्टॉक-टेक समायोजन हैं।",
   "Windows printer name": "Windows प्रिंटर का नाम",
   "Windows printer: {name}": "Windows प्रिंटर: {name}",
   "On Windows, printing goes through the installed printer queue above. Leave blank to auto-detect a POS printer on this PC.": "Windows पर प्रिंटिंग ऊपर इंस्टॉल की गई प्रिंटर कतार से होती है। इस पीसी पर POS प्रिंटर अपने-आप पहचानने के लिए खाली छोड़ें।",

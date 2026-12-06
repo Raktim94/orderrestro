@@ -395,6 +395,7 @@
   "Unknown": "غير معروف",
   "signup.setupTokenInvalid": "أدخل رمز إعداد صالحًا. اطلب الرمز الحالي من مشغّل الخادم.",
   "signup.emailExists": "يوجد حساب بهذا البريد الإلكتروني بالفعل. سجّل الدخول أو استخدم بريدًا آخر.",
+  "Between the opening count (latest stock count on or before the start date) and the closing count (latest on or before the end date). Actual usage is what physically disappeared: opening + received − sent back − closing. An ingredient not counted at both ends shows a dash. Book usage and waste are what the ledger recorded; count corrections are the stock-take adjustments themselves.": "بين جرد الافتتاح (آخر جرد في تاريخ البدء أو قبله) وجرد الإغلاق (آخر جرد في تاريخ الانتهاء أو قبله). الاستخدام الفعلي هو ما اختفى ماديًا: الافتتاحي + المستلم − المرتجع − الختامي. المكوّن غير المجرد عند الطرفين يظهر بشرطة. الاستخدام الدفتري والهدر هما ما سجّله دفتر المخزون؛ وتصحيحات الجرد هي تعديلات جرد المخزون نفسها.",
   "Windows printer name": "اسم الطابعة في Windows",
   "Windows printer: {name}": "طابعة Windows: {name}",
   "On Windows, printing goes through the installed printer queue above. Leave blank to auto-detect a POS printer on this PC.": "في Windows تتم الطباعة عبر قائمة الطابعات المثبتة أعلاه. اتركه فارغًا للكشف التلقائي عن طابعة نقاط البيع على هذا الكمبيوتر.",

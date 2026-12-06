@@ -395,6 +395,7 @@
   "Unknown": "Неизвестно",
   "signup.setupTokenInvalid": "Введите корректный токен настройки. Актуальный токен можно узнать у администратора сервера.",
   "signup.emailExists": "Аккаунт с этой почтой уже существует. Войдите или используйте другой адрес.",
+  "Between the opening count (latest stock count on or before the start date) and the closing count (latest on or before the end date). Actual usage is what physically disappeared: opening + received − sent back − closing. An ingredient not counted at both ends shows a dash. Book usage and waste are what the ledger recorded; count corrections are the stock-take adjustments themselves.": "Между начальной инвентаризацией (последний подсчёт на дату начала или ранее) и конечной (последний на дату окончания или ранее). Фактическое использование — это то, что физически исчезло: начальное + получено − возвращено − конечное. Ингредиент, не посчитанный на обоих концах, показан тире. Книжное использование и отходы — это то, что записано в учёте; корректировки инвентаризации — это сами корректировки стоктейка.",
   "Windows printer name": "Имя принтера Windows",
   "Windows printer: {name}": "Принтер Windows: {name}",
   "On Windows, printing goes through the installed printer queue above. Leave blank to auto-detect a POS printer on this PC.": "В Windows печать идёт через установленную выше очередь принтера. Оставьте пустым, чтобы автоматически найти POS-принтер на этом ПК.",

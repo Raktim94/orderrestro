@@ -418,5 +418,6 @@
   "On Windows, printing goes through the installed printer queue above. Leave blank to auto-detect a POS printer on this PC.": "On Windows, printing goes through the installed printer queue above. Leave blank to auto-detect a POS printer on this PC.",
   "Printer name saved": "Printer name saved",
   "Save printer name": "Save printer name",
-  "Could not save the printer name": "Could not save the printer name"
+  "Could not save the printer name": "Could not save the printer name",
+  "Between the opening count (latest stock count on or before the start date) and the closing count (latest on or before the end date). Actual usage is what physically disappeared: opening + received − sent back − closing. An ingredient not counted at both ends shows a dash. Book usage and waste are what the ledger recorded; count corrections are the stock-take adjustments themselves.": "Between the opening count (latest stock count on or before the start date) and the closing count (latest on or before the end date). Actual usage is what physically disappeared: opening + received − sent back − closing. An ingredient not counted at both ends shows a dash. Book usage and waste are what the ledger recorded; count corrections are the stock-take adjustments themselves."
 }

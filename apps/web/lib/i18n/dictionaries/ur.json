@@ -395,6 +395,7 @@
   "Unknown": "نامعلوم",
   "signup.setupTokenInvalid": "درست سیٹ اپ ٹوکن درج کریں۔ موجودہ ٹوکن کے لیے سرور چلانے والے سے پوچھیں۔",
   "signup.emailExists": "اس ای میل سے پہلے ہی ایک اکاؤنٹ موجود ہے۔ سائن اِن کریں یا کوئی دوسری ای میل استعمال کریں۔",
+  "Between the opening count (latest stock count on or before the start date) and the closing count (latest on or before the end date). Actual usage is what physically disappeared: opening + received − sent back − closing. An ingredient not counted at both ends shows a dash. Book usage and waste are what the ledger recorded; count corrections are the stock-take adjustments themselves.": "ابتدائی گنتی (شروع کی تاریخ پر یا اس سے پہلے کی تازہ ترین اسٹاک گنتی) اور اختتامی گنتی (اختتامی تاریخ پر یا اس سے پہلے) کے درمیان۔ اصل استعمال وہ ہے جو جسمانی طور پر غائب ہوا: ابتدائی + موصول − واپس بھیجا گیا − اختتامی۔ دونوں سروں پر نہ گنا گیا جزو ڈیش دکھاتا ہے۔ دفتری استعمال اور ضیاع وہ ہے جو کھاتے میں درج ہوا؛ گنتی کی اصلاحات خود اسٹاک ٹیک ایڈجسٹمنٹس ہیں۔",
   "Windows printer name": "Windows پرنٹر کا نام",
   "Windows printer: {name}": "Windows پرنٹر: {name}",
   "On Windows, printing goes through the installed printer queue above. Leave blank to auto-detect a POS printer on this PC.": "Windows پر پرنٹنگ اوپر نصب شدہ پرنٹر قطار کے ذریعے ہوتی ہے۔ اس پی سی پر POS پرنٹر خود بخود تلاش کرنے کے لیے خالی چھوڑ دیں۔",

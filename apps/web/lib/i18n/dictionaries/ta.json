@@ -395,6 +395,7 @@
   "Unknown": "தெரியவில்லை",
   "signup.setupTokenInvalid": "சரியான அமைவு டோக்கனை உள்ளிடவும். தற்போதைய டோக்கனுக்கு சர்வரை இயக்குபவரிடம் கேளுங்கள்.",
   "signup.emailExists": "இந்த மின்னஞ்சலில் ஏற்கெனவே ஒரு கணக்கு உள்ளது. உள்நுழையவும், அல்லது வேறொரு மின்னஞ்சலைப் பயன்படுத்தவும்.",
+  "Between the opening count (latest stock count on or before the start date) and the closing count (latest on or before the end date). Actual usage is what physically disappeared: opening + received − sent back − closing. An ingredient not counted at both ends shows a dash. Book usage and waste are what the ledger recorded; count corrections are the stock-take adjustments themselves.": "தொடக்க எண்ணிக்கை (தொடக்க தேதியில் அல்லது அதற்கு முன் உள்ள சமீபத்திய பங்கு எண்ணிக்கை) மற்றும் இறுதி எண்ணிக்கை (முடிவு தேதியில் அல்லது அதற்கு முன் உள்ளது) இடையே. உண்மையான பயன்பாடு என்பது உடல் ரீதியாக மறைந்தது: தொடக்கம் + பெறப்பட்டது − திருப்பி அனுப்பப்பட்டது − இறுதி. இரு முனைகளிலும் எண்ணப்படாத பொருள் கோடு காட்டும். புத்தக பயன்பாடு மற்றும் கழிவு என்பது பேரேட்டில் பதிவு செய்யப்பட்டவை; எண்ணிக்கை திருத்தங்கள் சரக்கு சரிபார்ப்பு சரிசெய்தல்களே.",
   "Windows printer name": "Windows அச்சுப்பொறி பெயர்",
   "Windows printer: {name}": "Windows அச்சுப்பொறி: {name}",
   "On Windows, printing goes through the installed printer queue above. Leave blank to auto-detect a POS printer on this PC.": "Windows-இல் அச்சிடுதல் மேலே நிறுவப்பட்ட அச்சுப்பொறி வரிசை வழியாக நடைபெறும். இந்த கணினியில் POS அச்சுப்பொறியைத் தானாகக் கண்டறிய காலியாக விடவும்.",
