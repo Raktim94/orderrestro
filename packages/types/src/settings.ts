@@ -51,6 +51,9 @@ export const branchSettingsSchema = z.object({
   // Online order / table-booking handling (false = staff accept manually).
   autoConfirmOrders: z.boolean().optional(),
   autoConfirmReservations: z.boolean().optional(),
+  reservationEmailsEnabled: z.boolean().optional(),
+  reservationRemindersEnabled: z.boolean().optional(),
+  reservationReminderLeadHours: z.number().int().min(1).max(168).optional(),
   // Kitchen ticket mode: KDS (default, generates kitchen tickets) or BILL_ONLY
   // (counter service — no kitchen tickets, orders are bills only).
   ticketMode: z.enum(["KDS", "BILL_ONLY"]).optional(),
