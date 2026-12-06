@@ -53,6 +53,10 @@ export const cartItemSchema = z.object({
   portion: z.enum(["HALF", "FULL", "CUSTOM"]).optional(),
   customPrice: z.number().nonnegative().max(1_000_000).optional(),
   customLabel: z.string().trim().max(40).optional(),
+  // Course assigned to this line (branch course id). Server validates it
+  // belongs to the branch and is active; omitted = the item's default
+  // course, if any.
+  courseId: z.string().optional(),
 });
 export type CartItemDto = z.infer<typeof cartItemSchema>;
 

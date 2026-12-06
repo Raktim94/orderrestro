@@ -83,6 +83,69 @@ export class MenuService {
     });
   }
 
+  // --- Courses (course pacing, #199) ---------------------------------------
+  // Readable by anyone who can view the menu (the POS needs the list to
+  // assign lines); managed with menu.manage like stations.
+
+  listCourses(branchId: string) {
+    return this.prisma.branchCourse.findMany({
+      where: { branchId },
+      orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
+    });
+  }
+
+  createCourse(
+    branchId: string,
+    dto: { name: string; sortOrder?: number; isActive?: boolean },
+  ) {
+    return this.prisma.branchCourse.create({
+      data: {
+        branchId,
+        name: dto.name,
+        sortOrder: dto.sortOrder ?? 0,
+        isActive: dto.isActive ?? true,
+      },
+    });
+  }
+
+  async updateCourse(
+    branchId: string,
+    id: string,
+    dto: { name?: string; sortOrder?: number; isActive?: boolean },
+  ) {
+    const course = await this.prisma.branchCourse.findFirst({
+      where: { id, branchId },
+    });
+    if (!course) throw new NotFoundException('Course not found');
+    return this.prisma.branchCourse.update({ where: { id }, data: dto });
+  }
+
+  async deleteCourse(branchId: string, id: string) {
+    const course = await this.prisma.branchCourse.findFirst({
+      where: { id, branchId },
+    });
+    if (!course) throw new NotFoundException('Course not found');
+    // Menu items defaulting to it and past order lines/tickets lose the
+    // link (SET NULL); their name snapshots keep history readable.
+    return this.prisma.branchCourse.delete({ where: { id } });
+  }
+
+  private async assertDefaultCourseInBranch(
+    branchId: string,
+    courseId: string | null | undefined,
+  ) {
+    if (!courseId) return;
+    const course = await this.prisma.branchCourse.findFirst({
+      where: { id: courseId, branchId },
+      select: { id: true },
+    });
+    if (!course) {
+      throw new BadRequestException(
+        'Default course is invalid for this branch',
+      );
+    }
+  }
+
   // --- Menu items -----------------------------------------------------------
 
   listItems(branchId: string, categoryId?: string) {
@@ -116,6 +179,7 @@ export class MenuService {
 
   async createItem(branchId: string, dto: MenuItemDto) {
     const { modifierGroupIds, ...rest } = dto;
+    await this.assertDefaultCourseInBranch(branchId, rest.defaultCourseId);
     await this.assertModifierGroupsInBranch(branchId, modifierGroupIds);
     return this.prisma.menuItem.create({
       data: {
@@ -141,6 +205,9 @@ export class MenuService {
     const existing = await this.getItem(branchId, id);
     // Editors may send an entire cached item. Only the pause endpoint changes the pause.
     const { modifierGroupIds, pausedUntil: _pause, ...rest } = dto; // eslint-disable-line @typescript-eslint/no-unused-vars
+    if (rest.defaultCourseId !== undefined) {
+      await this.assertDefaultCourseInBranch(branchId, rest.defaultCourseId);
+    }
     if (modifierGroupIds) {
       await this.assertModifierGroupsInBranch(branchId, modifierGroupIds);
     }

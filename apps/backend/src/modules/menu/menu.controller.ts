@@ -15,12 +15,14 @@ import {
 import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiTags } from '@nestjs/swagger';
 import {
+  courseSchema,
   menuCategorySchema,
   menuItemSchema,
   menuItemPauseSchema,
   type MenuItemPauseDto,
   modifierGroupSchema,
   setComboComponentsSchema,
+  updateCourseSchema,
   type SessionUser,
 } from '@nodedr-restaurant/types';
 import { Auth } from '../../common/decorators/auth.decorator';
@@ -121,6 +123,56 @@ export class MenuController {
       body.name,
       body.printerName,
     );
+  }
+
+  // --- Courses (course pacing, #199) ---------------------------------------
+  // Listed with menu.view (the POS needs them to assign lines); managed
+  // with menu.manage like stations.
+
+  @Auth('menu.view')
+  @Get('courses')
+  async listCourses(
+    @CurrentUser() user: SessionUser,
+    @Query('branchId') branchId: string,
+  ) {
+    await this.branchAccess.assertAccess(user.restaurantId, branchId);
+    return this.menuService.listCourses(branchId);
+  }
+
+  @Auth('menu.manage')
+  @Post('courses')
+  @UsePipes(new ZodValidationPipe(courseSchema))
+  async createCourse(
+    @CurrentUser() user: SessionUser,
+    @Query('branchId') branchId: string,
+    @Body() body: unknown,
+  ) {
+    await this.branchAccess.assertAccess(user.restaurantId, branchId);
+    return this.menuService.createCourse(branchId, body as never);
+  }
+
+  @Auth('menu.manage')
+  @Patch('courses/:id')
+  @UsePipes(new ZodValidationPipe(updateCourseSchema))
+  async updateCourse(
+    @CurrentUser() user: SessionUser,
+    @Query('branchId') branchId: string,
+    @Param('id') id: string,
+    @Body() body: unknown,
+  ) {
+    await this.branchAccess.assertAccess(user.restaurantId, branchId);
+    return this.menuService.updateCourse(branchId, id, body as never);
+  }
+
+  @Auth('menu.manage')
+  @Delete('courses/:id')
+  async deleteCourse(
+    @CurrentUser() user: SessionUser,
+    @Query('branchId') branchId: string,
+    @Param('id') id: string,
+  ) {
+    await this.branchAccess.assertAccess(user.restaurantId, branchId);
+    return this.menuService.deleteCourse(branchId, id);
   }
 
   // --- Menu items -----------------------------------------------------------

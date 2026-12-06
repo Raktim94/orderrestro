@@ -18,7 +18,7 @@ import { ProductGrid } from "@/components/pos/product-grid";
 import { Card } from "@/components/ui/card";
 import { useBranch } from "@/hooks/use-branch";
 import { useDisplaySettings } from "@/hooks/use-settings";
-import { useMenuItems, type MenuItem } from "@/hooks/use-menu";
+import { useCourses, useMenuItems, type MenuItem } from "@/hooks/use-menu";
 import { toInclusivePrice } from "@/lib/pricing-preview";
 import { findItemByCode, pushKey, SCAN_MAX_GAP_MS, type ScanBuffer } from "@/lib/pos-scan";
 import { useMenuPauseLabels } from "@/hooks/use-menu-pauses";
@@ -49,6 +49,9 @@ function PosPageInner() {
   const fmt = useStaffFormat();
   const { branchId, isLoading: branchLoading } = useBranch();
   const menu = useMenuItems(branchId);
+  const { data: coursesData } = useCourses(branchId);
+  const activeCourses = (coursesData ?? []).filter((c) => c.isActive);
+  const courseNameById = new Map(activeCourses.map((c) => [c.id, c.name]));
   const queryClient = useQueryClient();
   const { t: translate, t } = useI18n();
   const allItems = menu.data;
@@ -171,14 +174,15 @@ function PosPageInner() {
     modifierIds: string[],
     modifierLabel: string,
     portion?: Portion,
+    courseId?: string,
   ) => {
-    const key = cartLineKey(menuItemId, modifierIds, portion);
+    const key = cartLineKey(menuItemId, modifierIds, portion, courseId);
     setLines((prev) => {
       const existing = prev.find((l) => l.key === key);
       if (existing) {
         return prev.map((l) => (l.key === key ? { ...l, quantity: l.quantity + 1 } : l));
       }
-      return [...prev, { key, menuItemId, name, unitPrice, quantity: 1, modifierIds, modifierLabel, portion }];
+      return [...prev, { key, menuItemId, name, unitPrice, quantity: 1, modifierIds, modifierLabel, portion, courseId, courseName: courseId ? courseNameById.get(courseId) : undefined }];
     });
     setCartAnnouncement(translate("{name} added to cart", { name }));
   };
@@ -199,6 +203,8 @@ function PosPageInner() {
       toInclusivePrice(Number(item.price), Number(item.taxRatePercent ?? 0), taxMode),
       [],
       "",
+      undefined,
+      item.defaultCourseId ?? undefined,
     );
   };
 
@@ -262,6 +268,21 @@ function PosPageInner() {
       modifierIds,
       modifierLabel,
       portion,
+      pickerItem.defaultCourseId ?? undefined,
+    );
+  };
+
+  const updateLineCourse = (key: string, courseId: string | undefined) => {
+    setLines((prev) =>
+      prev.map((l) => {
+        if (l.key !== key) return l;
+        return {
+          ...l,
+          key: cartLineKey(l.menuItemId, l.modifierIds, l.portion, courseId),
+          courseId,
+          courseName: courseId ? courseNameById.get(courseId) : undefined,
+        };
+      }),
     );
   };
 
@@ -310,6 +331,7 @@ function PosPageInner() {
       menuItemId: l.menuItemId,
       quantity: l.quantity,
       modifierIds: l.modifierIds,
+      ...(l.courseId ? { courseId: l.courseId } : {}),
       ...(l.portion
         ? {
             portion: l.portion.kind,
@@ -551,6 +573,8 @@ function PosPageInner() {
                 branchId={branchId}
                 taxMode={taxMode}
                 ticketMode={ticketMode}
+                courses={activeCourses}
+                onCourseChange={updateLineCourse}
               />
             )}
           </Card>
