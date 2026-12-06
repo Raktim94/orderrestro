@@ -53,3 +53,32 @@ describe('unitPriceSnapshot', () => {
     expect(line.menuItem.price * 1).toBe(line.priced.lineTotal);
   });
 });
+
+describe('per-diner seat/allergy passthrough', () => {
+  const build = (cart: Record<string, unknown>) =>
+    (svc() as any).buildLine(
+      { menuItemId: 'm1', quantity: 1, modifierIds: [], ...cart },
+      new Map([['m1', menuItem]]),
+      new Map(),
+      'INCLUSIVE',
+      false,
+    );
+
+  it('carries seat + allergy note through, trimming whitespace-only notes to null', () => {
+    expect(
+      build({ seatNumber: 2, allergyNote: '  nut allergy  ' }).seat,
+    ).toEqual({
+      seatNumber: 2,
+      allergyNote: 'nut allergy',
+    });
+    expect(build({ seatNumber: 3 }).seat).toEqual({
+      seatNumber: 3,
+      allergyNote: null,
+    });
+    expect(build({ allergyNote: '   ' }).seat).toEqual({
+      seatNumber: null,
+      allergyNote: null,
+    });
+    expect(build({}).seat).toEqual({ seatNumber: null, allergyNote: null });
+  });
+});

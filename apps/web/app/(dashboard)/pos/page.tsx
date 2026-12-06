@@ -8,7 +8,7 @@ import { StatusNote, useNoteToast } from "@/components/ui/status-note";
 import { publishDisplay } from "@/lib/customer-display";
 import { BranchNotice } from "@/components/layout/branch-notice";
 import { CartPanel, type DeliveryDetails, type PosOrderType } from "@/components/pos/cart-panel";
-import { cartLineKey, cartLineName, type CartLine, type Portion } from "@/components/pos/cart-line";
+import { cartLineKey, cartLineName, type CartLine, type DinerAssignment, type Portion } from "@/components/pos/cart-line";
 import { clearDraft, switchTableDraft, type Drafts } from "@/lib/pos-drafts";
 import { CheckoutPanel } from "@/components/pos/checkout-panel";
 import { KitchenProgressWidget } from "@/components/pos/kitchen-progress-widget";
@@ -147,14 +147,15 @@ function PosPageInner() {
     modifierIds: string[],
     modifierLabel: string,
     portion?: Portion,
+    diner?: DinerAssignment,
   ) => {
-    const key = cartLineKey(menuItemId, modifierIds, portion);
+    const key = cartLineKey(menuItemId, modifierIds, portion, diner?.seatNumber, diner?.allergyNote);
     setLines((prev) => {
       const existing = prev.find((l) => l.key === key);
       if (existing) {
         return prev.map((l) => (l.key === key ? { ...l, quantity: l.quantity + 1 } : l));
       }
-      return [...prev, { key, menuItemId, name, unitPrice, quantity: 1, modifierIds, modifierLabel, portion }];
+      return [...prev, { key, menuItemId, name, unitPrice, quantity: 1, modifierIds, modifierLabel, portion, seatNumber: diner?.seatNumber, allergyNote: diner?.allergyNote }];
     });
     setCartAnnouncement(translate("{name} added to cart", { name }));
   };
@@ -216,7 +217,7 @@ function PosPageInner() {
     return () => window.removeEventListener("keydown", onKey);
   }, [translate, pickerItem]);
 
-  const handleModifierConfirm = (modifierIds: string[], modifierLabel: string, portion?: Portion) => {
+  const handleModifierConfirm = (modifierIds: string[], modifierLabel: string, portion?: Portion, diner?: DinerAssignment) => {
     if (!pickerItem || pauseLabels.has(pickerItem.id)) return;
     const modifierTotal = modifierIds.reduce((sum, id) => {
       const mod = pickerItem.modifierGroups
@@ -238,6 +239,7 @@ function PosPageInner() {
       modifierIds,
       modifierLabel,
       portion,
+      diner,
     );
   };
 
@@ -286,6 +288,8 @@ function PosPageInner() {
       menuItemId: l.menuItemId,
       quantity: l.quantity,
       modifierIds: l.modifierIds,
+      ...(l.seatNumber != null ? { seatNumber: l.seatNumber } : {}),
+      ...(l.allergyNote ? { allergyNote: l.allergyNote } : {}),
       ...(l.portion
         ? {
             portion: l.portion.kind,

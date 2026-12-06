@@ -150,6 +150,8 @@ export class KotPrintService {
             nameSnapshot: orderItem.nameSnapshot,
             quantity: orderItem.quantity,
             kitchenNote: orderItem.kitchenNote,
+            seatNumber: orderItem.seatNumber,
+            allergyNote: orderItem.allergyNote,
             modifiers: orderItem.modifiers.map((m) => ({
               nameSnapshot: m.nameSnapshot,
             })),

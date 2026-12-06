@@ -72,6 +72,8 @@ export class KdsService {
             nameSnapshot: true,
             quantity: true,
             kitchenNote: true,
+            seatNumber: true,
+            allergyNote: true,
             modifiers: { select: { nameSnapshot: true } },
           },
         },
