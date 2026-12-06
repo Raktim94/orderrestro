@@ -1728,8 +1728,10 @@ model Order {
   table      Table?  @relation(fields: [tableId], references: [id], onDelete: SetNull)
   guestCount Int?
   // Name typed in by the guest on the QR self-order flow — no account, so
-  // this is the only identity captured for that order.
+  // this is the only identity captured for that order. guestPhone is the
+  // counter-takeaway equivalent (name + phone typed at the POS till).
   guestName  String?
+  guestPhone String?
 
   customerId String?
   customer   Customer? @relation(fields: [customerId], references: [id], onDelete: SetNull)

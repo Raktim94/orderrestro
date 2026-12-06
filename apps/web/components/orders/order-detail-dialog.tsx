@@ -69,7 +69,7 @@ export function OrderDetailDialog({
       },
       (err: unknown) => toast.error(err instanceof Error ? err.message : t("Something went wrong")),
     );
-  const phone = order?.customer?.phone ?? null;
+  const phone = order?.customer?.phone ?? order?.guestPhone ?? null;
   const waHref = phone
     ? `https://wa.me/${phone.replace(/[^\d]/g, "")}?text=${encodeURIComponent(
         `Hi, this is regarding your order #${order?.orderNumber}.`,
