@@ -400,5 +400,6 @@
   "Saved information may be out of date. Confirm with staff.": "Le informazioni salvate potrebbero non essere aggiornate. Conferma con il personale.",
   "Unknown": "Sconosciuto",
   "signup.setupTokenInvalid": "Inserisci un token di configurazione valido. Chiedi quello attuale all’amministratore del server.",
-  "signup.emailExists": "Esiste già un account con questa email. Accedi oppure usa un altro indirizzo."
+  "signup.emailExists": "Esiste già un account con questa email. Accedi oppure usa un altro indirizzo.",
+  "Between the opening count (latest stock count on or before the start date) and the closing count (latest on or before the end date). Actual usage is what physically disappeared: opening + received − sent back − closing. An ingredient not counted at both ends shows a dash. Book usage and waste are what the ledger recorded; count corrections are the stock-take adjustments themselves.": "Tra il conteggio iniziale (conteggio di magazzino più recente alla data di inizio o prima) e il conteggio finale (il più recente entro la data di fine). L'uso effettivo è ciò che è fisicamente scomparso: iniziale + ricevuto − reso − finale. Un ingrediente non contato a entrambe le estremità mostra un trattino. L'uso da libro e gli sprechi sono ciò che è registrato; le correzioni di conteggio sono gli aggiustamenti di inventario stessi."
 }

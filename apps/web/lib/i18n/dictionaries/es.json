@@ -401,5 +401,6 @@
   "Unknown": "Desconocido",
   "order #": "pedido #",
   "signup.setupTokenInvalid": "Introduce un token de configuración válido. Pide el token actual al administrador del servidor.",
-  "signup.emailExists": "Ya existe una cuenta con este correo. Inicia sesión o usa otro correo."
+  "signup.emailExists": "Ya existe una cuenta con este correo. Inicia sesión o usa otro correo.",
+  "Between the opening count (latest stock count on or before the start date) and the closing count (latest on or before the end date). Actual usage is what physically disappeared: opening + received − sent back − closing. An ingredient not counted at both ends shows a dash. Book usage and waste are what the ledger recorded; count corrections are the stock-take adjustments themselves.": "Entre el conteo inicial (conteo de existencias más reciente en la fecha de inicio o antes) y el conteo final (el más reciente en la fecha de fin o antes). El uso real es lo que desapareció físicamente: inicial + recibido − enviado de vuelta − final. Un ingrediente no contado en ambos extremos muestra un guion. El uso registrado y el desperdicio son lo que consta en el libro; las correcciones de conteo son los propios ajustes de inventario."
 }

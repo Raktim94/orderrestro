@@ -400,5 +400,6 @@
   "Saved information may be out of date. Confirm with staff.": "Saved information may be out of date. Confirm with staff.",
   "Unknown": "Unknown",
   "signup.setupTokenInvalid": "Enter a valid setup token. Ask the server operator for the current token.",
-  "signup.emailExists": "An account with this email already exists. Sign in or use a different email."
+  "signup.emailExists": "An account with this email already exists. Sign in or use a different email.",
+  "Between the opening count (latest stock count on or before the start date) and the closing count (latest on or before the end date). Actual usage is what physically disappeared: opening + received − sent back − closing. An ingredient not counted at both ends shows a dash. Book usage and waste are what the ledger recorded; count corrections are the stock-take adjustments themselves.": "Between the opening count (latest stock count on or before the start date) and the closing count (latest on or before the end date). Actual usage is what physically disappeared: opening + received − sent back − closing. An ingredient not counted at both ends shows a dash. Book usage and waste are what the ledger recorded; count corrections are the stock-take adjustments themselves."
 }
