@@ -5,11 +5,13 @@ import {
   Logger,
   NotFoundException,
 } from '@nestjs/common';
+import { Cron } from '@nestjs/schedule';
 import { Prisma } from '@prisma/client';
 import type {
   CreateReservationDto,
   ReservationStatusDto,
 } from '@nodedr-restaurant/types';
+import { EmailService } from '../email/email.service';
 import { NotificationsService } from '../../notifications/notifications.service';
 import { PrismaService } from '../../prisma/prisma.service';
 import { RealtimeGateway } from '../../realtime/realtime.gateway';
@@ -45,6 +47,7 @@ export class ReservationsService {
     private readonly realtime: RealtimeGateway,
     private readonly notifications: NotificationsService,
     private readonly webhooks: WebhooksService,
+    private readonly email: EmailService,
   ) {}
 
   list(branchId: string, date?: string) {
@@ -61,6 +64,73 @@ export class ReservationsService {
       include: { table: { select: { id: true, number: true, name: true } } },
       orderBy: { reservedAt: 'asc' },
     });
+  }
+
+  /**
+   * Best-effort guest email (confirmation on create, reminder from the
+   * sweep). Only sent when the operator has configured SMTP
+   * (EmailService.isConfigured) and the reservation carries an email
+   * address; a missing address or unconfigured mailer is a normal skip,
+   * never an error, and a send failure is logged but never fails the
+   * booking or the staff reminder. Returns whether a send went through.
+   */
+  private async emailGuest(
+    reservation: {
+      id: string;
+      branchId: string;
+      email: string | null;
+      customerName: string;
+      guestCount: number;
+      reservedAt: Date;
+    },
+    kind: 'confirmed' | 'reminder',
+  ): Promise<boolean> {
+    if (!reservation.email || !this.email.isConfigured()) return false;
+    try {
+      const branch = await this.prisma.branch.findUnique({
+        where: { id: reservation.branchId },
+        select: {
+          name: true,
+          phone: true,
+          restaurant: { select: { timezone: true } },
+        },
+      });
+      if (!branch) return false;
+      const when = new Date(reservation.reservedAt).toLocaleString('en-GB', {
+        timeZone: branch.restaurant.timezone,
+        dateStyle: 'medium',
+        timeStyle: 'short',
+      });
+      const head =
+        kind === 'confirmed'
+          ? `Thank you — your reservation at ${branch.name} is confirmed.`
+          : `This is a reminder of your reservation at ${branch.name}.`;
+      await this.email.send({
+        to: reservation.email,
+        subject:
+          kind === 'confirmed'
+            ? `Reservation confirmed — ${branch.name}`
+            : `Reminder — your reservation at ${branch.name}`,
+        text: [
+          head,
+          '',
+          `Name: ${reservation.customerName}`,
+          `Party: ${reservation.guestCount} guest(s)`,
+          `When: ${when}`,
+          ...(branch.phone ? [`Branch phone: ${branch.phone}`] : []),
+          '',
+          kind === 'confirmed'
+            ? 'To change or cancel, just reply to this email or call us.'
+            : 'We look forward to seeing you. To change or cancel, just reply to this email or call us.',
+        ].join('\n'),
+      });
+      return true;
+    } catch (err) {
+      this.logger.warn(
+        `Failed to send ${kind} email for reservation ${reservation.id}: ${err instanceof Error ? err.message : String(err)}`,
+      );
+      return false;
+    }
   }
 
   async create(
@@ -170,6 +240,12 @@ export class ReservationsService {
       reservedAt: created.reservedAt,
       channel: created.channel,
     });
+
+    // Guest confirmation email, when SMTP is configured and the booking
+    // carries an email address. Best-effort like the staff notify above:
+    // emailGuest never throws, so a mail failure can never fail a booking
+    // that has already committed.
+    await this.emailGuest(created, 'confirmed');
 
     return created;
   }
@@ -316,5 +392,99 @@ export class ReservationsService {
       });
     }
     return updated;
+  }
+
+  /**
+   * Remind staff about reservations starting within the next 24 hours that
+   * no reminder has been sent for yet. Runs on a cron (all branches) and can
+   * be triggered manually for one branch via POST /v1/reservations/reminders/send.
+   *
+   * Each due reservation is claimed atomically (updateMany on
+   * reminderSentAt: null) before notifying, so concurrent ticks or a manual
+   * trigger racing the cron can never notify twice for the same booking.
+   * If the notification itself fails the claim is released, so the next tick
+   * retries instead of the reminder being silently lost.
+   */
+  async sendReminderReminders(branchId?: string) {
+    const now = new Date();
+    const windowEnd = new Date(now.getTime() + 24 * 60 * 60 * 1000);
+    const due = await this.prisma.reservation.findMany({
+      where: {
+        ...(branchId ? { branchId } : {}),
+        status: { in: ['RESERVED', 'CONFIRMED'] },
+        reservedAt: { gte: now, lt: windowEnd },
+        reminderSentAt: null,
+      },
+      orderBy: { reservedAt: 'asc' },
+    });
+
+    let sent = 0;
+    const reservationIds: string[] = [];
+    for (const reservation of due) {
+      const claimed = await this.prisma.reservation.updateMany({
+        where: { id: reservation.id, reminderSentAt: null },
+        data: { reminderSentAt: new Date() },
+      });
+      if (claimed.count === 0) continue;
+
+      try {
+        await this.notifications.notifyByPermission(
+          reservation.branchId,
+          'reservations.manage',
+          {
+            type: 'reservation.reminder',
+            title: 'Upcoming reservation reminder',
+            body: `${reservation.customerName} — party of ${reservation.guestCount}, ${new Date(
+              reservation.reservedAt,
+            ).toLocaleString()}`,
+            entity: 'Reservation',
+            entityId: reservation.id,
+          },
+        );
+      } catch (err) {
+        await this.prisma.reservation
+          .update({
+            where: { id: reservation.id },
+            data: { reminderSentAt: null },
+          })
+          .catch(() => {});
+        this.logger.warn(
+          `Failed to send reminder for reservation ${reservation.id}: ${err instanceof Error ? err.message : String(err)}`,
+        );
+        continue;
+      }
+
+      this.realtime.emitToBranch(reservation.branchId, 'reservation.reminder', {
+        id: reservation.id,
+      });
+
+      // Guest reminder email after the staff notify (which claims the
+      // reminder): if the staff notify failed above we already retried
+      // later without having emailed the guest, so the guest never gets
+      // duplicates. An email failure here is logged by emailGuest and
+      // does not release the claim — staff were still reminded, and a
+      // duplicate guest email on the next sweep would be worse than a
+      // missed one.
+      await this.emailGuest(reservation, 'reminder');
+
+      sent += 1;
+      reservationIds.push(reservation.id);
+    }
+    return { sent, reservationIds };
+  }
+
+  /** Every 15 minutes: remind staff about reservations starting within 24 hours. */
+  @Cron('0 */15 * * * *')
+  async sendReminderRemindersCron() {
+    try {
+      const { sent } = await this.sendReminderReminders();
+      if (sent > 0) {
+        this.logger.log(`Sent ${sent} reservation reminder(s)`);
+      }
+    } catch (err) {
+      this.logger.error(
+        `Reservation reminder sweep failed: ${err instanceof Error ? err.message : String(err)}`,
+      );
+    }
   }
 }
