@@ -15,6 +15,7 @@ import { KioskCard } from "@/components/settings/kiosk-card";
 import { KitchenTicketsCard } from "@/components/settings/kitchen-tickets-card";
 import { MobileAppCard } from "@/components/settings/mobile-app-card";
 import { PrinterDiagnosticsCard } from "@/components/settings/printer-diagnostics-card";
+import { ReservationEmailsCard } from "@/components/settings/reservation-emails-card";
 import { BluetoothPrinterCard } from "@/components/settings/bluetooth-printer-card";
 import { SettingsTabs } from "@/components/settings/settings-tabs";
 import { Button } from "@/components/ui/button";
@@ -78,6 +79,8 @@ export default function SettingsPage() {
 
 
       {data && <KioskCard key={`kiosk-${data.branch.id}`} branchId={branchId} branch={data.branch} />}
+
+      {data && <ReservationEmailsCard key={`reservation-emails-${data.branch.id}`} branchId={branchId} branch={data.branch} />}
 
       <NotificationSettingsCard />
 

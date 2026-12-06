@@ -7,6 +7,12 @@ function buildService(overrides: {
   notifyError?: Error;
   emailConfigured?: boolean;
   emailError?: Error;
+  branches?: unknown[];
+  branchSettings?: {
+    reservationEmailsEnabled?: boolean;
+    reservationRemindersEnabled?: boolean;
+    reservationReminderLeadHours?: number;
+  };
 }) {
   const reservation = {
     id: 'res-1',
@@ -23,6 +29,7 @@ function buildService(overrides: {
     phone: null,
     channel: 'STAFF',
     tableId: null,
+    publicToken: 'public-token-for-res-1',
   };
   const prisma = {
     reservation: {
@@ -37,8 +44,23 @@ function buildService(overrides: {
       findUnique: jest.fn().mockResolvedValue({
         name: 'Demo Bistro',
         phone: '+91 12345',
+        reservationEmailsEnabled:
+          overrides.branchSettings?.reservationEmailsEnabled ?? true,
+        reservationRemindersEnabled:
+          overrides.branchSettings?.reservationRemindersEnabled ?? true,
+        reservationReminderLeadHours:
+          overrides.branchSettings?.reservationReminderLeadHours ?? 24,
         restaurant: { timezone: 'Asia/Kolkata' },
       }),
+      findMany: jest.fn().mockResolvedValue(
+        overrides.branches ?? [
+          {
+            id: 'branch-1',
+            reservationRemindersEnabled: true,
+            reservationReminderLeadHours: 24,
+          },
+        ],
+      ),
     },
     $transaction: jest.fn((fn: (tx: unknown) => unknown) =>
       Promise.resolve(
@@ -192,6 +214,118 @@ describe('ReservationsService.sendReminderReminders', () => {
     expect(email.send).not.toHaveBeenCalled();
     expect(result.sent).toBe(0);
   });
+
+  it('skips a branch entirely when its reminders are switched off', async () => {
+    const { service, notifications, prisma } = buildService({
+      branches: [
+        {
+          id: 'branch-1',
+          reservationRemindersEnabled: false,
+          reservationReminderLeadHours: 24,
+        },
+      ],
+    });
+
+    const result = await service.sendReminderReminders();
+
+    expect(result).toEqual({ sent: 0, reservationIds: [] });
+    expect(notifications.notifyByPermission).not.toHaveBeenCalled();
+    expect(prisma.reservation.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('only reminds inside the branch lead time', async () => {
+    const due = [
+      {
+        ...reservationFixture(),
+        reservedAt: new Date(Date.now() + 30 * 60 * 60 * 1000),
+      },
+    ];
+
+    const narrow = buildService({
+      due,
+      branches: [
+        {
+          id: 'branch-1',
+          reservationRemindersEnabled: true,
+          reservationReminderLeadHours: 24,
+        },
+      ],
+    });
+    expect((await narrow.service.sendReminderReminders()).sent).toBe(0);
+    expect(narrow.notifications.notifyByPermission).not.toHaveBeenCalled();
+
+    const wide = buildService({
+      due,
+      branches: [
+        {
+          id: 'branch-1',
+          reservationRemindersEnabled: true,
+          reservationReminderLeadHours: 48,
+        },
+      ],
+    });
+    expect((await wide.service.sendReminderReminders()).sent).toBe(1);
+  });
+
+  it('puts the guest manage/cancel link in the reminder email when a public base URL is configured', async () => {
+    const previous = process.env.PUBLIC_BASE_URL;
+    process.env.PUBLIC_BASE_URL = 'https://example.com/';
+    try {
+      const { service, email } = buildService({
+        emailConfigured: true,
+        due: [
+          {
+            ...reservationFixture(),
+            email: 'ada@example.com',
+            publicToken: 'guest-token-1234567890',
+          },
+        ],
+      });
+
+      await service.sendReminderReminders('branch-1');
+
+      expect(email.send).toHaveBeenCalledWith(
+        expect.objectContaining({
+          text: expect.stringContaining(
+            'https://example.com/reservations/cancel/guest-token-1234567890',
+          ),
+        }),
+      );
+    } finally {
+      if (previous === undefined) delete process.env.PUBLIC_BASE_URL;
+      else process.env.PUBLIC_BASE_URL = previous;
+    }
+  });
+
+  it('backfills a public token for older reservations when emailing the guest', async () => {
+    const previous = process.env.PUBLIC_BASE_URL;
+    process.env.PUBLIC_BASE_URL = 'https://example.com';
+    try {
+      const { service, prisma, email } = buildService({
+        emailConfigured: true,
+        due: [{ ...reservationFixture(), email: 'ada@example.com' }],
+      });
+
+      await service.sendReminderReminders('branch-1');
+
+      expect(prisma.reservation.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: 'res-1' },
+          data: { publicToken: expect.any(String) },
+        }),
+      );
+      expect(email.send).toHaveBeenCalledWith(
+        expect.objectContaining({
+          text: expect.stringContaining(
+            'https://example.com/reservations/cancel/',
+          ),
+        }),
+      );
+    } finally {
+      if (previous === undefined) delete process.env.PUBLIC_BASE_URL;
+      else process.env.PUBLIC_BASE_URL = previous;
+    }
+  });
 });
 
 function reservationFixture() {
@@ -229,6 +363,18 @@ describe('ReservationsService.create guest confirmation email', () => {
         text: expect.stringContaining('4 guest(s)'),
       }),
     );
+  });
+
+  it('skips the confirmation when the branch has guest emails switched off', async () => {
+    const { service, email } = buildService({
+      emailConfigured: true,
+      branchSettings: { reservationEmailsEnabled: false },
+    });
+
+    const created = await service.create('branch-1', dto as never);
+
+    expect(created.id).toBe('res-1');
+    expect(email.send).not.toHaveBeenCalled();
   });
 
   it('skips the email when SMTP is not configured, without failing the booking', async () => {

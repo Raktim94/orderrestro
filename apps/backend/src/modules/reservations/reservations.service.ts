@@ -5,6 +5,7 @@ import {
   Logger,
   NotFoundException,
 } from '@nestjs/common';
+import { randomUUID } from 'crypto';
 import { Cron } from '@nestjs/schedule';
 import { Prisma } from '@prisma/client';
 import type {
@@ -82,6 +83,7 @@ export class ReservationsService {
       customerName: string;
       guestCount: number;
       reservedAt: Date;
+      publicToken?: string | null;
     },
     kind: 'confirmed' | 'reminder',
   ): Promise<boolean> {
@@ -92,10 +94,37 @@ export class ReservationsService {
         select: {
           name: true,
           phone: true,
+          reservationEmailsEnabled: true,
+          reservationRemindersEnabled: true,
           restaurant: { select: { timezone: true } },
         },
       });
       if (!branch) return false;
+      // Branch toggles (#200): emails off silences both kinds; reminders
+      // off silences reminder emails (the sweep also skips the branch).
+      if (!branch.reservationEmailsEnabled) return false;
+      if (kind === 'reminder' && !branch.reservationRemindersEnabled) {
+        return false;
+      }
+      // Manage/cancel link: backfill a token for reservations created
+      // before the column existed, then include it when a public base
+      // URL is configured (same env the payment redirects use).
+      let token = reservation.publicToken ?? null;
+      if (!token) {
+        token = randomUUID();
+        await this.prisma.reservation
+          .update({
+            where: { id: reservation.id },
+            data: { publicToken: token },
+          })
+          .catch(() => {});
+      }
+      const base = process.env.PUBLIC_BASE_URL?.trim().replace(/\/$/, '');
+      const manageLine = base
+        ? `To change or cancel, use this link or call us: ${base}/reservations/cancel/${token}`
+        : kind === 'confirmed'
+          ? 'To change or cancel, just reply to this email or call us.'
+          : 'We look forward to seeing you. To change or cancel, just reply to this email or call us.';
       const when = new Date(reservation.reservedAt).toLocaleString('en-GB', {
         timeZone: branch.restaurant.timezone,
         dateStyle: 'medium',
@@ -119,9 +148,7 @@ export class ReservationsService {
           `When: ${when}`,
           ...(branch.phone ? [`Branch phone: ${branch.phone}`] : []),
           '',
-          kind === 'confirmed'
-            ? 'To change or cancel, just reply to this email or call us.'
-            : 'We look forward to seeing you. To change or cancel, just reply to this email or call us.',
+          manageLine,
         ].join('\n'),
       });
       return true;
@@ -181,6 +208,8 @@ export class ReservationsService {
         data: {
           ...dto,
           branchId,
+          // Unguessable token for the guest manage/cancel link (#200).
+          publicToken: randomUUID(),
           ...(options.fromWebsite ? { channel: 'ONLINE' as const } : {}),
           ...(autoConfirm ? { status: 'CONFIRMED' as const } : {}),
         },
@@ -395,8 +424,8 @@ export class ReservationsService {
   }
 
   /**
-   * Remind staff about reservations starting within the next 24 hours that
-   * no reminder has been sent for yet. Runs on a cron (all branches) and can
+   * Remind staff about reservations starting within each branch's lead
+   * time that no reminder has been sent for yet. Runs on a cron (all branches) and can
    * be triggered manually for one branch via POST /v1/reservations/reminders/send.
    *
    * Each due reservation is claimed atomically (updateMany on
@@ -407,7 +436,28 @@ export class ReservationsService {
    */
   async sendReminderReminders(branchId?: string) {
     const now = new Date();
-    const windowEnd = new Date(now.getTime() + 24 * 60 * 60 * 1000);
+    // Per-branch reminder settings (#200): disabled branches are skipped
+    // entirely, and each branch's lead time bounds its own window. The
+    // query window spans the widest enabled lead; the per-reservation
+    // filter below narrows it to that reservation's branch.
+    const branches = await this.prisma.branch.findMany({
+      where: branchId ? { id: branchId } : {},
+      select: {
+        id: true,
+        reservationRemindersEnabled: true,
+        reservationReminderLeadHours: true,
+      },
+    });
+    const settingsByBranch = new Map(branches.map((b) => [b.id, b]));
+    const maxLeadHours = branches.reduce(
+      (max, b) =>
+        b.reservationRemindersEnabled
+          ? Math.max(max, b.reservationReminderLeadHours)
+          : max,
+      0,
+    );
+    if (maxLeadHours <= 0) return { sent: 0, reservationIds: [] };
+    const windowEnd = new Date(now.getTime() + maxLeadHours * 60 * 60 * 1000);
     const due = await this.prisma.reservation.findMany({
       where: {
         ...(branchId ? { branchId } : {}),
@@ -417,10 +467,18 @@ export class ReservationsService {
       },
       orderBy: { reservedAt: 'asc' },
     });
+    const eligible = due.filter((r) => {
+      const s = settingsByBranch.get(r.branchId);
+      if (!s?.reservationRemindersEnabled) return false;
+      return (
+        r.reservedAt.getTime() <
+        now.getTime() + s.reservationReminderLeadHours * 60 * 60 * 1000
+      );
+    });
 
     let sent = 0;
     const reservationIds: string[] = [];
-    for (const reservation of due) {
+    for (const reservation of eligible) {
       const claimed = await this.prisma.reservation.updateMany({
         where: { id: reservation.id, reminderSentAt: null },
         data: { reminderSentAt: new Date() },
@@ -473,7 +531,7 @@ export class ReservationsService {
     return { sent, reservationIds };
   }
 
-  /** Every 15 minutes: remind staff about reservations starting within 24 hours. */
+  /** Every 15 minutes: remind staff about reservations starting within their branch's lead time. */
   @Cron('0 */15 * * * *')
   async sendReminderRemindersCron() {
     try {

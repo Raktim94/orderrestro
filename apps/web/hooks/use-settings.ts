@@ -54,6 +54,9 @@ export interface BranchSettings {
   printerConnection: "USB" | "NETWORK";
   printerHost: string | null;
   printerPort: number;
+  reservationEmailsEnabled: boolean;
+  reservationRemindersEnabled: boolean;
+  reservationReminderLeadHours: number;
 }
 
 export function useSettings(branchId: string | null) {
