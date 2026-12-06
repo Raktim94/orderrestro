@@ -51,6 +51,23 @@ export class ReservationsController {
     return this.reservationsService.create(branchId, body as never);
   }
 
+  /**
+   * Manually send reminders for one branch's reservations starting within
+   * the next 24 hours. The 15-minute cron does the same sweep unscoped;
+   * this exists so staff can force a sweep after e.g. a burst of bookings.
+   * branchId is required (like every other route here) so the branch
+   * access check always scopes the sweep to the caller's own branch.
+   */
+  @Auth('reservations.manage')
+  @Post('reminders/send')
+  async sendReminders(
+    @CurrentUser() user: SessionUser,
+    @Query('branchId') branchId: string,
+  ) {
+    await this.branchAccess.assertAccess(user.restaurantId, branchId);
+    return this.reservationsService.sendReminderReminders(branchId);
+  }
+
   @Auth('reservations.manage')
   @Patch(':id/status')
   @UsePipes(new ZodValidationPipe(updateReservationStatusSchema))

@@ -3749,5 +3749,16 @@
   "Variance %": "Desviación %",
   "Vouchers": "Documentos",
   "Vouchers without expected qty": "Documentos sin cant. prevista",
-  "All posted production inputs in the selected period, in each ingredient's stock unit. A dash means unavailable: if any voucher lacks an expected quantity, the expected total and variance are unknown. A zero expectation has no percentage variance. Quantities are not totalled across ingredients.": "Todos los insumos de producción contabilizados en el período seleccionado, en la unidad de existencias de cada ingrediente. Un guion indica información no disponible: si algún documento no tiene cantidad prevista, el total previsto y la desviación son desconocidos. Una previsión de cero no permite calcular la desviación porcentual. No se suman las cantidades de ingredientes diferentes."
+  "All posted production inputs in the selected period, in each ingredient's stock unit. A dash means unavailable: if any voucher lacks an expected quantity, the expected total and variance are unknown. A zero expectation has no percentage variance. Quantities are not totalled across ingredients.": "Todos los insumos de producción contabilizados en el período seleccionado, en la unidad de existencias de cada ingrediente. Un guion indica información no disponible: si algún documento no tiene cantidad prevista, el total previsto y la desviación son desconocidos. Una previsión de cero no permite calcular la desviación porcentual. No se suman las cantidades de ingredientes diferentes.",
+  "Add a valid phone number, or leave it blank.": "Agrega un número de teléfono válido o déjalo en blanco.",
+  "Add an address (5+ characters) and phone number (6+) to send this order.": "Agrega una dirección (5+ caracteres) y un número de teléfono (6+) para enviar este pedido.",
+  "Clear scheduled time": "Borrar hora programada",
+  "Windows printer name": "Nombre de impresora de Windows",
+  "Windows printer: {name}": "Impresora de Windows: {name}",
+  "On Windows, printing goes through the installed printer queue above. Leave blank to auto-detect a POS printer on this PC.": "En Windows, la impresión usa la cola de impresora instalada anterior. Déjelo en blanco para detectar automáticamente una impresora POS en este PC.",
+  "Printer name saved": "Nombre de impresora guardado",
+  "Save printer name": "Guardar nombre de impresora",
+  "Could not save the printer name": "No se pudo guardar el nombre de la impresora",
+  "Schedule for later": "Programar para más tarde",
+  "Tap a menu item or scan a barcode to add it": "Toca un ítem del menú o escanea un código de barras para agregarlo"
 }

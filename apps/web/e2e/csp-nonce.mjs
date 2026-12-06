@@ -145,7 +145,10 @@ try {
 
     await page.goto(base + '/kiosk/csp-fixture');
     await page.getByRole('button', { name: /Toca la pantalla para empezar/i }).click();
-    await page.getByRole('button', { name: 'EN', exact: true }).click();
+    // The kiosk language control is now a grid picker (20 languages): open
+    // it from the current-locale trigger, then pick English by its label.
+    await page.getByRole('button', { name: /Español/i }).first().click();
+    await page.getByRole('button', { name: 'English', exact: true }).click();
     await page.getByRole('button', { name: /eat here/i }).click();
     await page.getByText('Tomato pasta', { exact: true }).waitFor();
     await clean('kiosk menu');

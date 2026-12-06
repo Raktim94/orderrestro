@@ -1,10 +1,15 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import test from "node:test";
 import { allergenSettingsSchema } from "@nodedr-restaurant/types";
 import { allergenSettingsErrorKey } from "./allergen-settings-error.ts";
 import { signupErrorKey } from "./signup-error.ts";
 import { LOCALES } from "./i18n/locales.ts";
+
+// Languages whose staff catalog has shipped; the rest show English on staff-only screens.
+const STAFF_LOCALES = LOCALES.filter(
+  (l) => l !== "en" && existsSync(new URL(`./i18n/staff/${l}.json`, import.meta.url)),
+);
 
 const read = (path: string): Record<string, string> => JSON.parse(readFileSync(new URL(path, import.meta.url), "utf8"));
 
@@ -21,7 +26,7 @@ test("signup supports older servers and translates unknown failures safely", () 
   }
 });
 
-test("every signup error key has readable copy in all five languages", () => {
+test("every signup error key has readable copy in every language", () => {
   for (const locale of LOCALES) {
     const dictionary = read(`./i18n/dictionaries/${locale}.json`);
     for (const key of ["signup.setupTokenInvalid", "signup.emailExists", "signup.closedBody", "signup.failed"]) {
@@ -51,7 +56,7 @@ test("actual schema failures resolve to reviewed messages without weakening vali
     if (parsed.success) continue;
     const key = allergenSettingsErrorKey(parsed.error.issues[0]);
     assert.equal(key, expected);
-    for (const locale of LOCALES.filter(l => l !== "en")) {
+    for (const locale of STAFF_LOCALES) {
       const translated = read(`./i18n/staff/${locale}.json`)[key];
       assert.ok(translated?.trim(), `${locale}: ${key}`);
       assert.notEqual(translated, key);
@@ -63,5 +68,5 @@ test("actual schema failures resolve to reviewed messages without weakening vali
 test("unknown validation issues get a cataloged fallback instead of library prose", () => {
   const key = allergenSettingsErrorKey({ code: "future_issue", path: [], message: "English library detail" });
   assert.equal(key, allergenSettingsErrorKey());
-  for (const locale of LOCALES.filter(l => l !== "en")) assert.ok(read(`./i18n/staff/${locale}.json`)[key]);
+  for (const locale of STAFF_LOCALES) assert.ok(read(`./i18n/staff/${locale}.json`)[key]);
 });
