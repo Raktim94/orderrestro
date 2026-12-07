@@ -1,4 +1,5 @@
 {
+  "order.serviceCharge": "서비스 요금",
   "signup.title": "레스토랑을 설정하세요",
   "signup.restaurant": "레스토랑 이름",
   "signup.branch": "첫 번째 지점 이름",

@@ -48,6 +48,8 @@ export interface KioskMenu {
   currency: string;
   country: string;
   taxMode: "INCLUSIVE" | "EXCLUSIVE";
+  serviceChargePercent?: string;
+  serviceChargeFlat?: string;
   taxLabel: string;
   services: { dineIn: boolean; takeaway: boolean };
   categories: KioskMenuCategory[];

@@ -456,10 +456,22 @@ export class VerifactuService {
       invoiceType: 'F2',
       number,
       description: 'Servicios de restauración',
-      lines: order.items.map((i) => ({
-        grossCents: this.toCents(i.lineTotal),
-        ratePercent: Number(i.taxRateSnapshot),
-      })),
+      lines: [
+        ...order.items.map((i) => ({
+          grossCents: this.toCents(i.lineTotal),
+          ratePercent: Number(i.taxRateSnapshot),
+        })),
+        // Service charge rides its own 0% line: included in the invoice
+        // total but never in the IVA base/quota.
+        ...(Number(order.serviceChargeAmount) > 0
+          ? [
+              {
+                grossCents: this.toCents(order.serviceChargeAmount),
+                ratePercent: 0,
+              },
+            ]
+          : []),
+      ],
       targetCents: target,
       orderId,
       now: new Date(),
@@ -471,12 +483,14 @@ export class VerifactuService {
     subtotal: Prisma.Decimal | number;
     discountAmount: Prisma.Decimal | number;
     deliveryFee: Prisma.Decimal | number;
+    serviceChargeAmount?: Prisma.Decimal | number | null;
   }): number {
     const taxable =
       Math.round(
         (Number(order.subtotal) -
           Number(order.discountAmount) +
-          Number(order.deliveryFee)) *
+          Number(order.deliveryFee) +
+          Number(order.serviceChargeAmount ?? 0)) *
           100,
       ) / 100;
     return this.toCents(taxable);

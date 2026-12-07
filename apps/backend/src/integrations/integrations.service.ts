@@ -496,6 +496,7 @@ export class IntegrationsService {
     const discount =
       num(order.discountAmount) + num(order.loyaltyDiscountAmount);
     const deliveryFee = num(order.deliveryFee);
+    const serviceCharge = num(order.serviceChargeAmount);
     const wantsCustomer =
       includeCustomer && ctx.scopes.includes(PERSONAL_DATA_SCOPE);
     return {
@@ -525,7 +526,11 @@ export class IntegrationsService {
         tax: num(order.taxAmount),
         discount,
         deliveryFee,
-        total: Math.round((subtotal - discount + deliveryFee) * 100) / 100,
+        serviceCharge,
+        total:
+          Math.round(
+            (subtotal - discount + deliveryFee + serviceCharge) * 100,
+          ) / 100,
         paid: order.payments.reduce((sum, p) => sum + Number(p.amount), 0),
       },
       fulfillment:

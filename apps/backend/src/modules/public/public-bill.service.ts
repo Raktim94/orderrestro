@@ -46,6 +46,7 @@ export class PublicBillService {
         tipAmount: Number(overrides.tipAmount),
         deliveryAddress: order.deliveryAddress ?? null,
         deliveryPincode: order.deliveryPincode ?? null,
+        serviceChargeAmount: Number(overrides.serviceChargeAmount ?? 0),
         deliveryFee: Number(overrides.deliveryFee),
         loyaltyDiscountAmount: Number(overrides.loyaltyDiscountAmount),
         totalAmount: Number(overrides.totalAmount),

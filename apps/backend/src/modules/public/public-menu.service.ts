@@ -58,6 +58,8 @@ export class PublicMenuService {
       // The guest page previews prices. EXCLUSIVE branches store pre-tax
       // prices, so the page must know to gross them up before displaying them.
       taxMode: branch.taxMode,
+      serviceChargePercent: branch.serviceChargePercent,
+      serviceChargeFlat: branch.serviceChargeFlat,
       timezone: branch.restaurant.timezone,
       tableName: table.name ?? `Table ${table.number}`,
       categories,

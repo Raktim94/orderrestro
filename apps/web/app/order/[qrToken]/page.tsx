@@ -98,6 +98,8 @@ interface PublicMenuResponse {
   timezone: string;
   currency: string;
   taxMode: "INCLUSIVE" | "EXCLUSIVE";
+  serviceChargePercent?: string;
+  serviceChargeFlat?: string;
   tableName: string;
   categories: PublicMenuCategory[];
   payments?: { cash: boolean; online: boolean };
@@ -342,6 +344,15 @@ export default function PublicMenuPage({
 
   const cartCount = cart.reduce((sum, l) => sum + l.quantity, 0);
   const cartTotal = cart.reduce((sum, l) => sum + l.unitPrice * l.quantity, 0);
+  // Mirror the server's service-charge quote (percent of the discounted
+  // subtotal + flat; no discounts exist on this page) so the amount the
+  // guest confirms is the amount the saved bill carries.
+  const round2 = (v: number) => Math.round((v + Number.EPSILON) * 100) / 100;
+  const serviceCharge =
+    cartTotal > 0
+      ? round2((cartTotal * Number(data?.serviceChargePercent ?? 0)) / 100) +
+        round2(Number(data?.serviceChargeFlat ?? 0))
+      : 0;
   const quantityOfItem = (itemId: string) =>
     cart.filter((l) => l.menuItemId === itemId).reduce((sum, l) => sum + l.quantity, 0);
 
@@ -721,6 +732,12 @@ export default function PublicMenuPage({
             return [item?.allergenInformation, ...line.modifierIds.map(id => item?.modifierGroups.flatMap(g => g.modifierGroup.modifiers).find(m => m.id === id)?.allergenInformation)];
           }))} /></div>
           {blockedByPause && <p role="status" className="mx-auto mb-2 max-w-lg text-center text-sm text-warning">{t("menu.removePaused")}</p>}
+          {serviceCharge > 0 && (
+            <div className="mx-auto mb-2 flex max-w-lg items-center justify-between text-sm text-muted-foreground">
+              <span>{t("order.serviceCharge")}</span>
+              <span className="tabular-nums">{formatPrice(serviceCharge)}</span>
+            </div>
+          )}
           <div className="mx-auto flex max-w-lg items-center gap-3">
             <Button
               className="h-12 flex-1"
@@ -729,7 +746,7 @@ export default function PublicMenuPage({
             >
               {placeOrder.isPending
                 ? t("order.placingOrder")
-                : `${t("order.placeOrder")} — ${cartCount} ${cartCount > 1 ? t("order.items") : t("order.item")} · ${formatPrice(cartTotal)}`}
+                : `${t("order.placeOrder")} — ${cartCount} ${cartCount > 1 ? t("order.items") : t("order.item")} · ${formatPrice(cartTotal + serviceCharge)}`}
             </Button>
           </div>
           {placeOrder.isError && !(placeOrder.error instanceof ApiError && placeOrder.error.pausedItems.length && blockedByPause) && (

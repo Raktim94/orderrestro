@@ -55,6 +55,8 @@ export class PublicKioskService {
       timezone: storedTimeZone(branch.restaurant.timezone),
       country: branch.country,
       taxMode: branch.taxMode,
+      serviceChargePercent: branch.serviceChargePercent,
+      serviceChargeFlat: branch.serviceChargeFlat,
       taxLabel: resolveTaxLabel(branch.taxRegime, branch.taxLabel),
       services: {
         dineIn: branch.kioskDineInEnabled,
