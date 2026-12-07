@@ -840,6 +840,7 @@ function BillSummary({
             accent
           />
         )}
+        {bill.serviceChargeAmount > 0 && <Row label={t("Service charge")} value={fmt.currency(bill.serviceChargeAmount)} />}
         {bill.tipAmount > 0 && <Row label={t("Tip")} value={fmt.currency(bill.tipAmount)} />}
         {bill.deliveryFee > 0 && <Row label={t("Delivery fee")} value={fmt.currency(bill.deliveryFee)} />}
       </dl>

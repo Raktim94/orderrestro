@@ -48,6 +48,10 @@ export const branchSettingsSchema = z.object({
   // Multi-region tax config — see tax.ts for the regime presets this
   // pairs with (label, default mode, CGST/SGST split).
   ...branchTaxSettingsSchema.shape,
+  // Service charge: percent of the discounted subtotal plus a flat amount,
+  // snapshotted per order. Zero (the default) means no charge.
+  serviceChargePercent: z.number().min(0).max(100).optional(),
+  serviceChargeFlat: z.number().min(0).optional(),
   // Online order / table-booking handling (false = staff accept manually).
   autoConfirmOrders: z.boolean().optional(),
   autoConfirmReservations: z.boolean().optional(),

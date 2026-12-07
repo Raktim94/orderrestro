@@ -59,6 +59,8 @@ export interface EscposReceiptOrder {
   tipAmount: number;
   /** Included in totalAmount; older callers may not supply it. */
   deliveryFee?: number;
+  /** Branch service charge snapshot; included in totalAmount, not taxed. */
+  serviceChargeAmount?: number;
   loyaltyPointsRedeemed: number;
   loyaltyDiscountAmount: number;
   totalAmount: number;
@@ -230,6 +232,9 @@ export function buildReceiptEscPosJob({
   }
   if ((order.deliveryFee ?? 0) > 0) {
     w.row('Delivery', money(order.deliveryFee ?? 0));
+  }
+  if ((order.serviceChargeAmount ?? 0) > 0) {
+    w.row('Service charge', money(order.serviceChargeAmount ?? 0));
   }
   if (order.tipAmount > 0) w.row('Tip', money(order.tipAmount));
   w.rule();

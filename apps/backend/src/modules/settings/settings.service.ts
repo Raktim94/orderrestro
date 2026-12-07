@@ -53,6 +53,8 @@ export class SettingsService {
         taxMode: true,
         taxLabel: true,
         taxId: true,
+        serviceChargePercent: true,
+        serviceChargeFlat: true,
         ticketMode: true,
       },
     });

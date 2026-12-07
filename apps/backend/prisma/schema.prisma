@@ -162,6 +162,13 @@ model Branch {
   taxLabel  String?
   taxId     String?
 
+  // Optional service charge added to every bill at this branch: a
+  // percentage of the discounted subtotal plus a flat amount. Snapshotted
+  // onto each order (amount + percent + flat) so later settings changes
+  // never rewrite existing bills. The charge itself is not taxed.
+  serviceChargePercent Decimal @default(0) @db.Decimal(12, 3)
+  serviceChargeFlat    Decimal @default(0) @db.Decimal(12, 2)
+
   ticketMode TicketMode @default(KDS)
   // Online order / table-booking handling: false = staff must accept each
   // one from the dashboard; true = accepted automatically on arrival.
@@ -1792,6 +1799,11 @@ model Order {
   subtotal              Decimal @default(0) @db.Decimal(12, 2)
   discountAmount        Decimal @default(0) @db.Decimal(12, 2)
   taxAmount             Decimal @default(0) @db.Decimal(12, 2) // informational breakup only — see ARCHITECTURE.md inclusive-pricing note
+  // Service charge snapshot (branch % + flat at sale time); the amount is
+  // inside totalAmount and is not itself taxed (see pricing.ts).
+  serviceChargeAmount         Decimal @default(0) @db.Decimal(12, 2)
+  serviceChargePercentSnapshot Decimal @default(0) @db.Decimal(12, 3)
+  serviceChargeFlatSnapshot    Decimal @default(0) @db.Decimal(12, 2)
   tipAmount             Decimal @default(0) @db.Decimal(12, 2)
   // Points the guest asked to use when ordering online; applied to the bill at checkout.
   requestedRedeemPoints Int     @default(0)

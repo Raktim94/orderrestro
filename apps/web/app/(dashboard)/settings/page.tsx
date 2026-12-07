@@ -219,6 +219,8 @@ function GeneralSettingsForm({
   const [taxMode, setTaxMode] = useState<TaxMode>(branch.taxMode);
   const [taxLabel, setTaxLabel] = useState(branch.taxLabel ?? "");
   const [taxId, setTaxId] = useState(branch.taxId ?? "");
+  const [serviceChargePercent, setServiceChargePercent] = useState(String(Number(branch.serviceChargePercent ?? 0)));
+  const [serviceChargeFlat, setServiceChargeFlat] = useState(String(Number(branch.serviceChargeFlat ?? 0)));
 
   const preset = TAX_REGIME_PRESETS[taxRegime];
 
@@ -269,6 +271,8 @@ function GeneralSettingsForm({
         taxMode,
         taxLabel: taxLabel || null,
         taxId: taxId || null,
+        serviceChargePercent: Math.min(Math.max(Number(serviceChargePercent) || 0, 0), 100),
+        serviceChargeFlat: Math.max(Number(serviceChargeFlat) || 0, 0),
       },
       {
         onSuccess: () => toast.success(t("Branch details saved")),
@@ -682,6 +686,34 @@ function GeneralSettingsForm({
               placeholder={preset.taxLabel}
             />
           </div>
+          <div className="grid grid-cols-2 gap-4">
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="b-service-charge-percent">{t("Service charge (%)")}</Label>
+              <Input
+                id="b-service-charge-percent"
+                type="number"
+                inputMode="decimal"
+                min="0"
+                max="100"
+                step="0.5"
+                value={serviceChargePercent}
+                onChange={(e) => setServiceChargePercent(e.target.value)}
+              />
+            </div>
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="b-service-charge-flat">{t("Service charge (flat)")}</Label>
+              <Input
+                id="b-service-charge-flat"
+                type="number"
+                inputMode="decimal"
+                min="0"
+                step="1"
+                value={serviceChargeFlat}
+                onChange={(e) => setServiceChargeFlat(e.target.value)}
+              />
+            </div>
+          </div>
+          <p className="text-xs text-muted-foreground">{t("Added to every bill after discounts and not taxed. Leave both at 0 for no service charge.")}</p>
 
           <Button type="submit" disabled={updateBranch.isPending} className="self-start">
             {updateBranch.isPending ? t("Saving…") : t("Save branch")}

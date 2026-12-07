@@ -284,6 +284,8 @@ export class OrdersService {
       select: {
         taxMode: true,
         autoConfirmOrders: true,
+        serviceChargePercent: true,
+        serviceChargeFlat: true,
         restaurant: { select: { currency: true } },
       },
     });
@@ -382,7 +384,21 @@ export class OrdersService {
         courseById,
       ),
     );
-    const totals = computeOrderTotals(lineInputs.map((l) => l.priced));
+    // Historical (offline-synced) sales keep a zero charge: they already
+    // happened under whatever settings applied then.
+    const chargePercent = options.historical
+      ? 0
+      : Number(branch.serviceChargePercent);
+    const chargeFlat = options.historical
+      ? 0
+      : Number(branch.serviceChargeFlat);
+    const totals = computeOrderTotals(
+      lineInputs.map((l) => l.priced),
+      0,
+      0,
+      chargePercent,
+      chargeFlat,
+    );
     if (options.minOrderAmount && totals.subtotal < options.minOrderAmount) {
       const money = moneyFormatter(currency);
       throw new BadRequestException(
@@ -510,7 +526,10 @@ export class OrdersService {
           subtotal: totals.subtotal,
           taxAmount: totals.taxAmount,
           discountAmount: 0,
-          totalAmount: totals.subtotal,
+          serviceChargeAmount: totals.serviceChargeAmount,
+          serviceChargePercentSnapshot: chargePercent,
+          serviceChargeFlatSnapshot: chargeFlat,
+          totalAmount: totals.totalAmount,
           scheduledFor,
           ...(delivery
             ? {
@@ -753,14 +772,21 @@ export class OrdersService {
           taxRatePercent: Number(item.taxRateSnapshot),
         }),
       );
-      const totals = computeOrderTotals(allLines);
+      const totals = computeOrderTotals(
+        allLines,
+        0,
+        0,
+        Number(order.serviceChargePercentSnapshot),
+        Number(order.serviceChargeFlatSnapshot),
+      );
 
       const result = await tx.order.update({
         where: { id: orderId },
         data: {
           subtotal: totals.subtotal,
           taxAmount: totals.taxAmount,
-          totalAmount: totals.subtotal,
+          serviceChargeAmount: totals.serviceChargeAmount,
+          totalAmount: totals.totalAmount,
         },
       });
 
@@ -1318,7 +1344,16 @@ export class OrdersService {
   }
 
   private async recomputeTotals(tx: Prisma.TransactionClient, orderId: string) {
-    const items = await tx.orderItem.findMany({ where: { orderId } });
+    const [items, order] = await Promise.all([
+      tx.orderItem.findMany({ where: { orderId } }),
+      tx.order.findUnique({
+        where: { id: orderId },
+        select: {
+          serviceChargePercentSnapshot: true,
+          serviceChargeFlatSnapshot: true,
+        },
+      }),
+    ]);
     const totals = computeOrderTotals(
       items.map((item) =>
         priceLine({
@@ -1327,13 +1362,18 @@ export class OrdersService {
           taxRatePercent: Number(item.taxRateSnapshot),
         }),
       ),
+      0,
+      0,
+      Number(order?.serviceChargePercentSnapshot ?? 0),
+      Number(order?.serviceChargeFlatSnapshot ?? 0),
     );
     await tx.order.update({
       where: { id: orderId },
       data: {
         subtotal: totals.subtotal,
         taxAmount: totals.taxAmount,
-        totalAmount: totals.subtotal,
+        serviceChargeAmount: totals.serviceChargeAmount,
+        totalAmount: totals.totalAmount,
       },
     });
   }
@@ -1649,6 +1689,7 @@ export class OrdersService {
         loyaltyDiscountAmount: Number(order.loyaltyDiscountAmount),
         tipAmount: Number(order.tipAmount),
         deliveryFee: Number(order.deliveryFee),
+        serviceChargeAmount: Number(order.serviceChargeAmount),
         totalDue: Number(order.totalAmount),
       };
       return {
@@ -1708,6 +1749,8 @@ export class OrdersService {
       loyaltyDiscountRequested: 0,
       tip: adj.tipAmount,
       deliveryFee: Number(order.deliveryFee),
+      serviceChargePercent: Number(order.serviceChargePercentSnapshot),
+      serviceChargeFlat: Number(order.serviceChargeFlatSnapshot),
     });
     // computeBill caps the *currency* discount, but the caller then debits the
     // raw point count. Cap the points themselves to what the bill is worth so
@@ -1725,6 +1768,8 @@ export class OrdersService {
       loyaltyDiscountRequested: pointsToRedeem * pointValue,
       tip: adj.tipAmount,
       deliveryFee: Number(order.deliveryFee),
+      serviceChargePercent: Number(order.serviceChargePercentSnapshot),
+      serviceChargeFlat: Number(order.serviceChargeFlatSnapshot),
     });
     return { bill, locked, paid, auto, pointsToRedeem, branch };
   }
@@ -1761,6 +1806,7 @@ export class OrdersService {
         loyaltyDiscountAmount: Number(order.loyaltyDiscountAmount),
         tipAmount: Number(order.tipAmount),
         deliveryFee: Number(order.deliveryFee),
+        serviceChargeAmount: Number(order.serviceChargeAmount),
         totalDue: total,
         amountPaid: total,
         balanceDue: 0,
@@ -1822,6 +1868,7 @@ export class OrdersService {
         deliveryFee: view.deliveryFee,
         loyaltyPointsRedeemed: view.loyaltyPointsRedeemed,
         loyaltyDiscountAmount: view.loyaltyDiscountAmount,
+        serviceChargeAmount: view.serviceChargeAmount,
         totalAmount: view.totalDue,
         amountPaid: view.amountPaid,
         balanceDue: view.balanceDue,
@@ -2126,6 +2173,7 @@ export class OrdersService {
                 ? (dto.discountReason?.trim() ?? null)
                 : null,
               taxAmount: bill.taxAmount,
+              serviceChargeAmount: bill.serviceChargeAmount,
               couponCode: auto.couponCode ?? null,
               promotionName: auto.promotionName ?? null,
               loyaltyPointsRedeemed: actualPointsRedeemed,
@@ -2900,7 +2948,13 @@ export class OrdersService {
       );
       // Discount is intentionally not recomputed here — it's re-entered at
       // checkout time for the merged bill, same as any other order.
-      const totals = computeOrderTotals(lines);
+      const totals = computeOrderTotals(
+        lines,
+        0,
+        0,
+        Number(target.serviceChargePercentSnapshot),
+        Number(target.serviceChargeFlatSnapshot),
+      );
 
       // The source's items (and any allergy warning written on its order) now live
       // on the target; the kitchen only reads the target's notes from here on.
@@ -2909,7 +2963,8 @@ export class OrdersService {
         data: {
           subtotal: totals.subtotal,
           taxAmount: totals.taxAmount,
-          totalAmount: totals.subtotal,
+          serviceChargeAmount: totals.serviceChargeAmount,
+          totalAmount: totals.totalAmount,
           ...(source.notes?.trim()
             ? {
                 notes: joinOrderNotes(
@@ -3033,6 +3088,8 @@ export class OrdersService {
           subtotal: 0,
           taxAmount: 0,
           discountAmount: 0,
+          serviceChargePercentSnapshot: order.serviceChargePercentSnapshot,
+          serviceChargeFlatSnapshot: order.serviceChargeFlatSnapshot,
           totalAmount: 0,
         },
       });
@@ -3096,13 +3153,18 @@ export class OrdersService {
               taxRatePercent: Number(r.taxRateSnapshot),
             }),
           ),
+          0,
+          0,
+          Number(order.serviceChargePercentSnapshot),
+          Number(order.serviceChargeFlatSnapshot),
         );
         await tx.order.update({
           where: { id },
           data: {
             subtotal: totals.subtotal,
             taxAmount: totals.taxAmount,
-            totalAmount: totals.subtotal,
+            serviceChargeAmount: totals.serviceChargeAmount,
+            totalAmount: totals.totalAmount,
           },
         });
       }

@@ -42,6 +42,8 @@ export interface BranchSettings {
   taxMode: TaxMode;
   taxLabel: string | null;
   taxId: string | null;
+  serviceChargePercent: string;
+  serviceChargeFlat: string;
   ticketMode: "KDS" | "BILL_ONLY";
   autoConfirmOrders: boolean;
   autoConfirmReservations: boolean;

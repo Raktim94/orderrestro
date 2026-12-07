@@ -68,6 +68,7 @@ export interface BillPreview {
   loyaltyDiscountAmount: number;
   tipAmount: number;
   deliveryFee: number;
+  serviceChargeAmount: number;
   totalDue: number;
   amountPaid: number;
   balanceDue: number;
