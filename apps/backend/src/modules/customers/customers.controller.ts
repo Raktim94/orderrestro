@@ -75,7 +75,6 @@ export class CustomersController {
       body as MergeCustomersDto,
     );
   }
-  }
 
   // Points balance, available rewards, referral code and recent point changes.
   @Auth('customers.manage')

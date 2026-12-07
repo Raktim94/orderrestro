@@ -3,8 +3,15 @@ import { Prisma } from '@prisma/client';
 import { CustomersService } from './customers.service';
 
 const dec = (v: number) => new Prisma.Decimal(v);
+const REFERRAL_CREATED_AT = new Date('2026-01-15T10:00:00.000Z');
 
-function build(opts: { survivorReferral?: boolean } = {}) {
+function build(
+  opts: {
+    survivorReferral?: boolean;
+    paidBeforeReferral?: boolean;
+    survivorReferralCode?: string;
+  } = {},
+) {
   const survivor: any = {
     id: 's1',
     branchId: 'b1',
@@ -18,7 +25,7 @@ function build(opts: { survivorReferral?: boolean } = {}) {
     anniversary: null,
     allergies: 'Peanuts',
     notes: null,
-    referralCode: null,
+    referralCode: opts.survivorReferralCode ?? null,
     marketingOptOut: false,
     loyaltyPoints: 100,
     walletBalance: dec(50),
@@ -59,15 +66,24 @@ function build(opts: { survivorReferral?: boolean } = {}) {
       findMany: jest.fn(async () => [{ id: 'addr-d1' }]),
       updateMany,
     },
-    order: { updateMany },
+    order: {
+      updateMany,
+      findFirst: jest.fn(async () =>
+        opts.paidBeforeReferral ? { id: 'o-paid-before' } : null,
+      ),
+    },
     giftCard: { updateMany },
     pointsLedger: { updateMany },
     referral: {
       updateMany,
+      deleteMany: jest.fn(async () => ({ count: 1 })),
       findFirst: jest.fn(async ({ where }: any) => {
         if (where.referredId === 's1')
-          return opts.survivorReferral ? { id: 'rS' } : null;
-        if (where.referredId === 'd1') return { id: 'rD' };
+          return opts.survivorReferral
+            ? { id: 'rS', createdAt: REFERRAL_CREATED_AT }
+            : null;
+        if (where.referredId === 'd1')
+          return { id: 'rD', createdAt: REFERRAL_CREATED_AT };
         return null;
       }),
       update: jest.fn(async () => ({})),
@@ -132,12 +148,57 @@ describe('CustomersService.mergeCustomers', () => {
       where: { id: 'rD' },
       data: { referredId: 's1' },
     });
+    // Eligibility recheck before moving: no PAID order billed before the
+    // referral was created, so the move above is allowed.
+    expect(tx.order.findFirst).toHaveBeenCalledWith({
+      where: {
+        customerId: 's1',
+        status: 'PAID',
+        billedAt: { lt: REFERRAL_CREATED_AT },
+      },
+      select: { id: true },
+    });
+    expect(tx.referral.findFirst).toHaveBeenCalledWith({
+      where: { referredId: 'd1' },
+      select: { id: true, createdAt: true },
+    });
 
     expect(duplicate.status).toBe('INACTIVE');
     expect(duplicate.phone).toBeNull();
     expect(duplicate.email).toBeNull();
     expect(duplicate.referralCode).toBeNull();
     expect(duplicate.name).toBe('Asha R (merged)');
+    // Retired balances are zeroed so they cannot be spent a second time.
+    expect(duplicate.loyaltyPoints).toBe(0);
+    expect(Number(duplicate.walletBalance)).toBe(0);
+    expect(tx.customer.update).toHaveBeenCalledWith({
+      where: { id: 'd1' },
+      data: expect.objectContaining({
+        status: 'INACTIVE',
+        loyaltyPoints: 0,
+        walletBalance: 0,
+      }),
+    });
+
+    // Referral code is cleared from the duplicate before the survivor
+    // update assigns it (unique constraint would otherwise roll back).
+    const updateCalls = tx.customer.update.mock.calls;
+    const clearCodeIndex = updateCalls.findIndex(
+      ([arg]: any) =>
+        arg.where.id === 'd1' &&
+        arg.data.referralCode === null &&
+        !('status' in arg.data),
+    );
+    const survivorUpdateIndex = updateCalls.findIndex(
+      ([arg]: any) => arg.where.id === 's1',
+    );
+    expect(clearCodeIndex).toBeGreaterThanOrEqual(0);
+    expect(survivorUpdateIndex).toBeGreaterThan(clearCodeIndex);
+    expect(
+      tx.customer.update.mock.invocationCallOrder[clearCodeIndex],
+    ).toBeLessThan(
+      tx.customer.update.mock.invocationCallOrder[survivorUpdateIndex],
+    );
 
     expect(tx.auditLog.create).toHaveBeenCalledWith({
       data: expect.objectContaining({
@@ -157,6 +218,71 @@ describe('CustomersService.mergeCustomers', () => {
     });
     expect(tx.referral.delete).toHaveBeenCalledWith({ where: { id: 'rD' } });
     expect(tx.referral.update).not.toHaveBeenCalled();
+  });
+
+  it('deletes referrals directly between the pair before remapping referrals', async () => {
+    const { svc, tx } = build();
+    await svc.mergeCustomers('b1', 'staff-1', {
+      survivorId: 's1',
+      duplicateId: 'd1',
+    });
+    expect(tx.referral.deleteMany).toHaveBeenCalledWith({
+      where: {
+        OR: [
+          { referrerId: 'd1', referredId: 's1' },
+          { referrerId: 's1', referredId: 'd1' },
+        ],
+      },
+    });
+    // Pair deletion must run before referrer remapping, otherwise it
+    // would collapse into a self-referral on the survivor. (updateMany
+    // is a shared fake, so locate the referrer-remap call specifically.)
+    const referralRemapIndex = tx.referral.updateMany.mock.calls.findIndex(
+      ([arg]: any) => arg.where?.referrerId === 'd1',
+    );
+    expect(referralRemapIndex).toBeGreaterThanOrEqual(0);
+    expect(tx.referral.deleteMany.mock.invocationCallOrder[0]).toBeLessThan(
+      tx.referral.updateMany.mock.invocationCallOrder[referralRemapIndex],
+    );
+  });
+
+  it('deletes the duplicate referral instead of moving it when the survivor already paid before it', async () => {
+    const { svc, tx } = build({ paidBeforeReferral: true });
+    await svc.mergeCustomers('b1', 'staff-1', {
+      survivorId: 's1',
+      duplicateId: 'd1',
+    });
+    expect(tx.order.findFirst).toHaveBeenCalledWith({
+      where: {
+        customerId: 's1',
+        status: 'PAID',
+        billedAt: { lt: REFERRAL_CREATED_AT },
+      },
+      select: { id: true },
+    });
+    expect(tx.referral.delete).toHaveBeenCalledWith({
+      where: { id: 'rD' },
+    });
+    expect(tx.referral.update).not.toHaveBeenCalled();
+  });
+
+  it('keeps the survivor referral code without a preliminary clear when it already has one', async () => {
+    const { svc, survivor, duplicate, tx } = build({
+      survivorReferralCode: 'SURV1',
+    });
+    await svc.mergeCustomers('b1', 'staff-1', {
+      survivorId: 's1',
+      duplicateId: 'd1',
+    });
+    expect(survivor.referralCode).toBe('SURV1');
+    expect(duplicate.referralCode).toBeNull();
+    const preliminaryClear = tx.customer.update.mock.calls.some(
+      ([arg]: any) =>
+        arg.where.id === 'd1' &&
+        arg.data.referralCode === null &&
+        !('status' in arg.data),
+    );
+    expect(preliminaryClear).toBe(false);
   });
 
   it('refuses merging a profile into itself', async () => {

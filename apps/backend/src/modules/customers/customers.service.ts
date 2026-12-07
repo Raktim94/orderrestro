@@ -3,7 +3,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import type { Prisma } from '@prisma/client';
+import { Prisma } from '@prisma/client';
 import type {
   CustomerAddressDto,
   CustomerAddressUpdateDto,
@@ -342,6 +342,16 @@ export class CustomersService {
         where: { customerId: duplicate.id },
         data: { customerId: survivor.id },
       });
+      // Drop any referral directly between the pair first: remapping it
+      // would collapse it into a self-referral (referrerId === referredId).
+      await tx.referral.deleteMany({
+        where: {
+          OR: [
+            { referrerId: duplicate.id, referredId: survivor.id },
+            { referrerId: survivor.id, referredId: duplicate.id },
+          ],
+        },
+      });
       await tx.referral.updateMany({
         where: { referrerId: duplicate.id },
         data: { referrerId: survivor.id },
@@ -351,17 +361,32 @@ export class CustomersService {
       // attribution row is dropped (its ledger points already moved).
       const survivorReferral = await tx.referral.findFirst({
         where: { referredId: survivor.id },
-        select: { id: true },
+        select: { id: true, createdAt: true },
       });
       const duplicateReferral = await tx.referral.findFirst({
         where: { referredId: duplicate.id },
-        select: { id: true },
+        select: { id: true, createdAt: true },
       });
       if (duplicateReferral && !survivorReferral) {
-        await tx.referral.update({
-          where: { id: duplicateReferral.id },
-          data: { referredId: survivor.id },
+        // The survivor must still look like a new referred customer: if
+        // they already had a PAID, billed order before this referral was
+        // created, moving it would wrongly reward their next order.
+        const paidBeforeReferral = await tx.order.findFirst({
+          where: {
+            customerId: survivor.id,
+            status: 'PAID',
+            billedAt: { lt: duplicateReferral.createdAt },
+          },
+          select: { id: true },
         });
+        if (paidBeforeReferral) {
+          await tx.referral.delete({ where: { id: duplicateReferral.id } });
+        } else {
+          await tx.referral.update({
+            where: { id: duplicateReferral.id },
+            data: { referredId: survivor.id },
+          });
+        }
       } else if (duplicateReferral) {
         await tx.referral.delete({ where: { id: duplicateReferral.id } });
       }
@@ -379,6 +404,18 @@ export class CustomersService {
       const allergies = [
         ...new Set([survivor.allergies, duplicate.allergies].filter(Boolean)),
       ].join(' · ');
+      // referralCode is unique: clear the duplicate's before assigning it
+      // to the survivor, otherwise the survivor update violates the
+      // unique constraint and rolls back the whole merge. Capture the
+      // code to transfer first, as the clear must not erase it here.
+      const transferredReferralCode =
+        survivor.referralCode ?? duplicate.referralCode;
+      if (survivor.referralCode == null && duplicate.referralCode != null) {
+        await tx.customer.update({
+          where: { id: duplicate.id },
+          data: { referralCode: null },
+        });
+      }
       await tx.customer.update({
         where: { id: survivor.id },
         data: {
@@ -391,7 +428,7 @@ export class CustomersService {
           anniversary: survivor.anniversary ?? duplicate.anniversary,
           allergies: allergies || null,
           notes: survivor.notes ?? duplicate.notes,
-          referralCode: survivor.referralCode ?? duplicate.referralCode,
+          referralCode: transferredReferralCode,
           marketingOptOut:
             survivor.marketingOptOut || duplicate.marketingOptOut,
           loyaltyPoints: survivor.loyaltyPoints + duplicate.loyaltyPoints,
@@ -408,6 +445,10 @@ export class CustomersService {
           phone: null,
           email: null,
           referralCode: null,
+          // Balances moved to the survivor above; zero the retired copy
+          // so its points/store credit cannot be spent a second time.
+          loyaltyPoints: 0,
+          walletBalance: 0,
         },
       });
       await tx.auditLog.create({
