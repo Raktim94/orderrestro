@@ -131,6 +131,12 @@ function PosPageInner() {
     setDrafts(r.drafts);
     setLines(r.lines);
     setSelectedBillId(null);
+    // Phone identity is scoped to the table draft like the lines are: a
+    // customer identified for table A must never ride onto table B's bill
+    // when the cashier switches tables before sending.
+    setCartCustomer(null);
+    setRemovedCustomerDigits(null);
+    setDineInPhone("");
     setTableIdRaw(next);
   };
   const [selectedBillId, setSelectedBillId] = useState<string | null>(null);
