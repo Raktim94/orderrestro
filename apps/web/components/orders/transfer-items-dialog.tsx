@@ -50,7 +50,7 @@ export function TransferItemsDialog({
   const moving = Object.values(move).reduce((n, q) => n + q, 0);
   const { data: openOrders } = useOpenOrders(open ? branchId : null);
   const targets = (openOrders ?? []).filter(
-    (o) => o.id !== orderId && o.type !== "DELIVERY",
+    (o) => o.id !== orderId && o.type !== "DELIVERY" && o.channel !== "ONLINE",
   );
   const target = targets.find((o) => o.id === targetId);
 

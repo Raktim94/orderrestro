@@ -126,6 +126,7 @@ export interface OpenOrder {
   id: string;
   orderNumber: string;
   type: string;
+  channel: OrderChannel;
   tableId: string | null;
   subtotal: string;
   taxAmount: string;
