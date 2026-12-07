@@ -9,7 +9,7 @@ import {
 import { Prisma } from '@prisma/client';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { z } from 'zod';
-import { phoneKey } from '../common/phone';
+import { normalisePhone, phoneKey } from '../common/phone';
 import { OrdersService } from '../modules/orders/orders.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { decryptSecret } from './secret-box';
@@ -325,8 +325,11 @@ export class AggregatorOrdersService {
     }
 
     const phone = ev.customer.phone;
+    // Canonical storage (see common/phone); raw form kept in the lookup
+    // so rows written before canonicalization still match.
+    const canonicalPhone = normalisePhone(phone);
     const found = await this.prisma.customer.findFirst({
-      where: { branchId, phone },
+      where: { branchId, phone: { in: [...new Set([canonicalPhone, phone])] } },
     });
     const customer =
       found ??
@@ -334,8 +337,8 @@ export class AggregatorOrdersService {
         data: {
           branchId,
           name: ev.customer.name,
-          phone,
-          phoneKey: phoneKey(phone),
+          phone: canonicalPhone,
+          phoneKey: phoneKey(canonicalPhone),
           email: ev.customer.email,
         },
       }));

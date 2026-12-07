@@ -15,7 +15,7 @@ import type {
   IntegrationRewardsLookupDto,
 } from '@nodedr-restaurant/types';
 import { adjustOnlinePrice, onlinePriceAdjustOf } from '../common/online-price';
-import { phoneKey } from '../common/phone';
+import { normalisePhone, phoneKey } from '../common/phone';
 import { PrismaService } from '../prisma/prisma.service';
 import { DeliveryService } from '../modules/delivery/delivery.service';
 import { OrdersService } from '../modules/orders/orders.service';
@@ -325,8 +325,11 @@ export class IntegrationsService {
     phone: string,
     email?: string,
   ) {
+    // Canonical storage (see common/phone); the raw form is included in
+    // the lookup so rows written before canonicalization still match.
+    const canonical = normalisePhone(phone);
     const existing = await this.prisma.customer.findFirst({
-      where: { branchId, phone },
+      where: { branchId, phone: { in: [...new Set([canonical, phone])] } },
     });
     return existing
       ? this.prisma.customer.update({
@@ -337,7 +340,7 @@ export class IntegrationsService {
           },
         })
       : this.prisma.customer.create({
-          data: { branchId, name, phone, phoneKey: phoneKey(phone), email },
+          data: { branchId, name, phone: canonical, phoneKey: phoneKey(canonical), email },
         });
   }
 

@@ -269,11 +269,12 @@ describe('Integration API order flow', () => {
       deliveryAddress: '12 MG Road, Flat 4B',
       deliveryPincode: '700001',
       // delivery.phone omitted -> falls back to the customer's mobile
-      deliveryPhone: '+91 98765 43210',
+      // (stored canonical: input '+91 98765 43210' -> '+919876543210')
+      deliveryPhone: '+919876543210',
       integrationKeyId: 'key-1',
     });
     expect(customers[0]).toMatchObject({
-      phone: '+91 98765 43210',
+      phone: '+919876543210',
       email: 'jane@example.com',
     });
   });
@@ -290,13 +291,13 @@ describe('Integration API order flow', () => {
     const got: any = await service.getOrder(KEY, BRANCH, placed.id, true);
     expect(got.customer).toEqual({
       name: 'Jane Doe',
-      phone: '+91 98765 43210',
+      phone: '+919876543210',
       email: 'jane@example.com',
     });
     expect(got.delivery).toEqual({
       address: '12 MG Road, Flat 4B',
       pincode: '700001',
-      phone: '+91 98765 43210',
+      phone: '+919876543210',
     });
     expect(got).toMatchObject({
       status: 'OPEN',
