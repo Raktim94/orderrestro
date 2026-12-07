@@ -58,7 +58,7 @@ const line = (over: Partial<FakeItem> & { id: string }): FakeItem => ({
   ...over,
 });
 
-function build(started = false) {
+function build(started = false, withKot = false) {
   const sourceItems: FakeItem[] = [
     line({
       id: 'a',
@@ -155,8 +155,31 @@ function build(started = false) {
     },
     kotItem: {
       findFirst: jest.fn(async () => (started ? { id: 'k1' } : null)),
+      findMany: jest.fn(async ({ where }: any) =>
+        withKot && where?.orderItemId === 'a'
+          ? [
+              {
+                id: 'ki1',
+                orderItemId: 'a',
+                status: 'NEW',
+                kot: {
+                  id: 'sk1',
+                  courseId: null,
+                  stationId: null,
+                  courseNameSnapshot: null,
+                  status: 'NEW',
+                },
+              },
+            ]
+          : [],
+      ),
+      update: jest.fn(async () => ({})),
+      create: jest.fn(async () => ({})),
     },
     kot: {
+      findFirst: jest.fn(async () => null),
+      count: jest.fn(async () => 0),
+      create: jest.fn(async () => ({ id: 'tk1' })),
       findMany: jest.fn(async () => []),
       updateMany: jest.fn(async () => ({ count: 0 })),
     },
@@ -253,6 +276,19 @@ describe('transferOrderItems', () => {
       }),
     ).rejects.toThrow(/kitchen has already started/);
     expect(tx.orderItem.update).not.toHaveBeenCalled();
+  });
+
+  it('moves pending ticket items onto a destination ticket', async () => {
+    const { svc, tx } = build(false, true);
+    await svc.transferOrderItems('b1', 'src', 'staff-1', {
+      targetOrderId: 'tgt',
+      items: [{ itemId: 'a', quantity: 2 }],
+    });
+    expect(tx.kot.create).toHaveBeenCalledTimes(1);
+    expect(tx.kotItem.update).toHaveBeenCalledWith({
+      where: { id: 'ki1' },
+      data: { kotId: 'tk1' },
+    });
   });
 
   it('refuses transferring to the same bill', async () => {

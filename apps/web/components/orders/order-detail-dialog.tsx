@@ -231,7 +231,7 @@ export function OrderDetailDialog({
                     {t("Split bill")}
                   </Button>
                 )}
-                {canEditRole && order.type !== "DELIVERY" && order.channel !== "ONLINE" && order.items.length > 1 && (
+                {canEditRole && order.type !== "DELIVERY" && order.channel !== "ONLINE" && order.items.reduce((n, i) => n + i.quantity, 0) > 1 && (
                   <Button variant="outline" className="flex-1" onClick={() => setTransferOpen(true)}>
                     {t("Transfer items")}
                   </Button>

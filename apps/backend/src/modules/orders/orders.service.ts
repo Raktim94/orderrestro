@@ -1739,15 +1739,110 @@ export class OrdersService {
       });
       const freshById = new Map(fresh.map((i) => [i.id, i]));
 
+      // Revalidate against the locked state: another cashier may have
+      // shrunk or removed lines between the pre-checks above and the
+      // lock, and two racing transfers could both pass the stale
+      // "leave at least one item" check and empty the source bill.
+      const freshLive = await tx.orderItem.findMany({
+        where: { orderId: sourceOrderId, status: { not: 'CANCELLED' } },
+        select: {
+          id: true,
+          quantity: true,
+          nameSnapshot: true,
+          weightGrams: true,
+        },
+      });
+      const freshLiveById = new Map(freshLive.map((i) => [i.id, i]));
+      for (const [id, q] of want) {
+        const cur = freshLiveById.get(id);
+        if (!cur) throw new BadRequestException('A line is not on this bill');
+        if (q > cur.quantity)
+          throw new BadRequestException(
+            `Only ${cur.quantity} of ${cur.nameSnapshot} on this bill`,
+          );
+        if (cur.weightGrams != null && q !== cur.quantity)
+          throw new BadRequestException(
+            'Weighed items can only move as a whole line',
+          );
+      }
+      const freshStaying = freshLive.reduce(
+        (n, i) => n + (i.quantity - (want.get(i.id) ?? 0)),
+        0,
+      );
+      if (freshStaying === 0)
+        throw new BadRequestException(
+          'Leave at least one item on the original bill',
+        );
+
+      // Destination ticket per (course, station), found or created once:
+      // transferred lines' pending ticket items move onto it so the
+      // kitchen sees them under the destination bill.
+      const destKotByKey = new Map<string, string>();
+      let destTicketSeq: number | null = null;
+      const destKotFor = async (sourceKot: {
+        courseId: string | null;
+        stationId: string | null;
+        courseNameSnapshot: string | null;
+        status: string;
+      }) => {
+        const cacheKey = `${sourceKot.courseId ?? ''}|${sourceKot.stationId ?? ''}`;
+        const cached = destKotByKey.get(cacheKey);
+        if (cached) return cached;
+        const existing = await tx.kot.findFirst({
+          where: {
+            orderId: dto.targetOrderId,
+            courseId: sourceKot.courseId,
+            stationId: sourceKot.stationId,
+            status: { in: ['NEW', 'ACCEPTED', 'HELD'] },
+          },
+          orderBy: { createdAt: 'desc' },
+          select: { id: true },
+        });
+        if (existing) {
+          destKotByKey.set(cacheKey, existing.id);
+          return existing.id;
+        }
+        destTicketSeq ??=
+          (await tx.kot.count({ where: { orderId: dto.targetOrderId } })) + 1;
+        const createdKot = await tx.kot.create({
+          data: {
+            orderId: dto.targetOrderId,
+            stationId: sourceKot.stationId ?? undefined,
+            courseId: sourceKot.courseId ?? undefined,
+            courseNameSnapshot: sourceKot.courseNameSnapshot ?? undefined,
+            ...(sourceKot.status === 'HELD'
+              ? { status: 'HELD' as const, heldAt: new Date() }
+              : {}),
+            ticketNumber: `${dto.targetOrderId.slice(-6)}-${destTicketSeq++}`,
+          },
+          select: { id: true },
+        });
+        destKotByKey.set(cacheKey, createdKot.id);
+        return createdKot.id;
+      };
+
       for (const [id, q] of want) {
         const item = freshById.get(id);
         if (!item) throw new BadRequestException('A line is not on this bill');
         await this.assertLineNotStarted(tx, id);
+        const kotItems = await tx.kotItem.findMany({
+          where: { orderItemId: id },
+          include: { kot: true },
+        });
         if (q === item.quantity) {
           await tx.orderItem.update({
             where: { id },
             data: { orderId: dto.targetOrderId },
           });
+          // Pending ticket items follow the item onto the destination
+          // bill's matching ticket (source ticket may empty below).
+          for (const ki of kotItems) {
+            const destKotId = await destKotFor(ki.kot);
+            await tx.kotItem.update({
+              where: { id: ki.id },
+              data: { kotId: destKotId },
+            });
+          }
           continue;
         }
         // Part of the line: the moved share is rounded to cents, the
@@ -1758,7 +1853,7 @@ export class OrdersService {
           where: { id },
           data: { quantity: item.quantity - q, lineTotal: total.minus(moved) },
         });
-        await tx.orderItem.create({
+        const createdItem = await tx.orderItem.create({
           data: {
             orderId: dto.targetOrderId,
             menuItemId: item.menuItemId,
@@ -1790,6 +1885,18 @@ export class OrdersService {
             },
           },
         });
+        // The moved share needs its own ticket item on the destination
+        // bill (the source ticket keeps the remaining share).
+        for (const ki of kotItems) {
+          const destKotId = await destKotFor(ki.kot);
+          await tx.kotItem.create({
+            data: {
+              kotId: destKotId,
+              orderItemId: createdItem.id,
+              status: ki.status,
+            },
+          });
+        }
       }
 
       // A source ticket left with nothing on it is cancelled, not
