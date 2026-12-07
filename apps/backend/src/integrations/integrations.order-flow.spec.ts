@@ -110,6 +110,15 @@ function build(opts: { zones?: boolean; pausedUntil?: Date } = {}) {
             where.id ? c.id === where.id : c.phone === where.phone,
           ) ?? null,
       ),
+      findMany: jest.fn(async ({ where, take }: any) =>
+        customers
+          .filter(
+            (c) =>
+              c.branchId === where.branchId &&
+              (c.phone ?? '').includes(where.phone?.contains ?? ''),
+          )
+          .slice(0, take),
+      ),
       create: jest.fn(async ({ data }: any) => {
         const c = { id: `c${customers.length + 1}`, ...data };
         customers.push(c);
