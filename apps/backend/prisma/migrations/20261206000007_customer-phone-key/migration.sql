@@ -1,4 +1,4 @@
-﻿-- Normalized phone identity key for instant till lookups at scale:
+-- Normalized phone identity key for instant till lookups at scale:
 -- last 10 digits (or all digits when 6-9), indexed by (branchId, phoneKey)
 -- so lookup is an equality seek instead of a suffix scan over formatted
 -- numbers. Existing rows are backfilled from their stored phone text.
