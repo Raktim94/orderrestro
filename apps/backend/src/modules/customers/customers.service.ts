@@ -1,9 +1,14 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import type {
   CustomerAddressDto,
   CustomerAddressUpdateDto,
   CustomerDto,
+  MergeCustomersDto,
 } from '@nodedr-restaurant/types';
 import {
   normalisePhone,
@@ -284,6 +289,142 @@ export class CustomersService {
       where: { id },
       data: this.clean(dto),
     });
+  }
+
+  // Merge a duplicate profile into a surviving one, in one transaction:
+  // balances combine, every linked history row moves, and the duplicate
+  // is retired (inactive, contact details cleared) rather than deleted,
+  // so past references stay explainable. Field rules: survivor wins,
+  // gaps fill from the duplicate, allergies combine, marketing opt-out
+  // wins if either opted out, and the survivor's status is kept.
+  async mergeCustomers(
+    branchId: string,
+    userId: string,
+    dto: MergeCustomersDto,
+  ) {
+    if (dto.survivorId === dto.duplicateId) {
+      throw new BadRequestException('Choose two different profiles to merge');
+    }
+    await this.prisma.$transaction(async (tx) => {
+      // Lock both rows in id order so concurrent merges cannot interleave.
+      const [first, second] =
+        dto.survivorId < dto.duplicateId
+          ? [dto.survivorId, dto.duplicateId]
+          : [dto.duplicateId, dto.survivorId];
+      await tx.$queryRaw`SELECT id FROM customers WHERE id IN (${first}, ${second}) AND "branchId" = ${branchId} FOR UPDATE`;
+      const rows = await tx.customer.findMany({
+        where: { id: { in: [dto.survivorId, dto.duplicateId] }, branchId },
+      });
+      const survivor = rows.find((c) => c.id === dto.survivorId);
+      const duplicate = rows.find((c) => c.id === dto.duplicateId);
+      if (!survivor || !duplicate) {
+        throw new NotFoundException('Customer not found in this branch');
+      }
+
+      const survivorHasDefault = await tx.customerAddress.findFirst({
+        where: { customerId: survivor.id, isDefault: true },
+        select: { id: true },
+      });
+      const duplicateAddresses = await tx.customerAddress.findMany({
+        where: { customerId: duplicate.id },
+        select: { id: true },
+      });
+
+      await tx.order.updateMany({
+        where: { customerId: duplicate.id },
+        data: { customerId: survivor.id },
+      });
+      await tx.giftCard.updateMany({
+        where: { customerId: duplicate.id },
+        data: { customerId: survivor.id },
+      });
+      await tx.pointsLedger.updateMany({
+        where: { customerId: duplicate.id },
+        data: { customerId: survivor.id },
+      });
+      await tx.referral.updateMany({
+        where: { referrerId: duplicate.id },
+        data: { referrerId: survivor.id },
+      });
+      // referredId is unique per customer: move the duplicate's referral
+      // only when the survivor has none; otherwise the duplicate's
+      // attribution row is dropped (its ledger points already moved).
+      const survivorReferral = await tx.referral.findFirst({
+        where: { referredId: survivor.id },
+        select: { id: true },
+      });
+      const duplicateReferral = await tx.referral.findFirst({
+        where: { referredId: duplicate.id },
+        select: { id: true },
+      });
+      if (duplicateReferral && !survivorReferral) {
+        await tx.referral.update({
+          where: { id: duplicateReferral.id },
+          data: { referredId: survivor.id },
+        });
+      } else if (duplicateReferral) {
+        await tx.referral.delete({ where: { id: duplicateReferral.id } });
+      }
+      await tx.customerAddress.updateMany({
+        where: { customerId: duplicate.id },
+        data: { customerId: survivor.id },
+      });
+      if (survivorHasDefault && duplicateAddresses.length > 0) {
+        await tx.customerAddress.updateMany({
+          where: { id: { in: duplicateAddresses.map((a) => a.id) } },
+          data: { isDefault: false },
+        });
+      }
+
+      const allergies = [
+        ...new Set([survivor.allergies, duplicate.allergies].filter(Boolean)),
+      ].join(' · ');
+      await tx.customer.update({
+        where: { id: survivor.id },
+        data: {
+          name: survivor.name ?? duplicate.name,
+          phone: survivor.phone ?? duplicate.phone,
+          email: survivor.email ?? duplicate.email,
+          address: survivor.address ?? duplicate.address,
+          pincode: survivor.pincode ?? duplicate.pincode,
+          birthday: survivor.birthday ?? duplicate.birthday,
+          anniversary: survivor.anniversary ?? duplicate.anniversary,
+          allergies: allergies || null,
+          notes: survivor.notes ?? duplicate.notes,
+          referralCode: survivor.referralCode ?? duplicate.referralCode,
+          marketingOptOut:
+            survivor.marketingOptOut || duplicate.marketingOptOut,
+          loyaltyPoints: survivor.loyaltyPoints + duplicate.loyaltyPoints,
+          walletBalance: new Prisma.Decimal(survivor.walletBalance).add(
+            duplicate.walletBalance,
+          ),
+        },
+      });
+      await tx.customer.update({
+        where: { id: duplicate.id },
+        data: {
+          status: 'INACTIVE',
+          name: duplicate.name ? `${duplicate.name} (merged)` : '(merged)',
+          phone: null,
+          email: null,
+          referralCode: null,
+        },
+      });
+      await tx.auditLog.create({
+        data: {
+          userId,
+          action: 'customer.merged',
+          entity: 'Customer',
+          entityId: survivor.id,
+          metadata: {
+            mergedFromId: duplicate.id,
+            mergedFromPhone: duplicate.phone,
+            mergedFromName: duplicate.name,
+          },
+        },
+      });
+    });
+    return this.getById(branchId, dto.survivorId);
   }
 
   // Orders, gift cards and points ledger entries retain their history when
