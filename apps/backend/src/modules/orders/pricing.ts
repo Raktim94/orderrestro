@@ -86,10 +86,13 @@ export function computeOrderTotals(
   );
 
   const discounted = round2(subtotal - discountAmount);
+  // Sanitized here (not just at call sites) so a missing/NaN config value
+  // can never poison totals into NaN.
+  const chargePercent = Math.max(Number(serviceChargePercent) || 0, 0);
+  const chargeFlat = Math.max(Number(serviceChargeFlat) || 0, 0);
   const serviceChargeAmount =
     discounted > 0
-      ? round2((discounted * Math.max(serviceChargePercent, 0)) / 100) +
-        round2(Math.max(serviceChargeFlat, 0))
+      ? round2((discounted * chargePercent) / 100) + round2(chargeFlat)
       : 0;
 
   const totalAmount = round2(discounted + serviceChargeAmount);
