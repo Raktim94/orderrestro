@@ -9,7 +9,7 @@ import {
 import { Prisma } from '@prisma/client';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { z } from 'zod';
-import { normalisePhone, phoneKey } from '../common/phone';
+import { normalisePhone, phoneKey, phonesMatch } from '../common/phone';
 import { OrdersService } from '../modules/orders/orders.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { decryptSecret } from './secret-box';
@@ -325,12 +325,20 @@ export class AggregatorOrdersService {
     }
 
     const phone = ev.customer.phone;
-    // Canonical storage (see common/phone); raw form kept in the lookup
-    // so rows written before canonicalization still match.
+    // Canonical storage (see common/phone). Matching is by digit identity
+    // (last-10), not string form, so +91/0/bare/spaced variants of the
+    // same number find the same row; candidates are narrowed by the last
+    // 6 digits (contiguous even in formatted legacy rows) then compared
+    // exactly in code.
     const canonicalPhone = normalisePhone(phone);
-    const found = await this.prisma.customer.findFirst({
-      where: { branchId, phone: { in: [...new Set([canonicalPhone, phone])] } },
-    });
+    const identity = phoneKey(phone);
+    const candidates = identity
+      ? await this.prisma.customer.findMany({
+          where: { branchId, phone: { contains: identity.slice(-6) } },
+          take: 20,
+        })
+      : [];
+    const found = candidates.find((c) => phonesMatch(c.phone, phone));
     const customer =
       found ??
       (await this.prisma.customer.create({

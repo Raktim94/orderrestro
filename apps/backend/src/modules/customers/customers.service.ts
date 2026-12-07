@@ -20,10 +20,11 @@ export class CustomersService {
   constructor(private readonly prisma: PrismaService) {}
 
   list(branchId: string, search?: string) {
-    // Also match the digit-only form of the term: stored phones may be
-    // formatted with spaces ("+91 98765 43210"), so a typed country-coded
-    // prefix like "9198" is not a substring of the raw stored value.
-    const digitsTerm = (search ?? '').replace(/\D/g, '');
+    // Phones are stored canonical (digits), so a formatted search term
+    // ("98765 43210") also needs its digit-only form as a condition —
+    // otherwise newly saved customers are unfindable by formatted input.
+    // The raw term stays for legacy formatted rows.
+    const digitsTerm = search ? phoneDigits(search) : '';
     return this.prisma.customer.findMany({
       where: {
         branchId,

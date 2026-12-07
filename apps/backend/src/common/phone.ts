@@ -8,6 +8,8 @@ export function phoneDigits(raw: string | null | undefined): string {
   return (raw ?? '').replace(/\D/g, '');
 }
 
+/** Identity key for comparing numbers across formats: last 10 digits
+ *  when there are at least 10, else all digits (null below 6). */
 export function phoneKey(raw: string | null | undefined): string | null {
   const digits = phoneDigits(raw);
   if (digits.length >= 10) return digits.slice(-10);
@@ -15,6 +17,8 @@ export function phoneKey(raw: string | null | undefined): string | null {
   return null;
 }
 
+/** True when both numbers identify the same subscriber across formats
+ *  (`+91 …`, `0…`, bare, spaced). */
 export function phonesMatch(
   a: string | null | undefined,
   b: string | null | undefined,

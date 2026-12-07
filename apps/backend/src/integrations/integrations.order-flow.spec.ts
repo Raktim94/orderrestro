@@ -110,6 +110,15 @@ function build(opts: { zones?: boolean; pausedUntil?: Date } = {}) {
             where.id ? c.id === where.id : c.phone === where.phone,
           ) ?? null,
       ),
+      findMany: jest.fn(async ({ where, take }: any) =>
+        customers
+          .filter(
+            (c) =>
+              c.branchId === where.branchId &&
+              (c.phone ?? '').includes(where.phone?.contains ?? ''),
+          )
+          .slice(0, take),
+      ),
       create: jest.fn(async ({ data }: any) => {
         const c = { id: `c${customers.length + 1}`, ...data };
         customers.push(c);
@@ -490,7 +499,7 @@ describe('Integration API order flow', () => {
     expect(orders[1]).toMatchObject({
       customerId: null,
       guestName: 'Jane Doe',
-      guestPhone: '+91 98765 43210',
+      guestPhone: '+919876543210',
     });
   });
 });

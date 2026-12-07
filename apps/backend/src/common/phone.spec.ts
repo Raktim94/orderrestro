@@ -1,4 +1,9 @@
-import { normalisePhone, phoneDigits } from './phone';
+import {
+  normalisePhone,
+  phoneDigits,
+  phoneKey,
+  phonesMatch,
+} from './phone';
 
 describe('normalisePhone', () => {
   it('strips formatting but keeps a leading +', () => {
@@ -19,5 +24,23 @@ describe('normalisePhone', () => {
     expect(normalisePhone('')).toBe('');
     expect(phoneDigits('+91 (987) 65-43210')).toBe('919876543210');
     expect(phoneDigits(undefined)).toBe('');
+  });
+});
+
+describe('phone identity', () => {
+  it('keys by last 10 digits, else full digits, null below 6', () => {
+    expect(phoneKey('+91 98765 43210')).toBe('9876543210');
+    expect(phoneKey('09876543210')).toBe('9876543210');
+    expect(phoneKey('9876543210')).toBe('9876543210');
+    expect(phoneKey('123456')).toBe('123456');
+    expect(phoneKey('12345')).toBeNull();
+    expect(phoneKey(null)).toBeNull();
+  });
+
+  it('treats format variants of one number as equivalent', () => {
+    expect(phonesMatch('+91 98765 43210', '9876543210')).toBe(true);
+    expect(phonesMatch('09876543210', '+919876543210')).toBe(true);
+    expect(phonesMatch('9876543210', '9876543211')).toBe(false);
+    expect(phonesMatch('12345', '12345')).toBe(false);
   });
 });
