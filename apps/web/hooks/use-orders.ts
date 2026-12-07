@@ -15,6 +15,7 @@ import { api } from "@/lib/api";
 export interface CreatedOrder {
   id: string;
   orderNumber: string;
+  customerId?: string | null;
   subtotal: string;
   taxAmount: string;
   discountAmount: string;

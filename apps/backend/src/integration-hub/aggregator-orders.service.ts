@@ -9,6 +9,7 @@ import {
 import { Prisma } from '@prisma/client';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { z } from 'zod';
+import { phoneKey } from '../common/phone';
 import { OrdersService } from '../modules/orders/orders.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { decryptSecret } from './secret-box';
@@ -334,6 +335,7 @@ export class AggregatorOrdersService {
           branchId,
           name: ev.customer.name,
           phone,
+          phoneKey: phoneKey(phone),
           email: ev.customer.email,
         },
       }));

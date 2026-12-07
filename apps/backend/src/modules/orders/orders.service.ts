@@ -24,6 +24,7 @@ import {
 } from '@nodedr-restaurant/types';
 import { AuditService } from '../../audit/audit.service';
 import { NotificationsService } from '../../notifications/notifications.service';
+import { CustomersService } from '../customers/customers.service';
 import { GiftCardsService } from '../gift-cards/gift-cards.service';
 import { InventoryService } from '../inventory/inventory.service';
 import { MarketingService } from '../marketing/marketing.service';
@@ -147,6 +148,7 @@ export class OrdersService {
     private readonly webhooks: WebhooksService,
     private readonly verifactu: VerifactuService,
     private readonly referrals: ReferralsService,
+    private readonly customers: CustomersService,
   ) {}
 
   async listOpen(branchId: string, tableId?: string) {
@@ -482,6 +484,18 @@ export class OrdersService {
       // The number is chosen inside the transaction under a per-branch, per-day lock. Choosing it before (read the latest,
       // add one) let simultaneous orders pick the same number, and all but one were refused with a conflict.
       const orderNumber = await this.nextOrderNumber(branchId, tx);
+      // Phone-first identity: an explicit customerId wins; otherwise a
+      // unique phone match links (and a named first-timer is enrolled)
+      // inside this transaction, after every validation above has passed.
+      const resolvedCustomerId = await this.customers.resolveForOrder(
+        tx,
+        branchId,
+        {
+          customerId: dto.customerId ?? null,
+          phone: dto.guestPhone ?? dto.delivery?.phone ?? null,
+          name: dto.guestName ?? null,
+        },
+      );
       const created = await tx.order.create({
         data: {
           branchId,
@@ -493,7 +507,7 @@ export class OrdersService {
           heldForPayment: options.heldForPayment ?? false,
           tableId: dto.tableId,
           guestCount: dto.guestCount,
-          customerId: dto.customerId,
+          customerId: resolvedCustomerId,
           guestName: dto.guestName,
           guestPhone: dto.guestPhone,
           notes: dto.notes,
@@ -564,6 +578,43 @@ export class OrdersService {
         },
         include: { items: true },
       });
+
+      // Save-back: a delivery address typed at the till becomes a saved
+      // address on the linked customer (once, deduped), so the next order
+      // from this number offers it instead of re-typing. Past orders keep
+      // their own snapshot copies either way.
+      if (
+        channel === 'STAFF' &&
+        resolvedCustomerId &&
+        dto.type === 'DELIVERY' &&
+        dto.delivery?.address
+      ) {
+        // Serialize save-back per customer (explicit-customer orders skip
+        // the resolve lock) so concurrent tills cannot both pass the
+        // dedupe check and save the same address twice.
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${'customer:' + resolvedCustomerId}))`;
+        const existing = await tx.customerAddress.findMany({
+          where: { customerId: resolvedCustomerId },
+          select: { line1: true, pincode: true },
+        });
+        const norm = (s: string) => s.trim().toLowerCase();
+        const dtoPin = dto.delivery.pincode ?? '';
+        const dup = existing.some(
+          (a) =>
+            norm(a.line1) === norm(dto.delivery!.address) &&
+            ((a.pincode ?? '') === dtoPin || !a.pincode || !dtoPin),
+        );
+        if (!dup) {
+          await tx.customerAddress.create({
+            data: {
+              customerId: resolvedCustomerId,
+              line1: dto.delivery.address,
+              pincode: dto.delivery.pincode ?? null,
+              isDefault: existing.length === 0,
+            },
+          });
+        }
+      }
 
       if (dto.tableId && !options.historical) {
         await tx.table.update({

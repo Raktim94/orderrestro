@@ -15,6 +15,7 @@ import type {
   IntegrationRewardsLookupDto,
 } from '@nodedr-restaurant/types';
 import { adjustOnlinePrice, onlinePriceAdjustOf } from '../common/online-price';
+import { phoneKey } from '../common/phone';
 import { PrismaService } from '../prisma/prisma.service';
 import { DeliveryService } from '../modules/delivery/delivery.service';
 import { OrdersService } from '../modules/orders/orders.service';
@@ -336,7 +337,7 @@ export class IntegrationsService {
           },
         })
       : this.prisma.customer.create({
-          data: { branchId, name, phone, email },
+          data: { branchId, name, phone, phoneKey: phoneKey(phone), email },
         });
   }
 

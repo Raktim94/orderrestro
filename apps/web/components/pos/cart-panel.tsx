@@ -2,7 +2,7 @@
 
 import { useStaffFormat } from "@/hooks/use-staff-format";
 import { Bike, Clock, Minus, Plus, ShoppingBag, ShoppingCart, Trash2, UtensilsCrossed, X } from "lucide-react";
-import { useState } from "react";
+import { useState, type Dispatch, type SetStateAction } from "react";
 import { PauseBadge } from "@/components/menu/pause-badge";
 import { useI18n } from "@/lib/i18n/context";
 import { toast } from "@/lib/toast";
@@ -18,12 +18,14 @@ import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cartLineName, type CartLine } from "@/components/pos/cart-line";
-import { SavedAddressPicker } from "@/components/pos/saved-address-picker";
+import { PhoneCustomerLookup } from "@/components/pos/phone-customer";
+import type { Customer } from "@/hooks/use-customers";
 import type { RestaurantTable } from "@/hooks/use-tables";
 import { subtotalOf } from "@/lib/pricing-preview";
 
 export type PosOrderType = "DINE_IN" | "TAKEAWAY" | "DELIVERY";
 export interface DeliveryDetails {
+  customerName: string;
   address: string;
   pincode: string;
   phone: string;
@@ -57,6 +59,10 @@ export function CartPanel({
   onDeliveryChange,
   takeaway,
   onTakeawayChange,
+  dineInPhone,
+  onDineInPhoneChange,
+  customer,
+  onCustomerChange,
   scheduledFor,
   onScheduledForChange,
   branchId = null,
@@ -87,9 +93,15 @@ export function CartPanel({
   /** The table's open bills are still loading - sending now could start a duplicate bill. */
   checkingTable?: boolean;
   delivery: DeliveryDetails;
-  onDeliveryChange: (d: DeliveryDetails) => void;
+  onDeliveryChange: Dispatch<SetStateAction<DeliveryDetails>>;
   takeaway: TakeawayDetails;
-  onTakeawayChange: (d: TakeawayDetails) => void;
+  onTakeawayChange: Dispatch<SetStateAction<TakeawayDetails>>;
+  /** Optional dine-in contact, only used when a customer is identified by phone. */
+  dineInPhone: string;
+  onDineInPhoneChange: (phone: string) => void;
+  /** Customer identified by the typed phone number (attached at order creation). */
+  customer: Customer | null;
+  onCustomerChange: (customer: Customer | null) => void;
   scheduledFor: string;
   onScheduledForChange: (v: string) => void;
   /** Used to look up a returning customer's saved addresses by phone. */
@@ -197,6 +209,7 @@ export function CartPanel({
       </Tabs>
 
       {orderType === "DINE_IN" && (
+      <div className="flex flex-col gap-2">
         <div className="flex flex-col gap-1">
           <label htmlFor="pos-table" className="text-xs font-medium text-muted-foreground">
             {translate("Table")}
@@ -220,21 +233,34 @@ export function CartPanel({
           </SelectContent>
         </Select>
         </div>
+        {!existingOrderNumber && (
+          <>
+            <div className="flex flex-col gap-1">
+              <label htmlFor="pos-dinein-phone" className="text-xs font-medium text-muted-foreground">
+                {translate("Phone (optional)")}
+              </label>
+              <Input
+                id="pos-dinein-phone"
+                placeholder={translate("Phone")}
+                inputMode="tel"
+                value={dineInPhone}
+                onChange={(e) => onDineInPhoneChange(e.target.value)}
+              />
+            </div>
+            <PhoneCustomerLookup
+              branchId={branchId}
+              phone={dineInPhone}
+              customer={customer}
+              onCustomerChange={onCustomerChange}
+              onFillPhone={onDineInPhoneChange}
+            />
+          </>
+        )}
+      </div>
       )}
 
       {orderType === "TAKEAWAY" && (
         <div className="flex flex-col gap-2">
-          <div className="flex flex-col gap-1">
-            <label htmlFor="pos-takeaway-name" className="text-xs font-medium text-muted-foreground">
-              {translate("Customer name")}
-            </label>
-            <Input
-              id="pos-takeaway-name"
-              placeholder={translate("Customer name")}
-              value={takeaway.customerName}
-              onChange={(e) => onTakeawayChange({ ...takeaway, customerName: e.target.value })}
-            />
-          </div>
           <div className="flex flex-col gap-1">
             <label htmlFor="pos-takeaway-phone" className="text-xs font-medium text-muted-foreground">
               {translate("Phone")}
@@ -244,7 +270,31 @@ export function CartPanel({
               placeholder={translate("Phone")}
               inputMode="tel"
               value={takeaway.phone}
-              onChange={(e) => onTakeawayChange({ ...takeaway, phone: e.target.value })}
+              onChange={(e) => onTakeawayChange((t) => ({ ...t, phone: e.target.value }))}
+            />
+          </div>
+          {!existingOrderNumber && (
+            <PhoneCustomerLookup
+              branchId={branchId}
+              phone={takeaway.phone}
+              customer={customer}
+              onCustomerChange={onCustomerChange}
+              nameValue={takeaway.customerName}
+              // Functional updates: name fill and phone completion can land
+              // in the same tap and must compose, not overwrite each other.
+              onAutoFillName={(name) => onTakeawayChange((t) => ({ ...t, customerName: name }))}
+              onFillPhone={(phone) => onTakeawayChange((t) => ({ ...t, phone }))}
+            />
+          )}
+          <div className="flex flex-col gap-1">
+            <label htmlFor="pos-takeaway-name" className="text-xs font-medium text-muted-foreground">
+              {translate("Customer name")}
+            </label>
+            <Input
+              id="pos-takeaway-name"
+              placeholder={translate("Customer name")}
+              value={takeaway.customerName}
+              onChange={(e) => onTakeawayChange((t) => ({ ...t, customerName: e.target.value }))}
             />
           </div>
           {takeaway.phone.trim() !== "" && takeaway.phone.trim().length < 6 && (
@@ -258,22 +308,50 @@ export function CartPanel({
       {orderType === "DELIVERY" && (
         <div className="flex flex-col gap-2">
           <div className="flex flex-col gap-1">
-            <label htmlFor="pos-delivery-address" className="text-xs font-medium text-muted-foreground">
-              {translate("Delivery address")}
+            <label htmlFor="pos-phone" className="text-xs font-medium text-muted-foreground">
+              {translate("Phone")}
             </label>
             <Input
-              id="pos-delivery-address"
-              placeholder={translate("Delivery address")}
-              value={delivery.address}
-              onChange={(e) => onDeliveryChange({ ...delivery, address: e.target.value })}
+              id="pos-phone"
+              placeholder={translate("Phone")}
+              inputMode="tel"
+              value={delivery.phone}
+              onChange={(e) => onDeliveryChange({ ...delivery, phone: e.target.value })}
             />
           </div>
-          <SavedAddressPicker
-            branchId={branchId}
-            phone={delivery.phone}
-            onPick={(address, pincode) => onDeliveryChange({ ...delivery, address, pincode })}
-          />
+          {!existingOrderNumber && (
+            <PhoneCustomerLookup
+              branchId={branchId}
+              phone={delivery.phone}
+              customer={customer}
+              onCustomerChange={onCustomerChange}
+              nameValue={delivery.customerName}
+              addressValue={delivery.address}
+              pincodeValue={delivery.pincode}
+              // Functional updates: name fill and address fill can land in
+              // the same click and must compose, not overwrite each other.
+              onAutoFillName={(name) =>
+                onDeliveryChange((d) => ({ ...d, customerName: name }))
+              }
+              showAddresses
+              onPickAddress={(address, pincode) =>
+                onDeliveryChange((d) => ({ ...d, address, pincode }))
+              }
+              onFillPhone={(phone) => onDeliveryChange((d) => ({ ...d, phone }))}
+            />
+          )}
           <div className="grid grid-cols-2 gap-2">
+            <div className="flex flex-col gap-1">
+              <label htmlFor="pos-delivery-name" className="text-xs font-medium text-muted-foreground">
+                {translate("Customer name")}
+              </label>
+              <Input
+                id="pos-delivery-name"
+                placeholder={translate("Customer name")}
+                value={delivery.customerName}
+                onChange={(e) => onDeliveryChange({ ...delivery, customerName: e.target.value })}
+              />
+            </div>
             <div className="flex flex-col gap-1">
               <label htmlFor="pos-pincode" className="text-xs font-medium text-muted-foreground">
                 {translate("Pincode")}
@@ -286,22 +364,25 @@ export function CartPanel({
                 onChange={(e) => onDeliveryChange({ ...delivery, pincode: e.target.value })}
               />
             </div>
-            <div className="flex flex-col gap-1">
-              <label htmlFor="pos-phone" className="text-xs font-medium text-muted-foreground">
-                {translate("Phone")}
-              </label>
-              <Input
-                id="pos-phone"
-                placeholder={translate("Phone")}
-                inputMode="tel"
-                value={delivery.phone}
-                onChange={(e) => onDeliveryChange({ ...delivery, phone: e.target.value })}
-              />
-            </div>
+          </div>
+          <div className="flex flex-col gap-1">
+            <label htmlFor="pos-delivery-address" className="text-xs font-medium text-muted-foreground">
+              {translate("Delivery address")}
+            </label>
+            <Input
+              id="pos-delivery-address"
+              placeholder={translate("Delivery address")}
+              value={delivery.address}
+              onChange={(e) => onDeliveryChange({ ...delivery, address: e.target.value })}
+            />
           </div>
           {deliveryTouched && !deliveryReady && (
             <p className="text-xs text-muted-foreground">
-              {translate("Add an address (5+ characters) and phone number (6+) to send this order.")}
+              {delivery.address.trim().length < 5 && delivery.phone.trim().length < 6
+                ? translate("Add an address (5+ characters) and phone number (6+) to send this order.")
+                : delivery.address.trim().length < 5
+                  ? translate("Add an address (5+ characters) to send this order.")
+                  : translate("Add a phone number (6+) to send this order.")}
             </p>
           )}
         </div>

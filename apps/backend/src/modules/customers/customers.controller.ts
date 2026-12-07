@@ -43,6 +43,19 @@ export class CustomersController {
     return this.customersService.list(branchId, search);
   }
 
+  // Till lookup by phone number: normalized matching, customers with
+  // their saved addresses in one response. Declared before `:id`.
+  @Auth('customers.manage')
+  @Get('by-phone')
+  async byPhone(
+    @CurrentUser() user: SessionUser,
+    @Query('branchId') branchId: string,
+    @Query('phone') phone: string,
+  ) {
+    await this.branchAccess.assertAccess(user.restaurantId, branchId);
+    return this.customersService.findByPhone(branchId, phone ?? '');
+  }
+
   // Points balance, available rewards, referral code and recent point changes.
   @Auth('customers.manage')
   @Get(':id/rewards')

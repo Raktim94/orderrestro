@@ -66,11 +66,14 @@ export function CheckoutPanel({
   order: orderSnapshot,
   branchId,
   initialCustomer = null,
+  customerLocked = false,
   onDone,
 }: {
   order: CreatedOrder;
   branchId: string | null;
   initialCustomer?: Customer | null;
+  /** Order was created already linked to this customer; picker is read-only. */
+  customerLocked?: boolean;
   onDone: () => void;
 }) {
   const fmt = useStaffFormat();
@@ -102,6 +105,13 @@ export function CheckoutPanel({
   const [checkingGiftCard, setCheckingGiftCard] = useState(false);
   const [splitCount, setSplitCount] = useState("1");
   const [customer, setCustomer] = useState<Customer | null>(initialCustomer);
+  // The POS page may learn the linked customer just after mount (created
+  // server-side at order creation); seed it in when it arrives.
+  const [seenInitialCustomer, setSeenInitialCustomer] = useState(initialCustomer);
+  if (initialCustomer !== seenInitialCustomer) {
+    setSeenInitialCustomer(initialCustomer);
+    if (initialCustomer) setCustomer(initialCustomer);
+  }
   const [couponInput, setCouponInput] = useState("");
   const [appliedCoupon, setAppliedCoupon] = useState("");
   const checkout = useCheckoutOrder(branchId);
@@ -496,7 +506,9 @@ export function CheckoutPanel({
         </div>
       )}
 
-      <CustomerPicker branchId={branchId} customer={customer} onSelect={setCustomer} />
+      {(!customerLocked || customer) && (
+        <CustomerPicker branchId={branchId} customer={customer} onSelect={setCustomer} locked={customerLocked} />
+      )}
 
       <div className="grid grid-cols-2 gap-4">
         <div className="flex flex-col gap-2">

@@ -1593,6 +1593,10 @@ model Customer {
 
   name        String?
   phone       String?
+  // Normalized identity key for phone lookup (last 10 digits, or all
+  // digits when 6-9): indexed so a till lookup is an equality seek even
+  // with 50k+ customers. Maintained on every write via clean().
+  phoneKey    String?
   email       String?
   address     String?
   pincode     String?
@@ -1619,6 +1623,7 @@ model Customer {
   pointsLedger     PointsLedger[]
 
   @@index([branchId, phone])
+  @@index([branchId, phoneKey])
   @@map("customers")
 }
 

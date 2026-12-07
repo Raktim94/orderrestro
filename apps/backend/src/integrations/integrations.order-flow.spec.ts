@@ -81,6 +81,10 @@ function build(opts: { zones?: boolean; pausedUntil?: Date } = {}) {
     },
     table: { update: jest.fn() },
     branchCourse: { findMany: jest.fn(async () => []) },
+    customerAddress: {
+      findMany: jest.fn(async () => []),
+      create: jest.fn(async ({ data }: any) => ({ id: 'addr-1', ...data })),
+    },
   };
 
   const prisma: any = {
@@ -169,6 +173,15 @@ function build(opts: { zones?: boolean; pausedUntil?: Date } = {}) {
     { emitForBranch: jest.fn() } as never,
     {} as never,
     {} as never,
+    // Explicit customerId (set by the integrations flow itself) always wins;
+    // phone resolution is covered by the customers service specs.
+    {
+      resolveForOrder: async (
+        _tx: unknown,
+        _branchId: string,
+        input: { customerId?: string | null },
+      ) => input.customerId ?? null,
+    } as never,
   );
   const service = new IntegrationsService(
     prisma,

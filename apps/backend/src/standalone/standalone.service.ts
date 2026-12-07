@@ -6,6 +6,7 @@ import {
 } from '@nodedr-restaurant/types';
 import { allowedUnits } from '../modules/inventory/units';
 import { assertSaleCurrency, SaleCurrencyMismatch } from '../common/money';
+import { phoneKey } from '../common/phone';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   computeOrderTotals,
@@ -709,7 +710,12 @@ export class StandaloneService {
       return found.id;
     }
     const made = await this.prisma.customer.create({
-      data: { branchId, phone, name: c.name || null },
+      data: {
+        branchId,
+        phone,
+        phoneKey: phoneKey(phone),
+        name: c.name || null,
+      },
       select: { id: true },
     });
     return made.id;
