@@ -27,6 +27,8 @@ import {
   refundSchema,
   rejectOrderSchema,
   removeOrderItemSchema,
+  transferOrderItemsSchema,
+  type TransferOrderItemsDto,
   updateOrderItemSchema,
   updateOrderSchema,
   type BillPreviewDto,
@@ -465,6 +467,26 @@ export class OrdersController {
       itemId,
       user.id,
       (body as RemoveOrderItemDto).reason,
+    );
+  }
+
+  // Move selected lines from one open bill to another existing open bill
+  // in the same branch (split-a-table flow when the receiving bill exists).
+  @Auth('orders.edit')
+  @Post(':id/transfer-items')
+  @UsePipes(new ZodValidationPipe(transferOrderItemsSchema))
+  async transferItems(
+    @CurrentUser() user: SessionUser,
+    @Query('branchId') branchId: string,
+    @Param('id') id: string,
+    @Body() body: unknown,
+  ) {
+    await this.branchAccess.assertAccess(user.restaurantId, branchId);
+    return this.ordersService.transferOrderItems(
+      branchId,
+      id,
+      user.id,
+      body as TransferOrderItemsDto,
     );
   }
 

@@ -19,6 +19,7 @@ import {
   type CreateOrderDto,
   type RefundDto,
   type SessionUser,
+  type TransferOrderItemsDto,
   type UpdateOrderDto,
   type UpdateOrderItemDto,
 } from '@nodedr-restaurant/types';
@@ -1665,6 +1666,180 @@ export class OrdersService {
       },
     });
     return this.getOrder(branchId, orderId);
+  }
+
+  // Move selected lines (or part of a line) from one open bill to another
+  // existing open bill in the same branch — the split-a-table flow when
+  // the receiving bill already exists. Guardrails mirror bill edits:
+  // both bills OPEN with no payments yet, lines the kitchen has not
+  // started, weighed lines move whole only, and at least one item always
+  // stays on the source bill. Stock/loyalty move at checkout (neither
+  // bill can have either yet), so nothing else needs reversing.
+  async transferOrderItems(
+    branchId: string,
+    sourceOrderId: string,
+    userId: string,
+    dto: TransferOrderItemsDto,
+  ) {
+    if (dto.targetOrderId === sourceOrderId) {
+      throw new BadRequestException('Choose a different bill to transfer to');
+    }
+    const source = await this.editableOrder(branchId, sourceOrderId);
+    const target = await this.editableOrder(branchId, dto.targetOrderId);
+    for (const [label, order] of [
+      ['source', source],
+      ['destination', target],
+    ] as const) {
+      if (order.type === 'DELIVERY' || order.channel === 'ONLINE') {
+        throw new BadRequestException(
+          `Delivery and online orders cannot take part in a transfer (the ${label} bill)`,
+        );
+      }
+    }
+
+    const live = source.items.filter((i) => i.status !== 'CANCELLED');
+    const byId = new Map(live.map((i) => [i.id, i]));
+    const want = new Map<string, number>();
+    for (const l of dto.items)
+      want.set(l.itemId, (want.get(l.itemId) ?? 0) + l.quantity);
+    for (const [id, q] of want) {
+      const item = byId.get(id);
+      if (!item) throw new BadRequestException('A line is not on this bill');
+      if (q > item.quantity)
+        throw new BadRequestException(
+          `Only ${item.quantity} of ${item.nameSnapshot} on this bill`,
+        );
+      if (item.weightGrams != null && q !== item.quantity)
+        throw new BadRequestException(
+          'Weighed items can only move as a whole line',
+        );
+    }
+    const staying = live.reduce(
+      (n, i) => n + (i.quantity - (want.get(i.id) ?? 0)),
+      0,
+    );
+    if (staying === 0)
+      throw new BadRequestException(
+        'Leave at least one item on the original bill',
+      );
+
+    await this.prisma.$transaction(async (tx) => {
+      // Lock both bills in id order so opposite-direction transfers
+      // cannot deadlock each other.
+      const [first, second] =
+        sourceOrderId < dto.targetOrderId
+          ? [sourceOrderId, dto.targetOrderId]
+          : [dto.targetOrderId, sourceOrderId];
+      await this.assertOrderEditableInTx(tx, first);
+      await this.assertOrderEditableInTx(tx, second);
+
+      const fresh = await tx.orderItem.findMany({
+        where: { id: { in: [...want.keys()] }, orderId: sourceOrderId },
+        include: { modifiers: true },
+      });
+      const freshById = new Map(fresh.map((i) => [i.id, i]));
+
+      for (const [id, q] of want) {
+        const item = freshById.get(id);
+        if (!item) throw new BadRequestException('A line is not on this bill');
+        await this.assertLineNotStarted(tx, id);
+        if (q === item.quantity) {
+          await tx.orderItem.update({
+            where: { id },
+            data: { orderId: dto.targetOrderId },
+          });
+          continue;
+        }
+        // Part of the line: the moved share is rounded to cents, the
+        // original keeps the exact remainder (same rule as splitOrder).
+        const total = new Prisma.Decimal(item.lineTotal);
+        const moved = total.mul(q).div(item.quantity).toDecimalPlaces(2);
+        await tx.orderItem.update({
+          where: { id },
+          data: { quantity: item.quantity - q, lineTotal: total.minus(moved) },
+        });
+        await tx.orderItem.create({
+          data: {
+            orderId: dto.targetOrderId,
+            menuItemId: item.menuItemId,
+            nameSnapshot: item.nameSnapshot,
+            unitPriceSnapshot: item.unitPriceSnapshot,
+            taxRateSnapshot: item.taxRateSnapshot,
+            recipeVersion: item.recipeVersion,
+            weightGrams: item.weightGrams,
+            weightPricePerKgSnapshot: item.weightPricePerKgSnapshot,
+            grossWeightGrams: item.grossWeightGrams,
+            tareWeightGrams: item.tareWeightGrams,
+            quantity: q,
+            lineTotal: moved,
+            kitchenNote: item.kitchenNote,
+            seatNumber: item.seatNumber,
+            allergyNote: item.allergyNote,
+            status: item.status,
+            portion: item.portion,
+            portionRatio: item.portionRatio,
+            // Mirrors splitOrder's partial-line copy: the course name
+            // snapshot travels, the course relation is not re-linked.
+            courseNameSnapshot: item.courseNameSnapshot,
+            modifiers: {
+              create: item.modifiers.map((m) => ({
+                modifier: { connect: { id: m.modifierId } },
+                nameSnapshot: m.nameSnapshot,
+                priceAdjSnapshot: m.priceAdjSnapshot,
+              })),
+            },
+          },
+        });
+      }
+
+      // A source ticket left with nothing on it is cancelled, not
+      // left dangling (same rule as removeOrderItem).
+      const empty = await tx.kot.findMany({
+        where: {
+          orderId: sourceOrderId,
+          items: { none: {} },
+          status: { not: 'CANCELLED' },
+        },
+        select: { id: true },
+      });
+      if (empty.length > 0) {
+        await tx.kot.updateMany({
+          where: { id: { in: empty.map((k) => k.id) } },
+          data: { status: 'CANCELLED' },
+        });
+      }
+
+      await this.recomputeTotals(tx, sourceOrderId);
+      await this.recomputeTotals(tx, dto.targetOrderId);
+    });
+
+    this.realtime.emitToBranch(branchId, 'order.updated', {
+      id: sourceOrderId,
+    });
+    this.realtime.emitToBranch(branchId, 'order.updated', {
+      id: dto.targetOrderId,
+    });
+    this.realtime.emitToBranch(branchId, 'kot.updated', {
+      orderId: sourceOrderId,
+    });
+    this.realtime.emitToBranch(branchId, 'kot.updated', {
+      orderId: dto.targetOrderId,
+    });
+    await this.audit.record({
+      userId,
+      action: 'order.items_transferred',
+      entity: 'Order',
+      entityId: sourceOrderId,
+      metadata: {
+        fromOrderNumber: source.orderNumber,
+        toOrderNumber: target.orderNumber,
+        items: [...want.entries()].map(([id, q]) => ({
+          name: byId.get(id)?.nameSnapshot,
+          quantity: q,
+        })),
+      },
+    });
+    return this.getOrder(branchId, dto.targetOrderId);
   }
 
   async previewDiscount(

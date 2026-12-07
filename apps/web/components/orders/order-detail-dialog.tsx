@@ -16,6 +16,7 @@ import { DeliveryWhere } from "@/components/orders/delivery-where";
 import { EditBillDialog } from "@/components/orders/edit-bill-dialog";
 import { DeleteOrdersDialog } from "@/components/orders/delete-orders-dialog";
 import { SplitBillDialog } from "@/components/orders/split-bill-dialog";
+import { TransferItemsDialog } from "@/components/orders/transfer-items-dialog";
 import { openEntity } from "@/lib/entity-events";
 import { ReasonDialog } from "@/components/orders/reason-dialog";
 import { hasPermission, useCurrentUser } from "@/hooks/use-auth";
@@ -55,6 +56,7 @@ export function OrderDetailDialog({
   const [editOpen, setEditOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [splitOpen, setSplitOpen] = useState(false);
+  const [transferOpen, setTransferOpen] = useState(false);
   // Same rule as the Orders page: permission AND an admin role; the server re-checks the password.
   const canDeleteFinished =
     hasPermission(me?.user, "orders.delete") && ["OWNER", "ADMINISTRATOR"].includes(me?.user.roleName ?? "");
@@ -229,6 +231,11 @@ export function OrderDetailDialog({
                     {t("Split bill")}
                   </Button>
                 )}
+                {canEditRole && order.type !== "DELIVERY" && order.channel !== "ONLINE" && order.items.length > 1 && (
+                  <Button variant="outline" className="flex-1" onClick={() => setTransferOpen(true)}>
+                    {t("Transfer items")}
+                  </Button>
+                )}
                 {canCancelRole ? (
                   <Button variant="destructive" className="flex-1" onClick={() => setCancelOpen(true)}>
                     <X className="mr-1.5 h-4 w-4" /> {t("Cancel order")}
@@ -261,6 +268,18 @@ export function OrderDetailDialog({
                     onOpenChange(false);
                     // Open the new bill so it can be paid straight away.
                     openEntity("Order", newId);
+                  }}
+                />
+                <TransferItemsDialog
+                  branchId={branchId}
+                  orderId={order.id}
+                  items={order.items}
+                  open={transferOpen}
+                  onOpenChange={setTransferOpen}
+                  onTransferred={(targetId) => {
+                    setTransferOpen(false);
+                    onOpenChange(false);
+                    openEntity("Order", targetId);
                   }}
                 />
                 <DeleteOrdersDialog

@@ -3816,5 +3816,10 @@
   "\"{name}\" added": "\"{name}\" añadido",
   "Between the opening count (latest stock count on or before the start date) and the closing count (latest on or before the end date). Actual usage is what physically disappeared: opening + received − sent back − closing. An ingredient not counted at both ends shows a dash. Book usage and waste are what the ledger recorded; count corrections are the stock-take adjustments themselves.": "Entre el conteo inicial (conteo de existencias más reciente en la fecha de inicio o antes) y el conteo final (el más reciente en la fecha de fin o antes). El uso real es lo que desapareció físicamente: inicial + recibido − enviado de vuelta − final. Un ingrediente no contado en ambos extremos muestra un guion. El uso registrado y el desperdicio son lo que consta en el libro; las correcciones de conteo son los propios ajustes de inventario.",
   "Gross (grams)": "Bruto (gramos)",
-  "Tare (grams)": "Tara (gramos)"
+  "Tare (grams)": "Tara (gramos)",
+  "Choose what moves and which bill receives it. Both bills stay open and are paid on their own.": "Elige qué se mueve y qué cuenta lo recibe. Ambas cuentas quedan abiertas y se pagan por separado.",
+  "Could not transfer items": "No se pudieron transferir los artículos",
+  "Destination bill": "Cuenta de destino",
+  "Move {moving} to bill #{orderNumber}": "Mover {moving} a la cuenta #{orderNumber}",
+  "Transfer items": "Transferir artículos"
 }

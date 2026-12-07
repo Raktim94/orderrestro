@@ -314,6 +314,22 @@ export const removeOrderItemSchema = z.object({
 });
 export type RemoveOrderItemDto = z.infer<typeof removeOrderItemSchema>;
 
+// Move selected lines (or part of a line) from one open bill to another
+// existing open bill in the same branch. Weighed lines move whole only.
+export const transferOrderItemsSchema = z.object({
+  targetOrderId: z.string().min(1),
+  items: z
+    .array(
+      z.object({
+        itemId: z.string().min(1),
+        quantity: z.number().int().min(1).max(999),
+      }),
+    )
+    .min(1)
+    .max(100),
+});
+export type TransferOrderItemsDto = z.infer<typeof transferOrderItemsSchema>;
+
 export const cancelOrderSchema = z.object({
   reason: z.string().trim().min(1, "A reason is required").max(200),
   // Required to cancel once the kitchen has started cooking: an explicit
