@@ -33,6 +33,7 @@ import { resolveProfile } from './escpos/encoder';
 import { PrismaService } from '../../prisma/prisma.service';
 import { assertMenuItemsAvailable } from '../menu/item-availability';
 import { assertSaleCurrency, moneyFormatter } from '../../common/money';
+import { normalisePhone } from '../../common/phone';
 import { zonedRange } from '../../common/time';
 import { RealtimeGateway } from '../../realtime/realtime.gateway';
 import {
@@ -428,7 +429,9 @@ export class OrdersService {
         deliveryLng: dto.delivery?.lng,
         deliveryPlace: dto.delivery?.place,
         deliveryPincode: dto.delivery?.pincode,
-        deliveryPhone: dto.delivery?.phone,
+        deliveryPhone: dto.delivery?.phone
+          ? normalisePhone(dto.delivery.phone)
+          : dto.delivery?.phone,
       };
       // Zone fee/minimum apply only when a pincode was given: pincode is
       // optional on staff-created deliveries (address + phone can be
@@ -510,7 +513,9 @@ export class OrdersService {
           guestCount: dto.guestCount,
           customerId: resolvedCustomerId,
           guestName: dto.guestName,
-          guestPhone: dto.guestPhone,
+          guestPhone: dto.guestPhone
+            ? normalisePhone(dto.guestPhone)
+            : dto.guestPhone,
           notes: dto.notes,
           clientRequestId: options.clientRequestId,
           ...(options.historical
