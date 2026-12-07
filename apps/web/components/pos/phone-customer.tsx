@@ -48,6 +48,7 @@ export function PhoneCustomerLookup({
   addressValue,
   pincodeValue,
   onFillPhone,
+  onExplicitRemove,
   showAddresses = false,
   onPickAddress,
 }: {
@@ -65,6 +66,9 @@ export function PhoneCustomerLookup({
   /** Completes the typed partial number to the picked customer's stored
    *  number, so a suggestion tap finishes the phone field too. */
   onFillPhone?: (phone: string) => void;
+  /** The cashier tapped ✕: report the dismissed digits so order creation
+   *  can skip phone-based linking for this exact number. */
+  onExplicitRemove?: (digits: string) => void;
   showAddresses?: boolean;
   onPickAddress?: (address: string, pincode: string) => void;
 }) {
@@ -270,6 +274,7 @@ export function PhoneCustomerLookup({
             reportedRef.current = "";
             clearAutoFilledName();
             clearAutoFilledAddress();
+            onExplicitRemove?.(digits);
             onCustomerChange(null);
           }}
         >

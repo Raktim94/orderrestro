@@ -20,6 +20,7 @@ import { useBranch } from "@/hooks/use-branch";
 import { useDisplaySettings } from "@/hooks/use-settings";
 import type { Customer } from "@/hooks/use-customers";
 import { useCourses, useMenuItems, type MenuItem } from "@/hooks/use-menu";
+import { phoneDigits } from "@/lib/phone";
 import { toInclusivePrice } from "@/lib/pricing-preview";
 import { findItemByCode, pushKey, SCAN_MAX_GAP_MS, type ScanBuffer } from "@/lib/pos-scan";
 import { useMenuPauseLabels } from "@/hooks/use-menu-pauses";
@@ -94,6 +95,7 @@ function PosPageInner() {
     // A customer identified by one tab's phone must never carry over to a
     // bill of another type typed for a different person.
     setCartCustomer(null);
+    setRemovedCustomerDigits(null);
     setOrderType(next);
     try {
       localStorage.setItem("pos-order-type", next);
@@ -107,6 +109,15 @@ function PosPageInner() {
   // Customer identified by the typed phone number at cart stage; attached
   // to the order at creation and handed to checkout already selected.
   const [cartCustomer, setCartCustomer] = useState<Customer | null>(null);
+  // Digits whose identified customer the cashier explicitly removed (✕):
+  // order creation must skip phone linking for this exact number while
+  // keeping it as guest contact detail. Cleared when a customer is
+  // (re)attached, on tab switch, and on reset.
+  const [removedCustomerDigits, setRemovedCustomerDigits] = useState<string | null>(null);
+  const handleCartCustomerChange = (c: Customer | null) => {
+    setCartCustomer(c);
+    if (c) setRemovedCustomerDigits(null);
+  };
   // Set from the create response when the server linked/created a customer
   // the cart-stage lookup had not identified (checkout picker locks then).
   const [createdWithCustomer, setCreatedWithCustomer] = useState(false);
@@ -453,6 +464,13 @@ function PosPageInner() {
         type: orderType,
         tableId: orderType === "DINE_IN" ? tableId : undefined,
         ...(cartCustomer ? { customerId: cartCustomer.id } : {}),
+        ...(!cartCustomer &&
+        removedCustomerDigits !== null &&
+        phoneDigits(
+          orderType === "TAKEAWAY" ? takeaway.phone : orderType === "DINE_IN" ? dineInPhone : delivery.phone,
+        ) === removedCustomerDigits
+          ? { skipCustomerResolution: true }
+          : {}),
         ...(orderType === "TAKEAWAY" && takeaway.customerName.trim()
           ? { guestName: takeaway.customerName.trim() }
           : {}),
@@ -546,6 +564,7 @@ function PosPageInner() {
     setTableIdRaw("");
     setActiveCustomer(null);
     setCartCustomer(null);
+    setRemovedCustomerDigits(null);
     setCreatedWithCustomer(false);
     setDineInPhone("");
     setDelivery({ customerName: "", address: "", pincode: "", phone: "" });
@@ -695,7 +714,8 @@ function PosPageInner() {
                 dineInPhone={dineInPhone}
                 onDineInPhoneChange={setDineInPhone}
                 customer={cartCustomer}
-                onCustomerChange={setCartCustomer}
+                onCustomerChange={handleCartCustomerChange}
+                onExplicitCustomerRemove={setRemovedCustomerDigits}
                 takeaway={takeaway}
                 onTakeawayChange={setTakeaway}
                 scheduledFor={scheduledFor}

@@ -487,15 +487,16 @@ export class OrdersService {
       // Phone-first identity: an explicit customerId wins; otherwise a
       // unique phone match links (and a named first-timer is enrolled)
       // inside this transaction, after every validation above has passed.
-      const resolvedCustomerId = await this.customers.resolveForOrder(
-        tx,
-        branchId,
-        {
-          customerId: dto.customerId ?? null,
-          phone: dto.guestPhone ?? dto.delivery?.phone ?? null,
-          name: dto.guestName ?? null,
-        },
-      );
+      // skipCustomerResolution is the cashier's explicit cart removal:
+      // the typed phone stays on the order as guest contact detail, but
+      // resolution/enrollment (and therefore save-back below) is skipped.
+      const resolvedCustomerId = dto.skipCustomerResolution
+        ? (dto.customerId ?? null)
+        : await this.customers.resolveForOrder(tx, branchId, {
+            customerId: dto.customerId ?? null,
+            phone: dto.guestPhone ?? dto.delivery?.phone ?? null,
+            name: dto.guestName ?? null,
+          });
       const created = await tx.order.create({
         data: {
           branchId,

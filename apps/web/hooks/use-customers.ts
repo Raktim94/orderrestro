@@ -184,7 +184,7 @@ export function useCustomerByPhone(branchId: string | null, phone: string) {
     );
     return () => clearTimeout(t);
   }, [digits]);
-  return useQuery({
+  const query = useQuery({
     queryKey: ["customers", branchId, "by-phone", debounced],
     queryFn: () =>
       api.get<PhoneLookupResponse>(
@@ -194,6 +194,15 @@ export function useCustomerByPhone(branchId: string | null, phone: string) {
     // No keepPreviousData: while a new number is being typed the previous
     // number's matches must not linger and risk attaching the wrong person.
   });
+  // During the debounce window `debounced` still holds the PREVIOUS number,
+  // so its cached result must not be presented as the match for the digits
+  // now in the field (a quick submit could otherwise attach the old
+  // customer to a changed/blanked number). Only surface results once the
+  // debounced digits are the current digits again.
+  return {
+    ...query,
+    data: query.data && debounced === digits ? query.data : undefined,
+  };
 }
 
 export function useCustomerRewards(branchId: string | null, id: string | null) {

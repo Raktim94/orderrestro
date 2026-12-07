@@ -123,6 +123,10 @@ export const createOrderSchema = z.object({
   guestName: z.string().trim().min(1).max(60).optional(),
   // Counter takeaway contact typed at the till (paired with guestName).
   guestPhone: z.string().trim().min(6).max(20).optional(),
+  // The cashier explicitly removed the phone-identified customer from the
+  // cart: keep this order unlinked (no phone resolution/enrollment, no
+  // address save-back) while still sending the contact details as guest.
+  skipCustomerResolution: z.boolean().optional(),
   notes: z.string().optional(),
   // Required when type is DELIVERY (validated against the branch's zones).
   delivery: deliveryInfoSchema.optional(),

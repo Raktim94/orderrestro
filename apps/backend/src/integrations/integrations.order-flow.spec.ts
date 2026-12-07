@@ -162,6 +162,13 @@ function build(opts: { zones?: boolean; pausedUntil?: Date } = {}) {
   };
 
   const notifyByPermission = jest.fn();
+  const resolveForOrder = jest.fn(
+    async (
+      _tx: unknown,
+      _branchId: string,
+      input: { customerId?: string | null },
+    ) => input.customerId ?? null,
+  );
   const ordersService = new OrdersService(
     prisma,
     { emitToBranch: jest.fn() } as never,
@@ -175,13 +182,7 @@ function build(opts: { zones?: boolean; pausedUntil?: Date } = {}) {
     {} as never,
     // Explicit customerId (set by the integrations flow itself) always wins;
     // phone resolution is covered by the customers service specs.
-    {
-      resolveForOrder: async (
-        _tx: unknown,
-        _branchId: string,
-        input: { customerId?: string | null },
-      ) => input.customerId ?? null,
-    } as never,
+    { resolveForOrder } as never,
   );
   const service = new IntegrationsService(
     prisma,
@@ -191,7 +192,16 @@ function build(opts: { zones?: boolean; pausedUntil?: Date } = {}) {
     {} as never,
     { publicSummaries: jest.fn().mockResolvedValue({}) } as never,
   );
-  return { service, prisma, orders, customers, tx, notifyByPermission };
+  return {
+    service,
+    ordersService,
+    resolveForOrder,
+    prisma,
+    orders,
+    customers,
+    tx,
+    notifyByPermission,
+  };
 }
 
 const body = (over: Record<string, unknown> = {}) =>
@@ -451,5 +461,35 @@ describe('Integration API order flow', () => {
     spy.mockRestore();
     expect(again.id).toBe(first.id);
     expect(orders).toHaveLength(1);
+  });
+
+  it('keeps an order unlinked when the cashier removed the phone customer', async () => {
+    const { ordersService, orders, resolveForOrder } = build();
+    const dto = {
+      type: 'TAKEAWAY' as const,
+      guestName: 'Jane Doe',
+      guestPhone: '+91 98765 43210',
+      items: [{ menuItemId: 'm1', quantity: 1, modifierIds: [] }],
+      // >25min out: deferred, so this fake needs no KOT generation.
+      scheduledFor: new Date(Date.now() + 60 * 60_000).toISOString(),
+    };
+    await ordersService.createOrder(BRANCH, 'staff-1', dto, {
+      channel: 'STAFF',
+    });
+    expect(resolveForOrder).toHaveBeenCalledTimes(1);
+    await ordersService.createOrder(
+      BRANCH,
+      'staff-1',
+      { ...dto, skipCustomerResolution: true },
+      { channel: 'STAFF' },
+    );
+    // Explicit removal: resolution never runs, contact details are kept
+    // as guest fields, and no customer is attached.
+    expect(resolveForOrder).toHaveBeenCalledTimes(1);
+    expect(orders[1]).toMatchObject({
+      customerId: null,
+      guestName: 'Jane Doe',
+      guestPhone: '+91 98765 43210',
+    });
   });
 });

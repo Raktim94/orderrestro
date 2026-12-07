@@ -63,6 +63,7 @@ export function CartPanel({
   onDineInPhoneChange,
   customer,
   onCustomerChange,
+  onExplicitCustomerRemove,
   scheduledFor,
   onScheduledForChange,
   branchId = null,
@@ -102,6 +103,8 @@ export function CartPanel({
   /** Customer identified by the typed phone number (attached at order creation). */
   customer: Customer | null;
   onCustomerChange: (customer: Customer | null) => void;
+  /** Cashier explicitly removed the identified customer (digits dismissed). */
+  onExplicitCustomerRemove?: (digits: string) => void;
   scheduledFor: string;
   onScheduledForChange: (v: string) => void;
   /** Used to look up a returning customer's saved addresses by phone. */
@@ -253,6 +256,7 @@ export function CartPanel({
               customer={customer}
               onCustomerChange={onCustomerChange}
               onFillPhone={onDineInPhoneChange}
+              onExplicitRemove={onExplicitCustomerRemove}
             />
           </>
         )}
@@ -284,6 +288,7 @@ export function CartPanel({
               // in the same tap and must compose, not overwrite each other.
               onAutoFillName={(name) => onTakeawayChange((t) => ({ ...t, customerName: name }))}
               onFillPhone={(phone) => onTakeawayChange((t) => ({ ...t, phone }))}
+              onExplicitRemove={onExplicitCustomerRemove}
             />
           )}
           <div className="flex flex-col gap-1">
@@ -338,6 +343,7 @@ export function CartPanel({
                 onDeliveryChange((d) => ({ ...d, address, pincode }))
               }
               onFillPhone={(phone) => onDeliveryChange((d) => ({ ...d, phone }))}
+              onExplicitRemove={onExplicitCustomerRemove}
             />
           )}
           <div className="grid grid-cols-2 gap-2">
