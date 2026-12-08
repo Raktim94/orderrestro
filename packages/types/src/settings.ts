@@ -59,8 +59,14 @@ export const branchSettingsSchema = z.object({
   reservationRemindersEnabled: z.boolean().optional(),
   reservationReminderLeadHours: z.number().int().min(1).max(168).optional(),
   // Kitchen ticket mode: KDS (default, generates kitchen tickets) or BILL_ONLY
-  // (counter service — no kitchen tickets, orders are bills only).
+  // (counter service — no kitchen tickets for ANY channel, orders are bills only).
   ticketMode: z.enum(["KDS", "BILL_ONLY"]).optional(),
+  // Fast kitchen flow (KDS branches): NEW tickets may jump straight to
+  // PREPARING ("Start cooking") instead of ACCEPTED first.
+  kdsFastFlow: z.boolean().optional(),
+  // Emergency stop for customer-facing ordering (kiosk + table QR). Staff POS
+  // is unaffected; the guest pages show a "temporarily unavailable" message.
+  customerOrderingPaused: z.boolean().optional(),
   // Self-service kiosk: which service-mode buttons the start screen offers.
   kioskDineInEnabled: z.boolean().optional(),
   kioskTakeawayEnabled: z.boolean().optional(),

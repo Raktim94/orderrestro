@@ -56,6 +56,8 @@ export class SettingsService {
         serviceChargePercent: true,
         serviceChargeFlat: true,
         ticketMode: true,
+        kdsFastFlow: true,
+        customerOrderingPaused: true,
       },
     });
     if (!restaurant || !branch) {

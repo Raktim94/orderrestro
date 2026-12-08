@@ -30,6 +30,7 @@ import {
   type CreatedOrder,
 } from "@/hooks/use-orders";
 import { usePrintKot, usePrintOrderUsb, type PrintJobResult } from "@/hooks/use-print";
+import { useDeliveryActions, useDrivers } from "@/hooks/use-delivery";
 import { useDisplaySettings } from "@/hooks/use-settings";
 import { api, ApiError } from "@/lib/api";
 import { discountSummary, parseMoney, planPayment } from "@/lib/bill";
@@ -91,7 +92,22 @@ export function CheckoutPanel({
         status: live.status,
       }
     : orderSnapshot;
-  const [selectedMethod, setMethod] = useState<PaymentMethodDto>("CASH");
+  // Last-used payment method on this terminal (express checkout: the common
+  // sale is one tap). Read lazily so first render already uses it.
+  const [selectedMethod, setSelectedMethod] = useState<PaymentMethodDto>(() => {
+    try {
+      const saved = localStorage.getItem("pos:lastPaymentMethod");
+      return saved === "CARD" || saved === "UPI" || saved === "OTHER" ? saved : "CASH";
+    } catch {
+      return "CASH";
+    }
+  });
+  const setMethod = (m: PaymentMethodDto) => {
+    setSelectedMethod(m);
+    try { localStorage.setItem("pos:lastPaymentMethod", m); } catch { /* storage blocked */ }
+  };
+  // Print-first in simple/counter mode: the bill copy is the primary action.
+  const [adjustmentsOpen, setAdjustmentsOpen] = useState(false);
   const [amountText, setAmountText] = useState("");
   // The cashier enters either a percentage or a fixed cash amount; the server
   // prices both the same way (and enforces the cap and the reason rule).
@@ -156,6 +172,15 @@ export function CheckoutPanel({
   const { data: settings } = useDisplaySettings(branchId);
   const supportsUpi = settings?.restaurant.currency.toUpperCase() === "INR";
   const methods = supportsUpi ? METHODS : METHODS.filter((value) => value !== "UPI");
+  // Delivery riders on the bill itself (assign → picked up → delivered),
+  // instead of a trip to the Delivery module. Same endpoints/permissions.
+  // Hooks live here — above the `completed` early return — like every other
+  // hook in this panel.
+  const isDelivery = (live?.type ?? "") === "DELIVERY";
+  const canManageDelivery = hasPermission(me?.user, "delivery.manage");
+  const { data: drivers } = useDrivers(isDelivery && canManageDelivery ? branchId : null);
+  const deliveryActions = useDeliveryActions(branchId);
+  const [riderId, setRiderId] = useState("");
   const method = selectedMethod === "UPI" && !supportsUpi ? "CASH" : selectedMethod;
 
   // What the guest has typed in, as numbers. Once a payment has been taken the
@@ -411,6 +436,10 @@ export function CheckoutPanel({
   }
 
   const kitchen = live ? kitchenProgress(live.kots.map((k) => k.status)) : null;
+  // Simple/counter mode (branch BILL_ONLY): no kitchen exists, so the bill
+  // panel leads with Print (paid/unpaid wording follows payment state on the
+  // printed copy itself) and adjustments stay collapsed until needed.
+  const simpleMode = settings?.branch.ticketMode === "BILL_ONLY";
   const paidSoFar = live?.payments ?? [];
   const partialLabel = t("Record partial payment · {currency}", { currency: fmt.currency(plan.applied) });
 
@@ -450,7 +479,11 @@ export function CheckoutPanel({
       <div>
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div className="min-w-0">
-            <p className="text-sm text-muted-foreground">{t("Order #{orderNumber} sent to kitchen", { orderNumber: order.orderNumber })}</p>
+            <p className="text-sm text-muted-foreground">
+              {simpleMode
+                ? t("Order #{orderNumber} saved as a bill", { orderNumber: order.orderNumber })
+                : t("Order #{orderNumber} sent to kitchen", { orderNumber: order.orderNumber })}
+            </p>
             {kitchen && (
               <p className="mt-0.5 flex items-center gap-1.5 text-xs font-medium text-foreground">
                 <ChefHat className="h-3.5 w-3.5 text-muted-foreground" aria-hidden />
@@ -510,6 +543,99 @@ export function CheckoutPanel({
         <CustomerPicker branchId={branchId} customer={customer} onSelect={setCustomer} locked={customerLocked} />
       )}
 
+      {isDelivery && canManageDelivery && (
+        <div className="flex flex-col gap-2 rounded-xl border border-border px-3 py-2">
+          <p className="text-xs font-medium text-muted-foreground">
+            {t("Delivery")} · {live?.deliveryStatus ? fmt.label(live.deliveryStatus.replace("_", " ")) : t("Unassigned")}
+            {live?.deliveryAddress ? ` · ${live.deliveryAddress}` : ""}
+          </p>
+          {live?.deliveryStatus !== "DELIVERED" && live?.deliveryStatus !== "FAILED" && (
+            <div className="flex flex-wrap items-center gap-2">
+              <select
+                aria-label={t("Assign rider")}
+                className="h-11 flex-1 rounded-lg border border-border bg-card px-2 text-sm"
+                value={riderId}
+                onChange={(e) => setRiderId(e.target.value)}
+              >
+                <option value="">{t("Assign rider…")}</option>
+                {(drivers ?? []).map((d) => (
+                  <option key={d.id} value={d.id}>
+                    {d.name}{d.riderOnline ? "" : ` (${t("offline")})`}
+                  </option>
+                ))}
+              </select>
+              <Button
+                type="button"
+                variant="outline"
+                className="h-11"
+                disabled={!riderId || deliveryActions.assign.isPending}
+                onClick={() =>
+                  deliveryActions.assign.mutate(
+                    { orderId: order.id, driverId: riderId },
+                    {
+                      onSuccess: () => { setRiderId(""); toast.success(t("Rider assigned")); },
+                      onError: (err) => toast.error(err instanceof Error ? err.message : t("Could not assign the rider")),
+                    },
+                  )
+                }
+              >
+                {t("Assign")}
+              </Button>
+              {live?.deliveryStatus === "ASSIGNED" && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="h-11"
+                  disabled={deliveryActions.setStatus.isPending}
+                  onClick={() =>
+                    deliveryActions.setStatus.mutate(
+                      { orderId: order.id, status: "PICKED_UP" },
+                      { onError: (err) => toast.error(err instanceof Error ? err.message : t("Could not update delivery")) },
+                    )
+                  }
+                >
+                  {t("Picked up")}
+                </Button>
+              )}
+              {live?.deliveryStatus === "PICKED_UP" && (
+                <Button
+                  type="button"
+                  className="h-11"
+                  disabled={deliveryActions.setStatus.isPending}
+                  onClick={() =>
+                    deliveryActions.setStatus.mutate(
+                      { orderId: order.id, status: "DELIVERED" },
+                      { onError: (err) => toast.error(err instanceof Error ? err.message : t("Could not update delivery")) },
+                    )
+                  }
+                >
+                  {t("Delivered")}
+                </Button>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Express checkout: discount/tip/loyalty/coupon/gift-card live behind
+          one expander so the common cash sale is Print → Complete payment.
+          Any already-entered adjustment keeps the section open. */}
+      <button
+        type="button"
+        aria-expanded={adjustmentsOpen || !simpleMode}
+        onClick={() => setAdjustmentsOpen((v) => !v)}
+        className="flex min-h-11 w-full items-center justify-between rounded-lg border border-border px-3 text-sm font-medium text-foreground hover:bg-secondary"
+      >
+        <span>
+          {t("Adjustments")}
+          {(Number(discountValue) > 0 || Number(tipAmount) > 0 || Number(pointsToRedeem) > 0 || appliedCoupon || giftCardBalance !== null) && (
+            <span className="ml-2 text-xs font-normal text-muted-foreground">{t("in use")}</span>
+          )}
+        </span>
+        <span aria-hidden>{adjustmentsOpen || !simpleMode ? "▾" : "▸"}</span>
+      </button>
+      {(adjustmentsOpen || !simpleMode) && (
+      <div className="flex flex-col gap-5">
       <div className="grid grid-cols-2 gap-4">
         <div className="flex flex-col gap-2">
           <div className="flex items-center justify-between gap-2">
@@ -667,6 +793,8 @@ export function CheckoutPanel({
           )}
         </div>
       )}
+      </div>
+      )}
 
       {billQuery.isError && !bill ? (
         <QueryError
@@ -780,8 +908,23 @@ export function CheckoutPanel({
 
       </div>
 
-      {/* Pinned to the bottom of the scrolling panel on phones, so billing is always one tap away. */}
+      {/* Pinned to the bottom of the scrolling panel on phones, so billing is always one tap away.
+          Simple/counter mode leads with Print (its copy already says PAID vs payment pending
+          from the server figures); kitchen mode keeps Complete payment primary. */}
       <div className="sticky bottom-0 z-10 -mx-1 bg-card px-1 pb-1 pt-2 max-lg:border-t max-lg:border-border max-lg:shadow-[0_-8px_12px_-10px_rgba(0,0,0,0.25)]">
+        {simpleMode && (
+          <Button
+            type="button"
+            variant="secondary"
+            className="mb-2 h-12 w-full text-base"
+            disabled={!bill}
+            onClick={printBill}
+            title={t("Prints the bill for the guest. Nothing is charged and the table stays open.")}
+          >
+            <Printer className="h-4 w-4" />
+            {phone ? t("Print bill / Save PDF") : t("Print bill")}
+          </Button>
+        )}
         <Button
           className="h-12 w-full text-base"
           disabled={
