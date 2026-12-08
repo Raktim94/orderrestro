@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { deliveryInfoSchema } from "./orders";
+import { comboSelectionSchema, deliveryInfoSchema } from "./orders";
 
 // Scopes an IntegrationApiKey (see schema.prisma) can hold — what an
 // external website's own backend is allowed to do once authenticated with
@@ -64,6 +64,9 @@ export const integrationOrderItemSchema = z.object({
   quantity: z.number().int().min(1).max(99),
   modifierIds: z.array(z.string().trim().min(1).max(64)).max(20).default([]),
   kitchenNote: z.string().trim().max(200).optional(),
+  // Picks on a quantity-selectable choice combo; server-validated like
+  // the staff/QR/kiosk channels.
+  comboSelections: z.array(comboSelectionSchema).max(50).optional(),
 });
 
 export const integrationOrderTypeSchema = z.enum(["TAKEAWAY", "DELIVERY"]);

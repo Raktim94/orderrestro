@@ -622,10 +622,21 @@ export class MenuService {
     branchId: string,
     comboItemId: string,
     components: { componentItemId: string; quantity: number }[],
+    bounds?: { minSelect?: number; maxSelect?: number },
   ) {
     const comboItem = await this.getItem(branchId, comboItemId);
     if (comboItem.soldByWeight && components.length > 0) {
       throw new BadRequestException('Weighed items cannot be combos');
+    }
+    const minSelect = bounds?.minSelect ?? comboItem.comboMinSelect;
+    const maxSelect = bounds?.maxSelect ?? comboItem.comboMaxSelect;
+    if (minSelect < 0 || maxSelect < 0 || minSelect > maxSelect) {
+      throw new BadRequestException('Combo pick minimum cannot exceed maximum');
+    }
+    if (maxSelect > 0 && components.length === 0) {
+      throw new BadRequestException(
+        'A choice combo needs at least one component to pick from',
+      );
     }
     if (components.some((c) => c.componentItemId === comboItemId)) {
       throw new BadRequestException(
@@ -653,12 +664,24 @@ export class MenuService {
       }
       await tx.menuItem.update({
         where: { id: comboItemId },
-        data: { isCombo: components.length > 0 },
+        data: {
+          isCombo: components.length > 0,
+          comboMinSelect: minSelect,
+          comboMaxSelect: maxSelect,
+        },
       });
       return tx.comboComponent.findMany({
         where: { comboItemId },
         include: {
-          componentItem: { select: { id: true, name: true, price: true } },
+          componentItem: {
+            select: {
+              id: true,
+              name: true,
+              price: true,
+              isActive: true,
+              pausedUntil: true,
+            },
+          },
         },
       });
     });
@@ -669,7 +692,15 @@ export class MenuService {
     return this.prisma.comboComponent.findMany({
       where: { comboItemId },
       include: {
-        componentItem: { select: { id: true, name: true, price: true } },
+        componentItem: {
+          select: {
+            id: true,
+            name: true,
+            price: true,
+            isActive: true,
+            pausedUntil: true,
+          },
+        },
       },
     });
   }

@@ -53,6 +53,8 @@ export interface MenuItem {
   isActive: boolean;
   pausedUntil?: string | null;
   isCombo: boolean;
+  comboMinSelect: number;
+  comboMaxSelect: number;
   barcode: string | null;
   sku: string | null;
   stockIngredient: { sku: string | null } | null;

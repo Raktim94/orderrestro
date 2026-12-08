@@ -215,6 +215,149 @@ describe('planStockUsage', () => {
     ).toBe(2);
   });
 
+  it('expands choice-combo selections instead of fixed recipe quantities', () => {
+    const items = map(
+      item({ id: 'meal', isCombo: true, tracking: 'NONE' }),
+      item({
+        id: 'onion-pizza',
+        tracking: 'DIRECT',
+        stockIngredientId: 'dough',
+        stockQuantityPerSale: 1,
+      }),
+      item({
+        id: 'corn-pizza',
+        tracking: 'RECIPE',
+        recipe: [{ ingredientId: 'corn', quantity: 0.2 }],
+      }),
+    );
+    const combos: PlanCombo[] = [
+      // Fixed recipe would deduct 1x onion + 1x corn per sale; the
+      // buyer's picks (2x onion, 1x corn) must win instead.
+      { comboItemId: 'meal', componentItemId: 'onion-pizza', quantity: 1 },
+      { comboItemId: 'meal', componentItemId: 'corn-pizza', quantity: 1 },
+    ];
+    const plan = planStockUsage(
+      [
+        {
+          menuItemId: 'meal',
+          quantity: 1,
+          comboSelections: [
+            { componentItemId: 'onion-pizza', quantity: 2 },
+            { componentItemId: 'corn-pizza', quantity: 1 },
+          ],
+        },
+      ],
+      items,
+      combos,
+    );
+    expect(plan.needs.get('dough')).toBe(2);
+    expect(plan.needs.get('corn')).toBe(0.2);
+  });
+
+  it('expands frozen picks even when the combo was since retired', () => {
+    const items = map(
+      // Sold as a choice combo, later converted back to a plain item.
+      item({ id: 'meal', isCombo: false, tracking: 'NONE' }),
+      item({
+        id: 'onion-pizza',
+        tracking: 'DIRECT',
+        stockIngredientId: 'dough',
+        stockQuantityPerSale: 1,
+      }),
+    );
+    const plan = planStockUsage(
+      [
+        {
+          menuItemId: 'meal',
+          quantity: 2,
+          comboSelections: [{ componentItemId: 'onion-pizza', quantity: 3 }],
+        },
+      ],
+      items,
+      [],
+    );
+    expect(plan.needs.get('dough')).toBe(6);
+  });
+
+  it('expands a combo nested inside a fixed combo', () => {
+    const items = map(
+      item({ id: 'meal', isCombo: true }),
+      item({ id: 'duo', isCombo: true }),
+      item({
+        id: 'onion-pizza',
+        tracking: 'DIRECT',
+        stockIngredientId: 'dough',
+        stockQuantityPerSale: 1,
+      }),
+      item({
+        id: 'corn-pizza',
+        tracking: 'DIRECT',
+        stockIngredientId: 'corn-stock',
+        stockQuantityPerSale: 2,
+      }),
+    );
+    const combos: PlanCombo[] = [
+      { comboItemId: 'meal', componentItemId: 'duo', quantity: 1 },
+      { comboItemId: 'duo', componentItemId: 'onion-pizza', quantity: 2 },
+      { comboItemId: 'duo', componentItemId: 'corn-pizza', quantity: 1 },
+    ];
+    const plan = planStockUsage(
+      [{ menuItemId: 'meal', quantity: 2 }],
+      items,
+      combos,
+    );
+    // 2 meals -> 2 duos -> 4 onion (x1 dough) and 2 corn (x2 corn-stock).
+    expect(plan.needs.get('dough')).toBe(4);
+    expect(plan.needs.get('corn-stock')).toBe(4);
+  });
+
+  it('expands a nested combo picked on a choice combo', () => {
+    const items = map(
+      item({ id: 'meal', isCombo: true }),
+      item({ id: 'duo', isCombo: true }),
+      item({
+        id: 'onion-pizza',
+        tracking: 'DIRECT',
+        stockIngredientId: 'dough',
+        stockQuantityPerSale: 1,
+      }),
+    );
+    const combos: PlanCombo[] = [
+      { comboItemId: 'duo', componentItemId: 'onion-pizza', quantity: 2 },
+    ];
+    const plan = planStockUsage(
+      [
+        {
+          menuItemId: 'meal',
+          quantity: 1,
+          comboSelections: [{ componentItemId: 'duo', quantity: 2 }],
+        },
+      ],
+      items,
+      combos,
+    );
+    // 2 duos picked -> 4 onion pizzas -> 4 dough.
+    expect(plan.needs.get('dough')).toBe(4);
+  });
+
+  it('terminates on a component cycle instead of recursing forever', () => {
+    const items = map(
+      item({ id: 'a', isCombo: true }),
+      item({ id: 'b', isCombo: true }),
+    );
+    const combos: PlanCombo[] = [
+      { comboItemId: 'a', componentItemId: 'b', quantity: 1 },
+      { comboItemId: 'b', componentItemId: 'a', quantity: 1 },
+    ];
+    const plan = planStockUsage(
+      [{ menuItemId: 'a', quantity: 1 }],
+      items,
+      combos,
+    );
+    // Both are untracked leaves once the cycle guard stops the expansion.
+    expect(plan.needs.size).toBe(0);
+  });
+
   it('ignores zero or negative quantities', () => {
     const items = map(
       item({

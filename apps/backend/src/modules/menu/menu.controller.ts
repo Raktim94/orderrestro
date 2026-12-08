@@ -350,9 +350,14 @@ export class MenuController {
     @Body() body: unknown,
   ) {
     await this.branchAccess.assertAccess(user.restaurantId, branchId);
-    const { components } = body as {
+    const { components, minSelect, maxSelect } = body as {
       components: { componentItemId: string; quantity: number }[];
+      minSelect?: number;
+      maxSelect?: number;
     };
-    return this.menuService.setComboComponents(branchId, id, components);
+    return this.menuService.setComboComponents(branchId, id, components, {
+      minSelect,
+      maxSelect,
+    });
   }
 }

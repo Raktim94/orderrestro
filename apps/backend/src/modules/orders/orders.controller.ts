@@ -119,6 +119,11 @@ function toKotOrder(order: ReceiptData): EscposKotOrder {
       quantity: item.quantity,
       kitchenNote: item.kitchenNote,
       modifiers: item.modifiers.map((m) => ({ nameSnapshot: m.nameSnapshot })),
+      // Snapshot quantities are per combo unit; tickets show the line total.
+      comboComponents: item.comboComponents.map((c) => ({
+        nameSnapshot: c.nameSnapshot,
+        quantity: c.quantity * item.quantity,
+      })),
     })),
   };
 }
@@ -182,6 +187,11 @@ function toEscposOrder(
       modifiers: item.modifiers.map((m) => ({
         nameSnapshot: m.nameSnapshot,
         priceAdjSnapshot: Number(m.priceAdjSnapshot),
+      })),
+      // Snapshot quantities are per combo unit; bills show the line total.
+      comboComponents: item.comboComponents.map((c) => ({
+        nameSnapshot: c.nameSnapshot,
+        quantity: c.quantity * item.quantity,
       })),
     })),
     payments: order.payments.map((p) => ({

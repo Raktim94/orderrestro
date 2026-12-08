@@ -89,6 +89,25 @@ export class PublicMenuService {
             price: true,
             soldByWeight: true,
             weightPricePerKg: true,
+            comboMinSelect: true,
+            comboMaxSelect: true,
+            comboComponents: {
+              // Only currently-available components are pickable here;
+              // the server re-validates at order time regardless.
+              where: {
+                componentItem: {
+                  isActive: true,
+                  OR: [
+                    { pausedUntil: null },
+                    { pausedUntil: { lte: new Date() } },
+                  ],
+                },
+              },
+              select: {
+                componentItemId: true,
+                componentItem: { select: { name: true, isVeg: true } },
+              },
+            },
             pausedUntil: true,
             taxRatePercent: true,
             isVeg: true,

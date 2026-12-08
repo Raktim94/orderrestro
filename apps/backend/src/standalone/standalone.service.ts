@@ -101,6 +101,14 @@ export class StandaloneService {
           taxRatePercent: true,
           isVeg: true,
           isCombo: true,
+          comboMinSelect: true,
+          comboMaxSelect: true,
+          comboComponents: {
+            select: {
+              componentItemId: true,
+              componentItem: { select: { name: true } },
+            },
+          },
           barcode: true,
           sku: true,
           modifierGroups: {
@@ -275,6 +283,12 @@ export class StandaloneService {
         halfPrice: i.halfPrice == null ? null : Number(i.halfPrice),
         taxRate: Number(i.taxRatePercent),
         isVeg: i.isVeg,
+        comboMinSelect: i.comboMinSelect,
+        comboMaxSelect: i.comboMaxSelect,
+        comboComponents: i.comboComponents.map((c) => ({
+          componentItemId: c.componentItemId,
+          name: c.componentItem.name,
+        })),
         barcode: i.barcode || null,
         sku: i.sku || null,
         options: i.modifierGroups
@@ -621,6 +635,9 @@ export class StandaloneService {
           modifierIds: m.modifierIds,
           ...(m.portion ? { portion: m.portion } : {}),
           ...(m.note ? { kitchenNote: m.note } : {}),
+          ...(m.comboSelections?.length
+            ? { comboSelections: m.comboSelections }
+            : {}),
         })),
       },
       {

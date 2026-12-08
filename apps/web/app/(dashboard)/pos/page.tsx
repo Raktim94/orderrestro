@@ -8,7 +8,7 @@ import { StatusNote, useNoteToast } from "@/components/ui/status-note";
 import { publishDisplay } from "@/lib/customer-display";
 import { BranchNotice } from "@/components/layout/branch-notice";
 import { CartPanel, type DeliveryDetails, type PosOrderType, type TakeawayDetails } from "@/components/pos/cart-panel";
-import { cartLineKey, cartLineName, type CartLine, type DinerAssignment, type Portion, type Weighing } from "@/components/pos/cart-line";
+import { cartLineKey, cartLineName, type CartLine, type ComboSelection, type DinerAssignment, type Portion, type Weighing } from "@/components/pos/cart-line";
 import { clearDraft, switchTableDraft, type Drafts } from "@/lib/pos-drafts";
 import { CheckoutPanel } from "@/components/pos/checkout-panel";
 import { KitchenProgressWidget } from "@/components/pos/kitchen-progress-widget";
@@ -19,6 +19,7 @@ import { Card } from "@/components/ui/card";
 import { useBranch } from "@/hooks/use-branch";
 import { useDisplaySettings } from "@/hooks/use-settings";
 import type { Customer } from "@/hooks/use-customers";
+import { useComboComponents } from "@/hooks/use-combos";
 import { useCourses, useMenuItems, type MenuItem } from "@/hooks/use-menu";
 import { phoneDigits } from "@/lib/phone";
 import { toInclusivePrice } from "@/lib/pricing-preview";
@@ -141,6 +142,11 @@ function PosPageInner() {
   };
   const [selectedBillId, setSelectedBillId] = useState<string | null>(null);
   const [pickerItem, setPickerItem] = useState<MenuItem | null>(null);
+  // Choice-combo components for the picker (only fetched for combo items).
+  const { data: pickerComboComponents } = useComboComponents(
+    branchId,
+    pickerItem?.isCombo ? pickerItem.id : null,
+  );
   const [activeOrder, setActiveOrder] = useState<CreatedOrder | null>(null);
   const [activeCustomer, setActiveCustomer] = useState<OpenOrder["customer"]>(null);
   // True right after "Send to kitchen" so the return actions can say what just happened.
@@ -219,8 +225,9 @@ function PosPageInner() {
     weightGrams?: number,
     diner?: DinerAssignment,
     weighing?: Weighing,
+    comboSelections?: ComboSelection[],
   ) => {
-    const key = cartLineKey(menuItemId, modifierIds, portion, courseId, weightGrams, diner?.seatNumber, diner?.allergyNote, weighing?.grossWeightGrams, weighing?.tareWeightGrams);
+    const key = cartLineKey(menuItemId, modifierIds, portion, courseId, weightGrams, diner?.seatNumber, diner?.allergyNote, weighing?.grossWeightGrams, weighing?.tareWeightGrams, comboSelections);
     setLines((prev) => {
       // Weighed lines never merge into a quantity: each weighing is its
       // own line (the server only accepts quantity 1 for them).
@@ -230,7 +237,7 @@ function PosPageInner() {
           return prev.map((l) => (l.key === key ? { ...l, quantity: l.quantity + 1 } : l));
         }
       }
-      return [...prev, { key, menuItemId, name, unitPrice, quantity: 1, modifierIds, modifierLabel, portion, courseId, courseName: courseId ? courseNameById.get(courseId) : undefined, weightGrams, seatNumber: diner?.seatNumber, allergyNote: diner?.allergyNote, grossWeightGrams: weighing?.grossWeightGrams, tareWeightGrams: weighing?.tareWeightGrams }];
+      return [...prev, { key, menuItemId, name, unitPrice, quantity: 1, modifierIds, modifierLabel, comboSelections, portion, courseId, courseName: courseId ? courseNameById.get(courseId) : undefined, weightGrams, seatNumber: diner?.seatNumber, allergyNote: diner?.allergyNote, grossWeightGrams: weighing?.grossWeightGrams, tareWeightGrams: weighing?.tareWeightGrams }];
     });
     setCartAnnouncement(translate("{name} added to cart", { name }));
   };
@@ -241,7 +248,7 @@ function PosPageInner() {
       toast.warning(`${item.name} · ${pause}`);
       return;
     }
-    if (item.modifierGroups.length > 0 || item.halfPrice != null || item.soldByWeight) {
+    if (item.modifierGroups.length > 0 || item.halfPrice != null || item.soldByWeight || (item.isCombo && item.comboMaxSelect > 0)) {
       setPickerItem(item);
       return;
     }
@@ -294,7 +301,7 @@ function PosPageInner() {
     return () => window.removeEventListener("keydown", onKey);
   }, [translate, pickerItem]);
 
-  const handleModifierConfirm = (modifierIds: string[], modifierLabel: string, portion?: Portion, weightGrams?: number, diner?: DinerAssignment, weighing?: Weighing) => {
+  const handleModifierConfirm = (modifierIds: string[], modifierLabel: string, portion?: Portion, weightGrams?: number, diner?: DinerAssignment, weighing?: Weighing, comboSelections?: ComboSelection[]) => {
     if (!pickerItem || pauseLabels.has(pickerItem.id)) return;
     const modifierTotal = modifierIds.reduce((sum, id) => {
       const mod = pickerItem.modifierGroups
@@ -324,6 +331,7 @@ function PosPageInner() {
       weightGrams,
       diner,
       weighing,
+      comboSelections,
     );
   };
 
@@ -438,6 +446,7 @@ function PosPageInner() {
       ...(l.grossWeightGrams != null
         ? { grossWeightGrams: l.grossWeightGrams, tareWeightGrams: l.tareWeightGrams ?? 0 }
         : {}),
+      ...(l.comboSelections?.length ? { comboSelections: l.comboSelections } : {}),
       ...(l.portion
         ? {
             portion: l.portion.kind,
@@ -762,7 +771,21 @@ function PosPageInner() {
       )}
 
       <ModifierPickerDialog
-        item={pickerItem}
+        item={
+          pickerItem
+            ? {
+                ...pickerItem,
+                comboComponents: (pickerComboComponents ?? []).map((c) => ({
+                  componentItemId: c.componentItemId,
+                  name: c.componentItem.name,
+                  unavailable:
+                    !c.componentItem.isActive ||
+                    (c.componentItem.pausedUntil != null &&
+                      new Date(c.componentItem.pausedUntil) > new Date()),
+                })),
+              }
+            : null
+        }
         pauseLabel={pickerItem ? pauseLabels.get(pickerItem.id) : undefined}
         open={!!pickerItem}
         onOpenChange={(open) => !open && setPickerItem(null)}

@@ -26,7 +26,10 @@ import { ReservationsService } from '../modules/reservations/reservations.servic
 export const PERSONAL_DATA_SCOPE = 'orders:read_customer';
 
 const OWN_ORDER_INCLUDE = {
-  items: { include: { modifiers: true }, orderBy: { id: 'asc' } },
+  items: {
+    include: { modifiers: true, comboComponents: true },
+    orderBy: { id: 'asc' },
+  },
   customer: { select: { name: true, phone: true, email: true } },
   kots: { select: { status: true } },
   payments: { select: { amount: true } },
@@ -270,6 +273,9 @@ export class IntegrationsService {
               quantity: item.quantity,
               modifierIds: item.modifierIds,
               kitchenNote: item.kitchenNote,
+              ...(item.comboSelections?.length
+                ? { comboSelections: item.comboSelections }
+                : {}),
             })),
           },
           {
@@ -523,6 +529,10 @@ export class IntegrationsService {
         modifiers: item.modifiers.map((m) => ({
           name: m.nameSnapshot,
           priceAdjustment: Number(m.priceAdjSnapshot),
+        })),
+        comboComponents: (item.comboComponents ?? []).map((c) => ({
+          name: c.nameSnapshot,
+          quantity: c.quantity,
         })),
       })),
       totals: {

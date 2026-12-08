@@ -125,6 +125,11 @@ export function OrderDetailDialog({
                           {item.modifiers.map((m) => m.nameSnapshot).join(", ")}
                         </span>
                       )}
+                      {(item.comboComponents?.length ?? 0) > 0 && (
+                        <span className="text-xs text-muted-foreground">
+                          {item.comboComponents!.map((c) => `${c.quantity * item.quantity}× ${c.nameSnapshot}`).join(", ")}
+                        </span>
+                      )}
                     </div>
                     <span className="tabular-nums text-foreground">
                       {fmt.currency(item.lineTotal)}

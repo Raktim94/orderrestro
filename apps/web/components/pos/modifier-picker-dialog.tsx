@@ -8,6 +8,7 @@ import { useState } from "react";
 import { toast } from "@/lib/toast";
 import { Button } from "@/components/ui/button";
 import { PauseBadge } from "@/components/menu/pause-badge";
+import { Minus, Plus } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -33,6 +34,14 @@ export interface PickerItem {
   // on the server at order creation.
   soldByWeight?: boolean;
   weightPricePerKg?: string | null;
+  isCombo?: boolean;
+  comboMinSelect?: number;
+  comboMaxSelect?: number;
+  comboComponents?: {
+    componentItemId: string;
+    name: string;
+    unavailable?: boolean;
+  }[];
   modifierGroups: {
     modifierGroup: {
       id: string;
@@ -70,7 +79,7 @@ function ModifierPickerBody({
   pauseLabel?: string;
   formatPrice: (amount: number | string) => string;
   allowCustom: boolean;
-  onConfirm: (modifierIds: string[], modifierLabel: string, portion?: Portion, weightGrams?: number, diner?: DinerAssignment, weighing?: Weighing) => void;
+  onConfirm: (modifierIds: string[], modifierLabel: string, portion?: Portion, weightGrams?: number, diner?: DinerAssignment, weighing?: Weighing, comboSelections?: { componentItemId: string; quantity: number }[]) => void;
 }) {
   const fmt = useStaffFormat();
   const { t } = useI18n();
@@ -90,6 +99,13 @@ function ModifierPickerBody({
   const [selected, setSelected] = useState<Record<string, Set<string>>>(() => defaultSelection(item));
   const [seatInput, setSeatInput] = useState("");
   const [allergyInput, setAllergyInput] = useState("");
+  // Choice-combo picks: componentItemId -> quantity (same component can
+  // be picked repeatedly until the combo's max total is reached).
+  const [comboQty, setComboQty] = useState<Record<string, number>>({});
+  const comboTotal = Object.values(comboQty).reduce((n, q) => n + q, 0);
+  const comboSelections = Object.entries(comboQty)
+    .filter(([, q]) => q > 0)
+    .map(([componentItemId, quantity]) => ({ componentItemId, quantity }));
 
   const groups = item.modifierGroups.map((g) => g.modifierGroup);
 
@@ -108,6 +124,17 @@ function ModifierPickerBody({
   };
 
   const handleConfirm = () => {
+    // Choice-combo bounds (server re-validates): total picks must sit
+    // between the combo's min and max.
+    if ((item.comboMaxSelect ?? 0) > 0 && comboTotal < (item.comboMinSelect ?? 0)) {
+      toast.error(
+        t("Choose at least {min} option(s) for {name}", {
+          min: item.comboMinSelect ?? 0,
+          name: item.name,
+        }),
+      );
+      return;
+    }
     let weightGrams: number | undefined;
     let weighing: Weighing | undefined;
     if (item.soldByWeight) {
@@ -165,11 +192,23 @@ function ModifierPickerBody({
       }
     }
     const allSelected = groups.flatMap((g) => [...(selected[g.id] ?? [])]);
-    const label = groups
+    const modifierLabel = groups
       .flatMap((g) => [...(selected[g.id] ?? [])].map((id) => g.modifiers.find((m) => m.id === id)?.name))
       .filter(Boolean)
       .join(", ");
-    onConfirm(allSelected, label, portion, weightGrams, diner, weighing);
+    const picksLabel = comboSelections
+      .map((s) => `${s.quantity}× ${item.comboComponents?.find((c) => c.componentItemId === s.componentItemId)?.name ?? s.componentItemId}`)
+      .join(", ");
+    const label = [modifierLabel, picksLabel].filter(Boolean).join(", ");
+    onConfirm(
+      allSelected,
+      label,
+      portion,
+      weightGrams,
+      diner,
+      weighing,
+      comboSelections.length > 0 ? comboSelections : undefined,
+    );
   };
 
   return (
@@ -283,6 +322,69 @@ function ModifierPickerBody({
             })()}
           </div>
         )}
+        {(item.comboMaxSelect ?? 0) > 0 && (item.comboComponents?.length ?? 0) > 0 && (
+          <div className="flex flex-col gap-2" role="group" aria-label={item.name}>
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-medium text-foreground">{item.name}</h3>
+              <span className="text-xs text-muted-foreground" aria-live="polite">
+                {t("{count} of {max} selected", { count: comboTotal, max: item.comboMaxSelect ?? 0 })}
+              </span>
+            </div>
+            <div className="flex flex-col gap-1.5">
+              {item.comboComponents!.map((c) => {
+                const qty = comboQty[c.componentItemId] ?? 0;
+                return (
+                  <div
+                    key={c.componentItemId}
+                    className="flex items-center justify-between gap-2 rounded-lg border border-border px-3 py-2"
+                  >
+                    <span className="min-w-0">
+                      <span className="block truncate text-sm font-medium text-foreground">{c.name}</span>
+                      {c.unavailable && (
+                        <span className="block text-xs font-medium text-destructive">{t("Not available")}</span>
+                      )}
+                    </span>
+                    <span className="flex shrink-0 items-center gap-1">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="icon"
+                        className="h-11 w-11"
+                        aria-label={t("Remove one {name}", { name: c.name })}
+                        disabled={qty <= 0}
+                        onClick={() =>
+                          setComboQty((prev) => ({
+                            ...prev,
+                            [c.componentItemId]: Math.max(0, (prev[c.componentItemId] ?? 0) - 1),
+                          }))
+                        }
+                      >
+                        <Minus className="h-4 w-4" />
+                      </Button>
+                      <span className="w-8 text-center text-sm tabular-nums" aria-label={t("Quantity")}>{qty}</span>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="icon"
+                        className="h-11 w-11"
+                        aria-label={t("Add one {name}", { name: c.name })}
+                        disabled={c.unavailable || comboTotal >= (item.comboMaxSelect ?? 0)}
+                        onClick={() =>
+                          setComboQty((prev) => ({
+                            ...prev,
+                            [c.componentItemId]: (prev[c.componentItemId] ?? 0) + 1,
+                          }))
+                        }
+                      >
+                        <Plus className="h-4 w-4" />
+                      </Button>
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
         <div className="flex flex-col gap-2">
           <h3 className="text-sm font-medium text-foreground">{t("Diner")}</h3>
           <div className="grid grid-cols-[7rem_1fr] gap-2">
@@ -370,7 +472,7 @@ export function ModifierPickerDialog({
   formatPrice?: (amount: number | string) => string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onConfirm: (modifierIds: string[], modifierLabel: string, portion?: Portion, weightGrams?: number, diner?: DinerAssignment, weighing?: Weighing) => void;
+  onConfirm: (modifierIds: string[], modifierLabel: string, portion?: Portion, weightGrams?: number, diner?: DinerAssignment, weighing?: Weighing, comboSelections?: { componentItemId: string; quantity: number }[]) => void;
   allowCustom?: boolean;
 }) {
   const fmt = useStaffFormat();
@@ -384,8 +486,8 @@ export function ModifierPickerDialog({
             pauseLabel={pauseLabel}
             formatPrice={formatPrice ?? fmt.currency}
             allowCustom={allowCustom}
-            onConfirm={(modifierIds, label, portion, weightGrams, diner, weighing) => {
-              onConfirm(modifierIds, label, portion, weightGrams, diner, weighing);
+            onConfirm={(modifierIds, label, portion, weightGrams, diner, weighing, comboSelections) => {
+              onConfirm(modifierIds, label, portion, weightGrams, diner, weighing, comboSelections);
               onOpenChange(false);
             }}
           />

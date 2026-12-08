@@ -41,6 +41,9 @@ export function planStockUsage(
     quantity: number;
     // Total recorded grams for this line (weighed lines only).
     weightGrams?: number | null;
+    // Choice-combo picks frozen on the line; when present they expand
+    // instead of the combo's fixed recipe quantities.
+    comboSelections?: { componentItemId: string; quantity: number }[];
   }[],
   items: ReadonlyMap<string, PlanItem>,
   combos: readonly PlanCombo[],
@@ -59,13 +62,36 @@ export function planStockUsage(
   // Recorded grams per leaf item (weighed lines only; combos cannot be
   // weighed, so grams only ever attach to direct leaf lines).
   const gramsByItem = new Map<string, number>();
+  // Expand combos into leaf units, recursively: a component may itself
+  // be a combo, in which case its fixed recipe quantities apply (frozen
+  // picks only exist at the top level a buyer ordered). `seen` guards
+  // against component cycles a bad edit could create (A -> B -> A); a
+  // cycling component falls back to a leaf unit for the pass below.
+  const expand = (id: string, qty: number, seen: ReadonlySet<string>) => {
+    const it = items.get(id);
+    if (it?.isCombo && !seen.has(id)) {
+      const comps = componentsByCombo.get(id) ?? [];
+      if (comps.length) {
+        const next = new Set(seen).add(id);
+        for (const c of comps)
+          expand(c.componentItemId, c.quantity * qty, next);
+        return;
+      }
+    }
+    add(id, qty);
+  };
   for (const line of lines) {
     if (line.quantity <= 0) continue;
     const item = items.get(line.menuItemId);
-    if (item?.isCombo) {
-      for (const c of componentsByCombo.get(item.id) ?? []) {
-        add(c.componentItemId, c.quantity * line.quantity);
+    // Frozen picks on the line are the source of truth: expand them even
+    // if the combo has since been edited or retired (isCombo now false).
+    if (line.comboSelections?.length) {
+      const seen = new Set([line.menuItemId]);
+      for (const sel of line.comboSelections) {
+        expand(sel.componentItemId, sel.quantity * line.quantity, seen);
       }
+    } else if (item?.isCombo) {
+      expand(line.menuItemId, line.quantity, new Set());
     } else {
       add(line.menuItemId, line.quantity);
       if (line.weightGrams) {

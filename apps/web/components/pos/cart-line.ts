@@ -1,3 +1,9 @@
+/** Quantity picks on a choice-combo line (component menu item + count). */
+export interface ComboSelection {
+  componentItemId: string;
+  quantity: number;
+}
+
 export interface CartLine {
   key: string;
   menuItemId: string;
@@ -6,6 +12,7 @@ export interface CartLine {
   quantity: number;
   modifierIds: string[];
   modifierLabel?: string;
+  comboSelections?: ComboSelection[];
   portion?: Portion;
   // Weighed lines: grams weighed at the till. Quantity stays 1 and
   // unitPrice is the weighed charge (server recomputes authoritatively).
@@ -53,9 +60,15 @@ export function cartLineName(line: CartLine, t: (key: string) => string = (key) 
   return `${name} (${label})`;
 }
 
-export function cartLineKey(menuItemId: string, modifierIds: string[], portion?: Portion, courseId?: string, weightGrams?: number, seatNumber?: number, allergyNote?: string, grossWeightGrams?: number, tareWeightGrams?: number): string {
+export function cartLineKey(menuItemId: string, modifierIds: string[], portion?: Portion, courseId?: string, weightGrams?: number, seatNumber?: number, allergyNote?: string, grossWeightGrams?: number, tareWeightGrams?: number, comboSelections?: ComboSelection[]): string {
   const p = portion ? `${portion.kind}:${portion.customLabel ?? ""}:${portion.customPrice ?? ""}` : "";
   const w = weightGrams != null ? `w:${weightGrams}` : "";
   const g = grossWeightGrams != null ? `g:${grossWeightGrams}:${tareWeightGrams ?? 0}` : "";
-  return `${menuItemId}::${[...modifierIds].sort().join(",")}::${p}::${courseId ?? ""}::${w}::${seatNumber ?? ""}::${allergyNote ?? ""}::${g}`;
+  const c = comboSelections?.length
+    ? `c:${[...comboSelections]
+        .sort((a, b) => a.componentItemId.localeCompare(b.componentItemId))
+        .map((s) => `${s.componentItemId}x${s.quantity}`)
+        .join(",")}`
+    : "";
+  return `${menuItemId}::${[...modifierIds].sort().join(",")}::${p}::${courseId ?? ""}::${w}::${seatNumber ?? ""}::${allergyNote ?? ""}::${g}::${c}`;
 }

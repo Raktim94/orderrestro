@@ -32,6 +32,9 @@ interface PublicMenuItem {
   price: string;
   soldByWeight?: boolean;
   weightPricePerKg?: string | null;
+  comboMinSelect?: number;
+  comboMaxSelect?: number;
+  comboComponents?: { componentItemId: string; componentItem: { name: string } }[];
   taxRatePercent: string;
   pausedUntil: string | null;
   isVeg: boolean;
@@ -59,6 +62,7 @@ interface CartLine {
   weightGrams?: number;
   grossWeightGrams?: number;
   tareWeightGrams?: number;
+  comboSelections?: { componentItemId: string; quantity: number }[];
 }
 
 interface PublicStatus {
@@ -294,6 +298,7 @@ export default function PublicMenuPage({
             : {}),
         }
       : {}),
+    ...(l.comboSelections?.length ? { comboSelections: l.comboSelections } : {}),
   }));
   const orderRequest = { items, payment: payChoice, guestName };
   const placeOrder = useMutation({
@@ -363,9 +368,16 @@ export default function PublicMenuPage({
     extra: number,
     weightGrams?: number,
     weighing?: { grossWeightGrams: number; tareWeightGrams: number },
+    comboSelections?: { componentItemId: string; quantity: number }[],
   ) => {
     if (pauseLabels.has(item.id)) return;
-    const key = `${item.id}:${[...modifierIds].sort().join(",")}:${weightGrams ?? ""}:${weighing?.grossWeightGrams ?? ""}:${weighing?.tareWeightGrams ?? ""}`;
+    const comboKey = comboSelections?.length
+      ? `:${[...comboSelections]
+          .sort((a, b) => a.componentItemId.localeCompare(b.componentItemId))
+          .map((s) => `${s.componentItemId}x${s.quantity}`)
+          .join(",")}`
+      : "";
+    const key = `${item.id}:${[...modifierIds].sort().join(",")}${comboKey}:${weightGrams ?? ""}:${weighing?.grossWeightGrams ?? ""}:${weighing?.tareWeightGrams ?? ""}`;
     // Weighed lines are quantity-1 by construction: each weighing is its
     // own line (the shared picker collects grams whenever the item is
     // sold by weight; the server prices per kg authoritatively).
@@ -396,12 +408,13 @@ export default function PublicMenuPage({
           weightGrams,
           grossWeightGrams: weighing?.grossWeightGrams,
           tareWeightGrams: weighing?.tareWeightGrams,
+          comboSelections,
         },
       ];
     });
   };
   const handleAdd = (item: PublicMenuItem) => {
-    if (item.soldByWeight || item.modifierGroups.length > 0) setPickerItem(item);
+    if (item.soldByWeight || (item.comboMaxSelect ?? 0) > 0 || item.modifierGroups.length > 0) setPickerItem(item);
     else addLine(item, [], "", 0);
   };
   const removeOne = (itemId: string) =>
@@ -693,18 +706,29 @@ export default function PublicMenuPage({
       )}
 
       <ModifierPickerDialog
-        item={data?.categories.flatMap(c => c.items).find(i => i.id === pickerItem?.id) ?? null}
+        item={(() => {
+          const found = data?.categories.flatMap(c => c.items).find(i => i.id === pickerItem?.id);
+          return found
+            ? {
+                ...found,
+                comboComponents: (found.comboComponents ?? []).map((c) => ({
+                  componentItemId: c.componentItemId,
+                  name: c.componentItem.name,
+                })),
+              }
+            : null;
+        })()}
         pauseLabel={pickerItem ? pauseLabels.get(pickerItem.id) : undefined}
         formatPrice={formatPrice}
         open={!!pickerItem}
         onOpenChange={(open) => !open && setPickerItem(null)}
-        onConfirm={(ids, label, _portion, weightGrams, _diner, weighing) => {
+        onConfirm={(ids, label, _portion, weightGrams, _diner, weighing, comboSelections) => {
           if (!pickerItem) return;
           const extra = ids.reduce((sum, id) => {
             const m = pickerItem.modifierGroups.flatMap((g) => g.modifierGroup.modifiers).find((x) => x.id === id);
             return sum + (m ? Number(m.priceAdjustment) : 0);
           }, 0);
-          addLine(pickerItem, ids, label, extra, weightGrams, weighing);
+          addLine(pickerItem, ids, label, extra, weightGrams, weighing, comboSelections);
         }}
       />
 

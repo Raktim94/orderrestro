@@ -156,7 +156,11 @@ export class OrdersService {
   async listOpen(branchId: string, tableId?: string) {
     return this.prisma.order.findMany({
       where: { branchId, status: 'OPEN', ...(tableId ? { tableId } : {}) },
-      include: { table: true, items: true, customer: true },
+      include: {
+        table: true,
+        items: { include: { modifiers: true, comboComponents: true } },
+        customer: true,
+      },
       orderBy: { createdAt: 'desc' },
     });
   }
@@ -167,7 +171,9 @@ export class OrdersService {
       include: {
         table: true,
         customer: true,
-        items: { include: { modifiers: true, menuItem: true } },
+        items: {
+          include: { modifiers: true, comboComponents: true, menuItem: true },
+        },
         kots: { include: { items: true, station: true } },
         payments: true,
       },
@@ -198,7 +204,7 @@ export class OrdersService {
       include: {
         table: true,
         customer: true,
-        items: { include: { modifiers: true } },
+        items: { include: { modifiers: true, comboComponents: true } },
         payments: true,
         branch: { include: { restaurant: true } },
       },
@@ -377,6 +383,7 @@ export class OrdersService {
       menuItemById,
     );
     const courseById = await this.coursesById(branchId);
+    const comboByCombo = await this.comboComponentsFor(branchId, menuItemById);
     const lineInputs = dto.items.map((cartItem) =>
       this.buildLine(
         cartItem,
@@ -386,6 +393,7 @@ export class OrdersService {
         channel !== 'ONLINE',
         recipeVersionByStockIng,
         courseById,
+        comboByCombo,
       ),
     );
     // Historical (offline-synced) sales keep a zero charge: they already
@@ -599,6 +607,17 @@ export class OrdersService {
                   priceAdjSnapshot: m.priceAdjustment,
                 })),
               },
+              ...(line.comboSelections?.length
+                ? {
+                    comboComponents: {
+                      create: line.comboSelections.map((s) => ({
+                        componentItemId: s.componentItemId,
+                        nameSnapshot: s.nameSnapshot,
+                        quantity: s.quantity,
+                      })),
+                    },
+                  }
+                : {}),
             })),
           },
         },
@@ -773,6 +792,7 @@ export class OrdersService {
       menuItemById,
     );
     const courseById = await this.coursesById(branchId);
+    const comboByCombo = await this.comboComponentsFor(branchId, menuItemById);
     const lineInputs = items.map((cartItem) =>
       this.buildLine(
         cartItem,
@@ -782,6 +802,7 @@ export class OrdersService {
         !options.websiteOnly && !options.enforceModifierLimits,
         recipeVersionByStockIng,
         courseById,
+        comboByCombo,
       ),
     );
 
@@ -818,6 +839,17 @@ export class OrdersService {
                   priceAdjSnapshot: m.priceAdjustment,
                 })),
               },
+              ...(line.comboSelections?.length
+                ? {
+                    comboComponents: {
+                      create: line.comboSelections.map((s) => ({
+                        componentItemId: s.componentItemId,
+                        nameSnapshot: s.nameSnapshot,
+                        quantity: s.quantity,
+                      })),
+                    },
+                  }
+                : {}),
             },
           }),
         ),
@@ -2240,7 +2272,11 @@ export class OrdersService {
   ) {
     const order = await this.prisma.order.findFirst({
       where: { id: orderId, branchId },
-      include: { items: true, customer: true, payments: true },
+      include: {
+        items: { include: { comboComponents: true } },
+        customer: true,
+        payments: true,
+      },
     });
     if (!order) throw new NotFoundException('Order not found');
 
@@ -2542,6 +2578,10 @@ export class OrdersService {
             menuItemId: item.menuItemId,
             quantity: item.quantity,
             weightGrams: item.weightGrams ?? undefined,
+            comboSelections: item.comboComponents.map((c) => ({
+              componentItemId: c.componentItemId,
+              quantity: c.quantity,
+            })),
           })),
         );
         stockSkipped = deduction.skipped;
@@ -3145,13 +3185,14 @@ export class OrdersService {
       if (dto.returnedItems?.length) {
         const items = await tx.orderItem.findMany({
           where: { orderId },
-          include: { stockReturns: true },
+          include: { stockReturns: true, comboComponents: true },
         });
         const byId = new Map(items.map((i) => [i.id, i]));
         const lines: {
           menuItemId: string;
           quantity: number;
           weightGrams?: number | null;
+          comboSelections?: { componentItemId: string; quantity: number }[];
         }[] = [];
         for (const ret of dto.returnedItems) {
           const item = byId.get(ret.orderItemId);
@@ -3187,6 +3228,13 @@ export class OrdersService {
               item.weightGrams != null && item.quantity > 0
                 ? Math.round((item.weightGrams * ret.quantity) / item.quantity)
                 : undefined,
+            // Frozen picks are per combo unit; the stock plan multiplies
+            // them by the returned quantity itself, so pass them as-is.
+            // (Scaling here too would restore only ret/item of the share.)
+            comboSelections: item.comboComponents.map((c) => ({
+              componentItemId: c.componentItemId,
+              quantity: c.quantity,
+            })),
           });
         }
         await this.inventory.restoreForReturn(
@@ -3373,7 +3421,7 @@ export class OrdersService {
       const order = await tx.order.findFirst({
         where: { id: orderId, branchId },
         include: {
-          items: { include: { modifiers: true } },
+          items: { include: { modifiers: true, comboComponents: true } },
           payments: { select: { id: true } },
         },
       });
@@ -3476,6 +3524,17 @@ export class OrdersService {
                 priceAdjSnapshot: m.priceAdjSnapshot,
               })),
             },
+            ...(item.comboComponents.length > 0
+              ? {
+                  comboComponents: {
+                    create: item.comboComponents.map((c) => ({
+                      componentItemId: c.componentItemId,
+                      nameSnapshot: c.nameSnapshot,
+                      quantity: c.quantity,
+                    })),
+                  },
+                }
+              : {}),
           },
         });
       }
@@ -3567,6 +3626,10 @@ export class OrdersService {
     courseById: Map<
       string,
       { id: string; name: string; sortOrder: number; isActive: boolean }
+    > = new Map(),
+    comboByCombo: Map<
+      string,
+      { componentItemId: string; name: string; available?: boolean }[]
     > = new Map(),
   ) {
     const menuItem = menuItemById.get(cartItem.menuItemId);
@@ -3687,6 +3750,57 @@ export class OrdersService {
       portionSuffix = ` (${cartItem.customLabel || 'Custom'})`;
     }
 
+    // Choice-combo picks: validated against the combo's own components
+    // and its min/max total, then snapshotted onto the line. Fixed-recipe
+    // combos (comboMaxSelect = 0) take no picks.
+    let comboSelections:
+      | {
+          componentItemId: string;
+          quantity: number;
+          nameSnapshot: string;
+        }[]
+      | null = null;
+    const requestedPicks = cartItem.comboSelections ?? [];
+    if (menuItem.comboMaxSelect > 0) {
+      const allowed = comboByCombo.get(menuItem.id) ?? [];
+      const aggregated = new Map<string, number>();
+      for (const sel of requestedPicks) {
+        aggregated.set(
+          sel.componentItemId,
+          (aggregated.get(sel.componentItemId) ?? 0) + sel.quantity,
+        );
+      }
+      const total = [...aggregated.values()].reduce((n, q) => n + q, 0);
+      if (total < menuItem.comboMinSelect || total > menuItem.comboMaxSelect) {
+        throw new BadRequestException(
+          `Choose between ${menuItem.comboMinSelect} and ${menuItem.comboMaxSelect} items for ${menuItem.name}`,
+        );
+      }
+      comboSelections = [...aggregated.entries()].map(
+        ([componentItemId, quantity]) => {
+          const component = allowed.find(
+            (c) => c.componentItemId === componentItemId,
+          );
+          if (!component) {
+            throw new BadRequestException(
+              'A combo pick is not part of this combo',
+            );
+          }
+          if (component.available === false) {
+            throw new BadRequestException(
+              `${component.name} is not available right now`,
+            );
+          }
+          return { componentItemId, quantity, nameSnapshot: component.name };
+        },
+      );
+      if (comboSelections.length === 0) comboSelections = null;
+    } else if (requestedPicks.length > 0) {
+      throw new BadRequestException(
+        `${menuItem.name} does not take combo picks`,
+      );
+    }
+
     const selectedModifiers = cartItem.modifierIds.map((id) => {
       const modifier = modifierById.get(id);
       if (!modifier) throw new BadRequestException('Modifier not found');
@@ -3745,7 +3859,48 @@ export class OrdersService {
       },
       weighted,
       course,
+      comboSelections,
     };
+  }
+
+  // Combo definitions for the combo items in a cart, fetched once per
+  // order (like recipe versions) so buildLine stays pure. Keyed by the
+  // combo menu item id; each entry is a pickable component.
+  private async comboComponentsFor(
+    branchId: string,
+    menuItemById: Map<string, { id: string; isCombo: boolean }>,
+  ): Promise<
+    Map<string, { componentItemId: string; name: string; available: boolean }[]>
+  > {
+    const comboIds = [...menuItemById.values()]
+      .filter((m) => m.isCombo)
+      .map((m) => m.id);
+    if (comboIds.length === 0) return new Map();
+    const rows = await this.prisma.comboComponent.findMany({
+      where: { comboItemId: { in: comboIds }, comboItem: { branchId } },
+      include: {
+        componentItem: {
+          select: { name: true, isActive: true, pausedUntil: true },
+        },
+      },
+    });
+    const now = new Date();
+    const map = new Map<
+      string,
+      { componentItemId: string; name: string; available: boolean }[]
+    >();
+    for (const r of rows) {
+      const c = r.componentItem;
+      const list = map.get(r.comboItemId) ?? [];
+      list.push({
+        componentItemId: r.componentItemId,
+        name: c.name,
+        // Same availability rule as top-level items (item-availability).
+        available: c.isActive && !(c.pausedUntil && c.pausedUntil > now),
+      });
+      map.set(r.comboItemId, list);
+    }
+    return map;
   }
 
   // Next number for today: highest existing sequence + 1, not a row count. A

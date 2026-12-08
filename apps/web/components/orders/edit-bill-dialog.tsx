@@ -124,6 +124,11 @@ export function EditBillDialog({
                             {item.modifiers.map((m) => m.nameSnapshot).join(", ")}
                           </p>
                         )}
+                        {(item.comboComponents?.length ?? 0) > 0 && (
+                          <p className="truncate text-xs text-muted-foreground">
+                            {item.comboComponents!.map((c) => `${c.quantity * item.quantity}× ${c.nameSnapshot}`).join(", ")}
+                          </p>
+                        )}
                         {locked && (
                           <p className="text-xs text-warning">{translate("Kitchen has started this — can't change it")}</p>
                         )}

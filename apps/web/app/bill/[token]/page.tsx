@@ -40,6 +40,7 @@ interface PublicBillResponse {
       unitPriceSnapshot: number;
       lineTotal: number;
       modifiers: { nameSnapshot: string; priceAdjSnapshot: number }[];
+      comboComponents?: { nameSnapshot: string; quantity: number }[];
     }[];
     payments: { method: string; amount: number }[];
   };
@@ -149,6 +150,11 @@ export default function PublicBillPage({ params }: { params: Promise<{ token: st
                         {item.modifiers.map((m, j) => (
                           <div key={j} className="text-xs text-muted-foreground">
                             + {m.nameSnapshot}
+                          </div>
+                        ))}
+                        {(item.comboComponents ?? []).map((c, j) => (
+                          <div key={`c-${j}`} className="text-xs text-muted-foreground">
+                            {c.quantity * item.quantity}x {c.nameSnapshot}
                           </div>
                         ))}
                       </td>

@@ -76,6 +76,7 @@ interface ReceiptOrder {
     grossWeightGrams?: number | null;
     tareWeightGrams?: number | null;
     modifiers: { nameSnapshot: string; priceAdjSnapshot: number }[];
+    comboComponents?: { nameSnapshot: string; quantity: number }[];
   }[];
   payments: {
     method: string;
@@ -128,9 +129,14 @@ export function buildReceiptHtml({
       const modifierLines = item.modifiers
         .map((m) => `<div class="sub">+ ${esc(m.nameSnapshot)}</div>`)
         .join('');
+      const comboLines = (item.comboComponents ?? [])
+        .map(
+          (c) => `<div class="sub">${c.quantity}x ${esc(c.nameSnapshot)}</div>`,
+        )
+        .join('');
       return `
         <tr>
-          <td>${esc(item.nameSnapshot)}${modifierLines}${
+          <td>${esc(item.nameSnapshot)}${modifierLines}${comboLines}${
             item.weightGrams != null
               ? `<div class="sub">${item.grossWeightGrams != null ? `Gross ${item.grossWeightGrams} g · Tare ${item.tareWeightGrams ?? 0} g · Net ` : ''}${item.weightGrams} g @ ${esc(money(item.weightPricePerKgSnapshot ?? 0))}/kg</div>`
               : ''

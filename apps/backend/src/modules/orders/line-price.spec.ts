@@ -312,3 +312,127 @@ describe('per-diner seat/allergy passthrough', () => {
     expect(build({}).seat).toEqual({ seatNumber: null, allergyNote: null });
   });
 });
+
+describe('choice-combo picks in buildLine', () => {
+  const comboItem = {
+    ...(menuItem as unknown as Record<string, unknown>),
+    id: 'combo1',
+    name: 'Fun Meal',
+    price: 460,
+    taxRatePercent: 0,
+    isCombo: true,
+    comboMinSelect: 4,
+    comboMaxSelect: 4,
+    soldByWeight: false,
+  } as never;
+  const components = new Map([
+    [
+      'combo1',
+      [
+        { componentItemId: 'onion', name: 'Onion Pizza' },
+        { componentItemId: 'corn', name: 'Golden Corn Pizza' },
+      ],
+    ],
+  ]);
+  const build = (cart: Record<string, unknown>) =>
+    (svc() as any).buildLine(
+      { menuItemId: 'combo1', quantity: 1, modifierIds: [], ...cart },
+      new Map([['combo1', comboItem]]),
+      new Map(),
+      'INCLUSIVE',
+      false,
+      new Map(),
+      new Map(),
+      components,
+    );
+
+  it('aggregates repeated picks of the same component', () => {
+    const line = build({
+      comboSelections: [
+        { componentItemId: 'onion', quantity: 2 },
+        { componentItemId: 'onion', quantity: 1 },
+        { componentItemId: 'corn', quantity: 1 },
+      ],
+    });
+    expect(line.comboSelections).toEqual([
+      { componentItemId: 'onion', quantity: 3, nameSnapshot: 'Onion Pizza' },
+      {
+        componentItemId: 'corn',
+        quantity: 1,
+        nameSnapshot: 'Golden Corn Pizza',
+      },
+    ]);
+    expect(line.priced.lineTotal).toBe(460);
+  });
+
+  it('rejects totals outside the min/max and unknown components', () => {
+    expect(() =>
+      build({ comboSelections: [{ componentItemId: 'onion', quantity: 3 }] }),
+    ).toThrow(/Choose between 4 and 4/);
+    expect(() =>
+      build({ comboSelections: [{ componentItemId: 'onion', quantity: 5 }] }),
+    ).toThrow(/Choose between 4 and 4/);
+    expect(() =>
+      build({
+        comboSelections: [
+          { componentItemId: 'onion', quantity: 3 },
+          { componentItemId: 'nope', quantity: 1 },
+        ],
+      }),
+    ).toThrow(/not part of this combo/);
+    expect(() => build({})).toThrow(/Choose between 4 and 4/);
+  });
+
+  it('rejects picks of a component that is not available right now', () => {
+    const paused = new Map([
+      [
+        'combo1',
+        [
+          { componentItemId: 'onion', name: 'Onion Pizza', available: false },
+          {
+            componentItemId: 'corn',
+            name: 'Golden Corn Pizza',
+            available: true,
+          },
+        ],
+      ],
+    ]);
+    expect(() =>
+      (svc() as any).buildLine(
+        {
+          menuItemId: 'combo1',
+          quantity: 1,
+          modifierIds: [],
+          comboSelections: [
+            { componentItemId: 'onion', quantity: 2 },
+            { componentItemId: 'corn', quantity: 2 },
+          ],
+        },
+        new Map([['combo1', comboItem]]),
+        new Map(),
+        'INCLUSIVE',
+        false,
+        new Map(),
+        new Map(),
+        paused,
+      ),
+    ).toThrow(/Onion Pizza is not available right now/);
+  });
+
+  it('rejects picks on a non-choice item', () => {
+    expect(() =>
+      (svc() as any).buildLine(
+        {
+          menuItemId: 'm1',
+          quantity: 1,
+          modifierIds: [],
+          comboSelections: [{ componentItemId: 'onion', quantity: 1 }],
+        },
+        new Map([['m1', menuItem]]),
+        new Map(),
+        'INCLUSIVE',
+        false,
+      ),
+    ).toThrow(/does not take combo picks/);
+  });
+});

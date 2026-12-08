@@ -62,6 +62,10 @@ export class PublicBillService {
             nameSnapshot: m.nameSnapshot,
             priceAdjSnapshot: Number(m.priceAdjSnapshot),
           })),
+          comboComponents: item.comboComponents.map((c) => ({
+            nameSnapshot: c.nameSnapshot,
+            quantity: c.quantity,
+          })),
         })),
         payments: order.payments.map((p) => ({
           method: p.method,
