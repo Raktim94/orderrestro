@@ -182,6 +182,7 @@ export interface OrderDetail {
     lineTotal: string;
     kitchenNote: string | null;
     modifiers: { id: string; nameSnapshot: string; priceAdjSnapshot: string }[];
+    comboComponents?: { nameSnapshot: string; quantity: number }[];
   }[];
   kots: {
     id: string;

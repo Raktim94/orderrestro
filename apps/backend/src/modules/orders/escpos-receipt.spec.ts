@@ -85,6 +85,7 @@ const order = {
       lineTotal: 25,
       taxRateSnapshot: 10,
       modifiers: [{ nameSnapshot: 'Sin gluten', priceAdjSnapshot: 0 }],
+      comboComponents: [{ nameSnapshot: 'Onion Pizza', quantity: 2 }],
     },
     {
       nameSnapshot: 'Crema Catalana',
@@ -130,6 +131,7 @@ describe('receipt job', () => {
       'Paella Valenciana con mariscos y azafrán de La Mancha',
     );
     expect(text).toContain('+ Sin gluten');
+    expect(text).toContain('2x Onion Pizza');
     expect(text).toContain('2 x €12.50');
     expect(text).toContain('€25.00');
     expect(text).toContain('IVA');
@@ -243,6 +245,7 @@ describe('kitchen ticket job', () => {
         quantity: 2,
         kitchenNote: 'Sin azafrán, alergia',
         modifiers: [{ nameSnapshot: 'Sin gluten' }],
+        comboComponents: [{ nameSnapshot: 'Onion Pizza', quantity: 4 }],
       },
       {
         nameSnapshot: 'Crema Catalana',
@@ -265,6 +268,7 @@ describe('kitchen ticket job', () => {
     expect(text).toContain('18/10/2026');
     expect(text).toContain('2 x Paella Valenciana');
     expect(text).toContain('+ Sin gluten');
+    expect(text).toContain('4x Onion Pizza');
     expect(text).toContain('NOTE: Sin azafrán, alergia');
     expect(text).toContain('1 x Crema Catalana');
     expect(text).toContain('2 line(s), 3 item(s)');

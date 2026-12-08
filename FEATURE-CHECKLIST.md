@@ -18,7 +18,7 @@ partially built, the note says what's missing.
 | SKU support | Planned | No SKU field on MenuItem |
 | Variants/sizes | Planned | No variant model on MenuItem |
 | Add-ons/modifiers | Shipped | Modifier groups + modifiers, min/max, defaults |
-| Combo/bundle products | Shipped | `ComboComponent`, combo builder UI |
+| Combo/bundle products | Shipped | `ComboComponent`, combo builder UI; customer-choice combos with per-component quantities between a min/max total, snapshotted per line |
 | Item notes | Planned | No per-item note field on OrderItem |
 | Special cooking instructions | Planned | Kitchen notes exist at KOT level, not per-item |
 | Quantity adjustment | Shipped | Cart qty stepper |

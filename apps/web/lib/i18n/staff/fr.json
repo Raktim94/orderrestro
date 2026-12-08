@@ -3826,5 +3826,15 @@
   "Could not transfer items": "Impossible de transférer les articles",
   "Destination bill": "Addition de destination",
   "Move {moving} to bill #{orderNumber}": "Déplacer {moving} vers l’addition #{orderNumber}",
-  "Transfer items": "Transférer des articles"
+  "Transfer items": "Transférer des articles",
+  "Add at least one component before saving a customer-choice combo": "Ajoutez au moins un composant avant d’enregistrer une formule au choix du client",
+  "Customer choice": "Choix du client",
+  "Customers pick components with quantities. The same component can be picked more than once.": "Les clients choisissent des composants avec des quantités. Le même composant peut être choisi plusieurs fois.",
+  "Every sale includes exactly these components in these quantities.": "Chaque vente inclut exactement ces composants dans ces quantités.",
+  "Fixed recipe": "Recette fixe",
+  "Maximum picks": "Maximum de choix",
+  "Maximum picks must be at least 1": "Le maximum de choix doit être d’au moins 1",
+  "Minimum picks": "Minimum de choix",
+  "Minimum picks cannot be greater than maximum picks": "Le minimum de choix ne peut pas dépasser le maximum",
+  "{count} of {max} selected": "{count} sur {max} sélectionnés"
 }

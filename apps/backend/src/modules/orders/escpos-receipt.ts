@@ -82,6 +82,7 @@ export interface EscposReceiptOrder {
     grossWeightGrams?: number | null;
     tareWeightGrams?: number | null;
     modifiers: { nameSnapshot: string; priceAdjSnapshot: number }[];
+    comboComponents?: { nameSnapshot: string; quantity: number }[];
   }[];
   payments: {
     method: string;
@@ -176,6 +177,8 @@ export function buildReceiptEscPosJob({
   for (const item of order.items) {
     w.text(item.nameSnapshot, { bold: true });
     for (const mod of item.modifiers) w.text(`  + ${mod.nameSnapshot}`);
+    for (const c of item.comboComponents ?? [])
+      w.text(`  ${c.quantity}x ${c.nameSnapshot}`);
     w.row(
       `${item.quantity} x ${money(item.unitPriceSnapshot)}`,
       money(item.lineTotal),
@@ -309,6 +312,7 @@ export interface EscposKotOrder {
     grossWeightGrams?: number | null;
     tareWeightGrams?: number | null;
     modifiers: { nameSnapshot: string }[];
+    comboComponents?: { nameSnapshot: string; quantity: number }[];
   }[];
 }
 
@@ -378,6 +382,8 @@ export function buildKotEscPosJob({
       size: 'tall',
     });
     for (const mod of item.modifiers) w.text(`    + ${mod.nameSnapshot}`);
+    for (const c of item.comboComponents ?? [])
+      w.text(`    ${c.quantity}x ${c.nameSnapshot}`);
     if (item.grossWeightGrams != null) {
       w.text(
         `    GROSS ${item.grossWeightGrams} g · TARE ${item.tareWeightGrams ?? 0} g`,

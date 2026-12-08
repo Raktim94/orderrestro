@@ -1503,6 +1503,12 @@ model MenuItem {
   barcode  String?
   isActive Boolean @default(true)
   isCombo  Boolean @default(false)
+  // Choice combos (isCombo + comboMaxSelect > 0): the buyer picks
+  // components with quantities summing between comboMinSelect and
+  // comboMaxSelect. Both 0 = fixed-recipe combo (ComboComponent.quantity
+  // per sale), the original behaviour.
+  comboMinSelect Int @default(0)
+  comboMaxSelect Int @default(0)
 
   inventoryTracking    InventoryTracking @default(NONE)
   stockIngredientId    String?
@@ -1703,6 +1709,21 @@ model ComboComponent {
 
   @@unique([comboItemId, componentItemId])
   @@map("combo_components")
+}
+
+// What the buyer actually picked on a CHOICE combo line, frozen at sale
+// time (like modifier snapshots): stock deduction/refund restore expand
+// these quantities, never the combo's current definition.
+model OrderItemComboComponent {
+  id                String    @id @default(cuid())
+  orderItemId       String
+  orderItem         OrderItem @relation(fields: [orderItemId], references: [id], onDelete: Cascade)
+  componentItemId   String
+  nameSnapshot      String
+  quantity          Int
+
+  @@index([orderItemId])
+  @@map("order_item_combo_components")
 }
 
 // ---------------------------------------------------------------------------
@@ -1953,6 +1974,7 @@ model OrderItem {
   cost         OrderItemCost?
 
   modifiers    OrderItemModifier[]
+  comboComponents OrderItemComboComponent[]
   kotItems     KotItem[]
   stockReturns OrderItemStockReturn[]
 

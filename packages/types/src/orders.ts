@@ -43,6 +43,14 @@ export const cartItemModifierSchema = z.object({
   modifierId: z.string(),
 });
 
+// Quantity picks on a CHOICE combo line (component menu item id + how many
+// of the combo's total picks it accounts for). Server validates membership
+// and the min/max total; the combo price itself never comes from the client.
+export const comboSelectionSchema = z.object({
+  componentItemId: z.string().min(1),
+  quantity: z.number().int().positive().max(999),
+});
+
 export const cartItemSchema = z.object({
   menuItemId: z.string(),
   quantity: z.number().int().positive(),
@@ -71,6 +79,9 @@ export const cartItemSchema = z.object({
   // weightGrams when both are sent.
   grossWeightGrams: z.number().int().positive().max(1_000_000).optional(),
   tareWeightGrams: z.number().int().nonnegative().max(1_000_000).optional(),
+  // Picks on a choice combo (see comboSelectionSchema). Only valid on
+  // combo items with comboMaxSelect > 0; server-validated.
+  comboSelections: z.array(comboSelectionSchema).max(50).optional(),
 });
 export type CartItemDto = z.infer<typeof cartItemSchema>;
 
@@ -189,6 +200,7 @@ export const kioskOrderSchema = z.object({
         weightGrams: z.number().int().positive().max(1_000_000).optional(),
         grossWeightGrams: z.number().int().positive().max(1_000_000).optional(),
         tareWeightGrams: z.number().int().nonnegative().max(1_000_000).optional(),
+        comboSelections: z.array(comboSelectionSchema).max(50).optional(),
       }),
     )
     .min(1)

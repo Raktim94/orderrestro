@@ -40,6 +40,7 @@ export interface KotTicket {
       seatNumber: number | null;
       allergyNote: string | null;
       modifiers: { nameSnapshot: string }[];
+      comboComponents?: { nameSnapshot: string; quantity: number }[];
     };
   }[];
   /** A change made on this phone is waiting to be sent (set on the phone only). */
@@ -155,6 +156,7 @@ export interface IncomingOrder {
     quantity: number;
     kitchenNote: string | null;
     modifiers: { nameSnapshot: string }[];
+    comboComponents?: { nameSnapshot: string; quantity: number }[];
   }[];
 }
 

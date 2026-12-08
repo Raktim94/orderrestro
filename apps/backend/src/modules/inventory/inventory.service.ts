@@ -319,6 +319,7 @@ export class InventoryService {
       menuItemId: string;
       quantity: number;
       weightGrams?: number | null;
+      comboSelections?: { componentItemId: string; quantity: number }[];
     }[],
   ): Promise<{ skipped: StockPlan['skipped'] }> {
     if (lines.length === 0) return { skipped: [] };
@@ -361,6 +362,7 @@ export class InventoryService {
       menuItemId: string;
       quantity: number;
       weightGrams?: number | null;
+      comboSelections?: { componentItemId: string; quantity: number }[];
     }[],
   ): Promise<{ restored: number }> {
     const plan = await this.planFor(tx, lines);
@@ -385,6 +387,7 @@ export class InventoryService {
       menuItemId: string;
       quantity: number;
       weightGrams?: number | null;
+      comboSelections?: { componentItemId: string; quantity: number }[];
     }[],
   ): Promise<StockPlan> {
     const ids = [...new Set(lines.map((l) => l.menuItemId))];
@@ -392,7 +395,13 @@ export class InventoryService {
       where: { comboItemId: { in: ids } },
     });
     const allIds = [
-      ...new Set([...ids, ...combos.map((c) => c.componentItemId)]),
+      ...new Set([
+        ...ids,
+        ...combos.map((c) => c.componentItemId),
+        ...lines.flatMap((l) =>
+          (l.comboSelections ?? []).map((s) => s.componentItemId),
+        ),
+      ]),
     ];
     const rows = await tx.menuItem.findMany({
       where: { id: { in: allIds } },

@@ -67,7 +67,7 @@ export function MenuScreen({
     basket.filter((l) => l.menuItemId === itemId).reduce((s, l) => s + l.quantity, 0);
 
   const add = (item: KioskMenuItem) => {
-    if (item.soldByWeight || item.modifierGroups.length > 0) setPicking(item);
+    if (item.soldByWeight || item.modifierGroups.length > 0 || (item.comboMaxSelect ?? 0) > 0) setPicking(item);
     else onAdd({ allergenInformation: item.allergenInformation, menuItemId: item.id, name: item.name, modifierIds: [], modifierLabel: "", unitPrice: unit(item) });
   };
   const addWithChoice = (item: KioskMenuItem, c: ModifierChoice) => {
@@ -83,6 +83,7 @@ export function MenuScreen({
       weightGrams: c.weightGrams,
       grossWeightGrams: c.grossWeightGrams,
       tareWeightGrams: c.tareWeightGrams,
+      ...(c.comboSelections?.length ? { comboSelections: c.comboSelections } : {}),
     });
     setPicking(null);
   };

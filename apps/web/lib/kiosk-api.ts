@@ -31,6 +31,9 @@ export interface KioskMenuItem {
   price: string;
   soldByWeight?: boolean;
   weightPricePerKg?: string | null;
+  comboMinSelect?: number;
+  comboMaxSelect?: number;
+  comboComponents?: { componentItemId: string; componentItem: { name: string; isVeg: boolean } }[];
   taxRatePercent: string;
   isVeg: boolean;
   modifierGroups: { modifierGroup: KioskModifierGroup }[];
@@ -58,7 +61,12 @@ export interface KioskOrderResult {
   orderNumber: string;
   createdAt: string;
   currency: string;
-  items: { name: string; quantity: number; lineTotal: string }[];
+  items: {
+    name: string;
+    quantity: number;
+    lineTotal: string;
+    comboComponents?: { name: string; quantity: number }[];
+  }[];
   subtotal: string;
   taxAmount: string;
   totalAmount: string;
@@ -126,7 +134,12 @@ export const kioskApi = {
     body: {
       requestId: string;
       serviceType: KioskServiceType;
-      items: { menuItemId: string; quantity: number; modifierIds: string[] }[];
+      items: {
+        menuItemId: string;
+        quantity: number;
+        modifierIds: string[];
+        comboSelections?: { componentItemId: string; quantity: number }[];
+      }[];
     },
   ) => call<KioskOrderResult>(`${token}/order`, { method: "POST", body: JSON.stringify(body) }),
 };

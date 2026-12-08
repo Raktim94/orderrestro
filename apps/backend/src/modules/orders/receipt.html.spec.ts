@@ -34,6 +34,7 @@ const base = {
         lineTotal: 11,
         taxRateSnapshot: 10,
         modifiers: [],
+        comboComponents: [{ nameSnapshot: 'Onion Pizza', quantity: 2 }],
       },
     ],
     payments: [{ method: 'CARD', amount: 11 }],
@@ -70,6 +71,7 @@ describe('receipt HTML with VERI*FACTU', () => {
       timeZone: 'America/Sao_Paulo',
     };
     const html = buildReceiptHtml(restaurant);
+    expect(html).toContain('2x Onion Pizza');
     expect(html).toMatch(/R\$\s11,00/);
     expect(html).toContain(
       base.order.createdAt.toLocaleString(restaurant.locale, {

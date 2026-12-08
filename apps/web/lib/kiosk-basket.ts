@@ -36,6 +36,7 @@ export interface BasketLine {
   weightGrams?: number;
   grossWeightGrams?: number;
   tareWeightGrams?: number;
+  comboSelections?: { componentItemId: string; quantity: number }[];
 }
 
 export const MAX_LINE_QUANTITY = 20;
@@ -45,15 +46,22 @@ export function lineKey(
   menuItemId: string,
   modifierIds: string[],
   weight?: { weightGrams?: number; grossWeightGrams?: number; tareWeightGrams?: number },
+  comboSelections?: { componentItemId: string; quantity: number }[],
 ): string {
-  return `${menuItemId}:${[...modifierIds].sort().join(",")}:${weight?.weightGrams ?? ""}:${weight?.grossWeightGrams ?? ""}:${weight?.tareWeightGrams ?? ""}`;
+  const picks = comboSelections?.length
+    ? `:${[...comboSelections]
+        .sort((a, b) => a.componentItemId.localeCompare(b.componentItemId))
+        .map((s) => `${s.componentItemId}x${s.quantity}`)
+        .join(",")}`
+    : "";
+  return `${menuItemId}:${[...modifierIds].sort().join(",")}${picks}:${weight?.weightGrams ?? ""}:${weight?.grossWeightGrams ?? ""}:${weight?.tareWeightGrams ?? ""}`;
 }
 
 export function addToBasket(
   basket: BasketLine[],
   line: Omit<BasketLine, "key" | "quantity">,
 ): BasketLine[] {
-  const baseKey = lineKey(line.menuItemId, line.modifierIds, line);
+  const baseKey = lineKey(line.menuItemId, line.modifierIds, line, line.comboSelections);
   // Weighed lines never merge into a quantity: each weighing is its own
   // line (the server only accepts quantity 1 for them). Repeated identical
   // weighings must still get distinct keys, otherwise changeQuantity /
@@ -134,6 +142,7 @@ export function toOrderItems(basket: BasketLine[]) {
             : {}),
         }
       : {}),
+    ...(l.comboSelections?.length ? { comboSelections: l.comboSelections } : {}),
   }));
 }
 

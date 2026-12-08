@@ -103,6 +103,9 @@ export class PublicKioskService {
               ...(i.tareWeightGrams != null
                 ? { tareWeightGrams: i.tareWeightGrams }
                 : {}),
+              ...(i.comboSelections?.length
+                ? { comboSelections: i.comboSelections }
+                : {}),
             })),
           },
           // ONLINE channel => category visibility + guest modifier limits
@@ -181,6 +184,7 @@ export class PublicKioskService {
         nameSnapshot: string;
         quantity: number;
         lineTotal: Prisma.Decimal;
+        comboComponents?: { nameSnapshot: string; quantity: number }[];
       }[];
     },
     currency: string,
@@ -193,6 +197,14 @@ export class PublicKioskService {
         name: i.nameSnapshot,
         quantity: i.quantity,
         lineTotal: i.lineTotal.toString(),
+        ...(i.comboComponents?.length
+          ? {
+              comboComponents: i.comboComponents.map((c) => ({
+                name: c.nameSnapshot,
+                quantity: c.quantity,
+              })),
+            }
+          : {}),
       })),
       subtotal: order.subtotal.toString(),
       taxAmount: order.taxAmount.toString(),

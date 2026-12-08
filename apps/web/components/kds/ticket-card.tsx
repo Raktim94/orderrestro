@@ -196,6 +196,11 @@ export function TicketCard({ ticket, branchId }: { ticket: KotTicket; branchId: 
                 {item.orderItem.modifiers.map((m) => m.nameSnapshot).join(", ")}
               </p>
             )}
+            {(item.orderItem.comboComponents?.length ?? 0) > 0 && (
+              <p className="text-xs text-muted-foreground">
+                {item.orderItem.comboComponents!.map((c) => `${c.quantity * item.orderItem.quantity}× ${c.nameSnapshot}`).join(", ")}
+              </p>
+            )}
             {item.orderItem.kitchenNote && (
               <p className="flex items-center gap-1 text-xs text-warning">
                 <Flame className="h-3 w-3" /> {item.orderItem.kitchenNote}

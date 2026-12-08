@@ -43,7 +43,11 @@ export class KdsService {
             customer: { select: { name: true, phone: true } },
           },
         },
-        items: { include: { orderItem: { include: { modifiers: true } } } },
+        items: {
+          include: {
+            orderItem: { include: { modifiers: true, comboComponents: true } },
+          },
+        },
       },
       orderBy: { createdAt: 'asc' },
     });
@@ -75,6 +79,9 @@ export class KdsService {
             seatNumber: true,
             allergyNote: true,
             modifiers: { select: { nameSnapshot: true } },
+            comboComponents: {
+              select: { nameSnapshot: true, quantity: true },
+            },
           },
         },
       },
