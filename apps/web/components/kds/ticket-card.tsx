@@ -57,7 +57,7 @@ function customerPhone(order: KotTicket["order"]) {
   return order.customer?.phone || null;
 }
 
-export function TicketCard({ ticket, branchId }: { ticket: KotTicket; branchId: string | null }) {
+export function TicketCard({ ticket, branchId, fastFlow = false }: { ticket: KotTicket; branchId: string | null; fastFlow?: boolean }) {
   const fmt = useStaffFormat();
   const { t } = useI18n();
   const elapsed = useElapsedMinutes(ticket.createdAt);
@@ -65,7 +65,13 @@ export function TicketCard({ ticket, branchId }: { ticket: KotTicket; branchId: 
   const setPriority = useSetKotPriority(branchId);
   const reprint = useReprintKot(branchId);
   const { note, clear: clearNote, toast } = useNoteToast();
-  const nextStatus = NEXT_STATUS[ticket.status];
+  // Fast kitchen flow (branch opt-in): a NEW/HELD ticket's main action jumps
+  // straight to PREPARING ("Start cooking") instead of ACCEPTED first. The
+  // server only allows the jump when the branch flag is on; the strict flow
+  // below is unchanged when it is off.
+  const fastTarget =
+    fastFlow && (ticket.status === "NEW" || ticket.status === "HELD") ? ("PREPARING" as const) : undefined;
+  const nextStatus = fastTarget ?? NEXT_STATUS[ticket.status];
   const isLate = elapsed >= 15;
   const isFresh = ticket.status === "NEW" && elapsed < FRESH_MINUTES;
   const [detailsOpen, setDetailsOpen] = useState(false);
@@ -267,7 +273,11 @@ export function TicketCard({ ticket, branchId }: { ticket: KotTicket; branchId: 
               );
             }}
           >
-            {updateStatus.isPending ? t("Updating…") : fmt.label(STATUS_LABEL[ticket.status])}
+            {updateStatus.isPending
+              ? t("Updating…")
+              : fastTarget
+                ? t("Start cooking")
+                : fmt.label(STATUS_LABEL[ticket.status])}
           </Button>
         )}
         {canHold && (

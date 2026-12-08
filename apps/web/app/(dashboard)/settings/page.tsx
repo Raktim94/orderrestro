@@ -77,6 +77,7 @@ export default function SettingsPage() {
 
       {data && <OnlineOrdersCard key={data.branch.id} branchId={branchId} branch={data.branch} />}
 
+      {data && <KitchenTicketsCard key={`kitchen-${data.branch.id}`} branchId={branchId} branch={data.branch} />}
 
       {data && <KioskCard key={`kiosk-${data.branch.id}`} branchId={branchId} branch={data.branch} />}
 

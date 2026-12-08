@@ -7,6 +7,7 @@ import {
 import { resolveTaxLabel, type KioskOrderDto } from '@nodedr-restaurant/types';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
+import { NotificationsService } from '../../notifications/notifications.service';
 import { assertMenuItemsAvailable } from '../menu/item-availability';
 import { OrdersService } from '../orders/orders.service';
 import { PublicMenuService } from './public-menu.service';
@@ -27,6 +28,7 @@ export class PublicKioskService {
     private readonly prisma: PrismaService,
     private readonly ordersService: OrdersService,
     private readonly publicMenu: PublicMenuService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   private async resolveBranch(kioskToken: string) {
@@ -69,6 +71,13 @@ export class PublicKioskService {
 
   async createOrder(kioskToken: string, dto: KioskOrderDto) {
     const branch = await this.resolveBranch(kioskToken);
+    // Emergency stop (Settings → Pause customer ordering): no new kiosk
+    // orders while paused; staff POS is unaffected.
+    if (branch.customerOrderingPaused) {
+      throw new BadRequestException(
+        'Online ordering is temporarily paused. Please order at the counter.',
+      );
+    }
     if (
       (dto.serviceType === 'DINE_IN' && !branch.kioskDineInEnabled) ||
       (dto.serviceType === 'TAKEAWAY' && !branch.kioskTakeawayEnabled)
@@ -109,10 +118,16 @@ export class PublicKioskService {
             })),
           },
           // ONLINE channel => category visibility + guest modifier limits
-          // are enforced. No requireAcceptance: a kiosk order goes straight
-          // to the KDS, payment is taken separately at the counter.
-          { channel: 'ONLINE', clientRequestId: dto.requestId },
+          // are enforced. Acceptance gate like QR orders: the order waits in
+          // the Incoming strip unless the branch auto-confirms, so a leaked
+          // kiosk URL can never fire kitchen tickets unreviewed.
+          {
+            channel: 'ONLINE',
+            clientRequestId: dto.requestId,
+            requireAcceptance: true,
+          },
         );
+        await this.alertOnBurst(branch.id, order.orderNumber);
         return this.present(order, branch.restaurant.currency);
       } catch (err) {
         if (
@@ -127,6 +142,36 @@ export class PublicKioskService {
         }
         throw err;
       }
+    }
+  }
+
+  /**
+   * Burst alert: many unauthenticated kiosk orders in a few minutes usually
+   * means the kiosk URL leaked or a script is firing orders. Staff get one
+   * notification (and can hit Settings → Pause customer ordering in one tap);
+   * the created-order throttle already bounds the rate itself.
+   */
+  private async alertOnBurst(branchId: string, latestOrderNumber: string) {
+    try {
+      const since = new Date(Date.now() - 5 * 60_000);
+      const recent = await this.prisma.order.count({
+        where: { branchId, type: 'KIOSK', createdAt: { gt: since } },
+      });
+      if (recent >= 10) {
+        await this.notifications.notifyByPermission(
+          branchId,
+          'settings.manage',
+          {
+            type: 'kiosk.burst',
+            title: 'Unusual burst of kiosk orders',
+            body: `${recent} kiosk orders in the last 5 minutes (latest ${latestOrderNumber}). If these look wrong, pause customer ordering in Settings.`,
+            entity: 'Branch',
+            entityId: branchId,
+          },
+        );
+      }
+    } catch {
+      // Best-effort: the order itself already succeeded.
     }
   }
 

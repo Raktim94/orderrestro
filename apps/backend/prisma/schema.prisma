@@ -170,6 +170,12 @@ model Branch {
   serviceChargeFlat    Decimal @default(0) @db.Decimal(12, 2)
 
   ticketMode TicketMode @default(KDS)
+  // Fast kitchen flow (KDS branches only): a NEW ticket may jump straight to
+  // PREPARING ("Start cooking") instead of ACCEPTED first. Still audit-logged.
+  kdsFastFlow Boolean @default(false)
+  // Emergency stop for customer-facing ordering (kiosk + table QR): when on,
+  // unauthenticated order creation is refused; staff POS is unaffected.
+  customerOrderingPaused Boolean @default(false)
   // Online order / table-booking handling: false = staff must accept each
   // one from the dashboard; true = accepted automatically on arrival.
   autoConfirmOrders       Boolean @default(false)
@@ -3872,11 +3878,17 @@ model TableSession {
 }
 
 // What a guest's phone holds after entering the code: a random bearer, stored only as a hash, bound to one session.
+// Scan-issued grants (seated-table pass) additionally bind the joining phone: hashed source IP, user-agent and
+// a device id the guest page keeps, so a relayed grant presented from another device/network is rejected.
+// Nulls = issued by code/rotating-QR join, which carries no binding (unchanged behaviour).
 model TableSessionGrant {
   id        String       @id @default(cuid())
   sessionId String
   session   TableSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
   tokenHash String       @unique
+  ipHash    String?
+  uaHash    String?
+  deviceId  String?
   createdAt DateTime     @default(now())
 
   @@index([sessionId])

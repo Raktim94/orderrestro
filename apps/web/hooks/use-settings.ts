@@ -45,6 +45,8 @@ export interface BranchSettings {
   serviceChargePercent: string;
   serviceChargeFlat: string;
   ticketMode: "KDS" | "BILL_ONLY";
+  kdsFastFlow: boolean;
+  customerOrderingPaused: boolean;
   autoConfirmOrders: boolean;
   autoConfirmReservations: boolean;
   kioskToken: string | null;
@@ -84,7 +86,7 @@ export type DisplayRestaurant = Pick<
 >;
 export type DisplayBranch = Pick<
   BranchSettings,
-  | "id" | "name" | "address" | "phone" | "gstNumber" | "country" | "taxRegime" | "taxMode" | "taxLabel" | "taxId" | "ticketMode"
+  | "id" | "name" | "address" | "phone" | "gstNumber" | "country" | "taxRegime" | "taxMode" | "taxLabel" | "taxId" | "ticketMode" | "kdsFastFlow" | "customerOrderingPaused"
 >;
 
 export function useDisplaySettings(branchId: string | null) {

@@ -18,6 +18,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { hasPermission, useCurrentUser } from "@/hooks/use-auth";
 import { useBranch } from "@/hooks/use-branch";
 import { useKdsSound } from "@/hooks/use-kds-sound";
+import { useDisplaySettings } from "@/hooks/use-settings";
 import { useKdsIncoming, useKdsStations, useKdsTickets, useKdsTicketsWithPending, type KotTicket } from "@/hooks/use-kds";
 import { useKdsStationPreference } from "@/hooks/use-kds-station";
 import { useKdsAnnouncements } from "@/hooks/use-kds-announcements";
@@ -47,6 +48,8 @@ export default function KdsPage() {
   const pref = useKdsStationPreference(branchId);
   const { active: activeStation, stale, ready } = resolveStation(pref.saved, stations, stationsFailed);
   const canFetch = pref.ready && ready;
+  const { data: displaySettings } = useDisplaySettings(branchId);
+  const kdsFastFlow = displaySettings?.branch.kdsFastFlow ?? false;
   const tickets = useKdsTickets(branchId, activeStation, canFetch);
   const incoming = useKdsIncoming(branchId, canAnswer);
   useKdsSound(branchId);
@@ -195,7 +198,7 @@ export default function KdsPage() {
                     <Skeleton key={i} className="h-32 rounded-2xl" />
                   ))}
                 {byStatus(col.status).map((ticket) => (
-                  <TicketCard key={ticket.id} ticket={ticket} branchId={branchId} />
+                  <TicketCard key={ticket.id} ticket={ticket} branchId={branchId} fastFlow={kdsFastFlow} />
                 ))}
                 {canFetch && !tickets.isLoading && byStatus(col.status).length === 0 && (
                   <p className="py-6 text-center text-xs text-muted-foreground">{translate("No tickets")}</p>

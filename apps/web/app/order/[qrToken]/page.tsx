@@ -139,12 +139,51 @@ export default function PublicMenuPage({
   const [codeError, setCodeError] = useState<string | null>(null);
   const [joining, setJoining] = useState(false);
   const [sessionMsg, setSessionMsg] = useState<string | null>(null);
+  // This phone's stable device id for the seated-table pass binding (kept
+  // per browser; the server stores only its hash-equivalent for matching).
+  const deviceIdRef = useRef<string | null>(null);
+  const deviceId = (): string | null => {
+    if (deviceIdRef.current) return deviceIdRef.current;
+    try {
+      let id = localStorage.getItem("table-device-id");
+      if (!id) {
+        id = uuid();
+        localStorage.setItem("table-device-id", id);
+      }
+      deviceIdRef.current = id;
+      return id;
+    } catch {
+      return null;
+    }
+  };
   const hdr = (): RequestInit => {
     const g = grantRef.current ?? grant;
     const headers: Record<string, string> = {};
     if (g) headers["X-Table-Session"] = g;
     if (access) headers["X-Table-Access"] = access;
+    const d = typeof window === "undefined" ? null : deviceId();
+    if (d) headers["X-Table-Device"] = d;
     return Object.keys(headers).length ? { headers } : {};
+  };
+  // Seated-table scan join: one tap trades the printed table QR for a
+  // device-bound pass (no code, no staff, no screens). The typed code and
+  // rotating-QR paths below remain as fallbacks.
+  const joinByScanTap = async () => {
+    setJoining(true);
+    setCodeError(null);
+    try {
+      const r = await api.post<{ token: string }>(
+        `/public/menu/${qrToken}/session/scan`,
+        { deviceId: deviceId() },
+      );
+      try { sessionStorage.setItem(sKey, r.token); } catch { /* storage blocked: in-memory only */ }
+      grantRef.current = r.token;
+      setGrant(r.token);
+      setSessionMsg(null);
+    } catch (e) {
+      setCodeError(e instanceof ApiError ? e.message : "order.invalidCode");
+    }
+    setJoining(false);
   };
   const lostSession = (e: unknown) => {
     const code = e instanceof ApiError ? e.code : undefined;
@@ -621,7 +660,16 @@ export default function PublicMenuPage({
             <p className="mt-1 text-sm text-muted-foreground">{t("order.scanHint")}</p>
             {scanMsg && <p role="alert" className="mt-2 text-sm text-destructive">{t(scanMsg)}</p>}
             {sessionMsg && <p role="alert" className="mt-2 text-sm text-destructive">{t(sessionMsg)}</p>}
-            <form className="mt-3 flex gap-2" onSubmit={(e) => { e.preventDefault(); if (codeDraft.trim().length >= 6) void joinTable(); }}>
+            <Button
+              type="button"
+              className="mt-3 h-12 w-full text-base"
+              disabled={joining}
+              onClick={() => void joinByScanTap()}
+            >
+              {joining ? t("order.checking") : t("order.startOrdering")}
+            </Button>
+            <p className="mt-2 text-center text-xs text-muted-foreground">{t("order.orCode")}</p>
+            <form className="mt-2 flex gap-2" onSubmit={(e) => { e.preventDefault(); if (codeDraft.trim().length >= 6) void joinTable(); }}>
               <label className="sr-only" htmlFor="table-code">{t("order.code")}</label>
               <input id="table-code" value={codeDraft} onChange={(e) => setCodeDraft(e.target.value.toUpperCase())} maxLength={8} autoCapitalize="characters" autoComplete="off" spellCheck={false} inputMode="text" className="h-12 min-w-0 flex-1 rounded-xl border border-input bg-background px-3 text-center text-xl font-semibold uppercase tracking-[0.3em]" placeholder="ABC234" />
               <Button type="submit" className="h-12" disabled={joining || codeDraft.trim().length < 6}>{joining ? t("order.checking") : t("order.join")}</Button>

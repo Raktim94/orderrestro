@@ -4014,9 +4014,9 @@ export class OrdersService {
     );
     for (const order of due) {
       const branch = { ticketMode: ticketModeByBranch.get(order.branchId) };
-      // BILL_ONLY branches have no kitchen to release to for counter-service
-      // (staff POS) orders — skip them so they don't get re-processed.
-      if (branch?.ticketMode === 'BILL_ONLY' && order.channel === 'STAFF') {
+      // BILL_ONLY (counter-only) branches have no kitchen to release to, for
+      // every channel — skip them so they don't get re-processed.
+      if (branch?.ticketMode === 'BILL_ONLY') {
         // Clear scheduledFor so this order isn't re-evaluated every run.
         await this.prisma.order.update({
           where: { id: order.id },
@@ -4058,18 +4058,14 @@ export class OrdersService {
     branchId: string,
     orderItems: KotPlanItem[],
   ): Promise<boolean> {
-    // Branches that do not run a Kitchen Display opt out of kitchen tickets
-    // for counter-service (staff POS) orders: those are bills only. QR, kiosk
-    // and online orders still reach the kitchen so food gets prepared.
+    // Counter-only (BILL_ONLY) branches have no kitchen at all: no channel —
+    // staff, QR, kiosk or online — generates kitchen tickets there. Orders
+    // are bills only, end to end.
     const branch = await tx.branch.findUnique({
       where: { id: branchId },
       select: { ticketMode: true },
     });
-    const order = await tx.order.findUnique({
-      where: { id: orderId },
-      select: { channel: true },
-    });
-    if (branch?.ticketMode === 'BILL_ONLY' && order?.channel === 'STAFF') {
+    if (branch?.ticketMode === 'BILL_ONLY') {
       return false;
     }
     const stationLookup = await tx.menuItem.findMany({
@@ -4147,7 +4143,19 @@ export class OrdersService {
     });
     if (!kot) throw new NotFoundException('KOT not found');
     if (kot.status === target) return kot;
-    if (!canTransitionKot(kot.status, target)) {
+    // Fast kitchen flow (branch opt-in): a NEW ticket may jump straight to
+    // PREPARING ("Start cooking") instead of ACCEPTED first. Everywhere else
+    // the shared state machine still applies unchanged.
+    const fastJump =
+      target === 'PREPARING' &&
+      (kot.status === 'NEW' || kot.status === 'HELD') &&
+      (
+        await this.prisma.branch.findUnique({
+          where: { id: branchId },
+          select: { kdsFastFlow: true },
+        })
+      )?.kdsFastFlow === true;
+    if (!fastJump && !canTransitionKot(kot.status, target)) {
       throw new ConflictException(
         `This ticket is ${kot.status.toLowerCase()} - it cannot move to ${target.toLowerCase()}. Refresh to see its current state.`,
       );

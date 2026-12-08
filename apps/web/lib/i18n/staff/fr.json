@@ -3835,5 +3835,22 @@
   "Minimum picks": "Minimum de choix",
   "Minimum picks cannot be greater than maximum picks": "Le minimum de choix ne peut pas dépasser le maximum",
   "{count} of {max} selected": "{count} sur {max} sélectionnés",
-  "Made by Raktim Ranjit": "Développé par Raktim Ranjit"
+  "Made by Raktim Ranjit": "Développé par Raktim Ranjit",
+  "Made by NodeDR": "Développé par NodeDR",
+  "NodeDR": "NodeDR",
+  "OrderRestro has not been run against the live AEAT portal and NODEDR has not issued its Declaración Responsable. Test with AEAT’s pre-production portal and ask your gestor before relying on it.": "OrderRestro n’a pas été testé sur le portail de production de l’AEAT et NODEDR n’a pas émis sa Declaración Responsable. Testez le portail de préproduction de l’AEAT et consultez votre conseiller fiscal avant de vous y fier.",
+  "Assign": "Affecter",
+  "Assign rider": "Affecter un livreur",
+  "Order #{orderNumber} saved as a bill": "Commande #{orderNumber} enregistrée comme addition",
+  "Print bill / Save PDF": "Imprimer l'addition / Enregistrer en PDF",
+  "Could not assign the rider": "Impossible d'affecter le livreur",
+  "Could not update delivery": "Impossible de mettre à jour la livraison",
+  "Counter-service branches can turn kitchen tickets off completely: orders from every channel (POS, table QR, kiosk, online) become bills only — no KOT is created and nothing is sent to the Kitchen Display. That is the simple mode for takeaway counters: order, print the bill, take payment.": "Les établissements de comptoir peuvent désactiver complètement les tickets de cuisine : les commandes de tous les canaux (caisse, QR de table, borne, en ligne) deviennent de simples additions — aucun ticket de cuisine n'est créé et rien ne part vers l'écran de cuisine. C'est le mode simple pour les comptoirs à emporter : commander, imprimer l'addition, encaisser.",
+  "Fast kitchen flow": "Flux de cuisine rapide",
+  "On = a new ticket's main button is “Start cooking”, skipping the accept step (still recorded). Fewer taps per ticket. Off = the full New → Accepted → Preparing → Ready → Served steps.": "Activé = le bouton principal d'un nouveau ticket est « Commencer la cuisson », en sautant l'étape d'acceptation (toujours enregistré). Moins d'appuis par ticket. Désactivé = le flux complet Nouveau → Accepté → En préparation → Prêt → Servi.",
+  "On = every order creates a kitchen ticket (default). Off = counter-only simple mode: orders are bills only on every channel, nothing goes to the Kitchen Display.": "Activé = chaque commande crée un ticket de cuisine (par défaut). Désactivé = mode simple comptoir uniquement : les commandes sont de simples additions sur tous les canaux, rien ne part vers l'écran de cuisine.",
+  "On = guests cannot place new orders from the kiosk or table QR (they are asked to order at the counter). Staff POS keeps working. Switch this on if fake orders appear, then check the Incoming orders.": "Activé = les clients ne peuvent plus passer de nouvelles commandes depuis la borne ou le QR de table (on leur demande de commander au comptoir). La caisse du personnel continue de fonctionner. Activez-le si des commandes fictives apparaissent, puis vérifiez les commandes entrantes.",
+  "Pause customer ordering": "Mettre les commandes clients en pause",
+  "Start cooking": "Commencer la cuisson",
+  "offline": "hors ligne"
 }

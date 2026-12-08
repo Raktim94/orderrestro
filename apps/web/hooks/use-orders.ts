@@ -162,6 +162,8 @@ export interface OrderDetail {
   deliveryLat?: number | null;
   deliveryLng?: number | null;
   deliveryPlace?: string | null;
+  deliveryStatus?: "UNASSIGNED" | "ASSIGNED" | "PICKED_UP" | "DELIVERED" | "FAILED" | null;
+  driverId?: string | null;
   notes: string | null;
   cancelReason: string | null;
   subtotal: string;
