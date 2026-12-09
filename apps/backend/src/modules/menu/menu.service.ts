@@ -420,15 +420,20 @@ export class MenuService {
     await this.getItem(branchId, id);
 
     // Order and allergen histories retain the original product identity.
-    const [orderedCount, evidence] = await Promise.all([
+    // A component sold only through choice-combo snapshots counts too:
+    // those rows keep its id, so hard-deleting would orphan the history.
+    const [orderedCount, snapshotCount, evidence] = await Promise.all([
       this.prisma.orderItem.count({ where: { menuItemId: id } }),
+      this.prisma.orderItemComboComponent.count({
+        where: { componentItemId: id },
+      }),
       this.prisma.allergenSubject.findUnique({
         where: { menuItemId: id },
         select: { id: true },
       }),
     ]);
 
-    if (orderedCount > 0 || evidence) {
+    if (orderedCount > 0 || snapshotCount > 0 || evidence) {
       // Hide retained products without deleting receipts or declaration history.
       await this.prisma.menuItem.update({
         where: { id },

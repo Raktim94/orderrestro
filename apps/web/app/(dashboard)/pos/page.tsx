@@ -345,7 +345,7 @@ function PosPageInner() {
     setLines((prev) => {
       const edited = prev.find((l) => l.key === key);
       if (!edited) return prev;
-      const targetKey = cartLineKey(edited.menuItemId, edited.modifierIds, edited.portion, edited.courseId, edited.weightGrams, seatNumber, allergyNote, edited.grossWeightGrams, edited.tareWeightGrams);
+      const targetKey = cartLineKey(edited.menuItemId, edited.modifierIds, edited.portion, edited.courseId, edited.weightGrams, seatNumber, allergyNote, edited.grossWeightGrams, edited.tareWeightGrams, edited.comboSelections);
       // Another line may already carry the edited configuration (same item
       // apart from seat/allergy). Reusing its key would make both rows share
       // increment/remove actions, so resolve the collision first.
@@ -386,7 +386,7 @@ function PosPageInner() {
         if (l.key !== key) return l;
         return {
           ...l,
-          key: cartLineKey(l.menuItemId, l.modifierIds, l.portion, courseId, l.weightGrams, l.seatNumber, l.allergyNote, l.grossWeightGrams, l.tareWeightGrams),
+          key: cartLineKey(l.menuItemId, l.modifierIds, l.portion, courseId, l.weightGrams, l.seatNumber, l.allergyNote, l.grossWeightGrams, l.tareWeightGrams, l.comboSelections),
           courseId,
           courseName: courseId ? courseNameById.get(courseId) : undefined,
         };
