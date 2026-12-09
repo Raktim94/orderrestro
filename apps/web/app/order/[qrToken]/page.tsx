@@ -296,7 +296,7 @@ export default function PublicMenuPage({
   const { data: status } = useQuery({
     queryKey: ["public-status", qrToken, grant],
     queryFn: () => api.get<PublicStatus>(`/public/menu/${qrToken}/status`,
-      grant ? { headers: { "X-Table-Session": grant } } : undefined),
+      grant ? hdr() : undefined),
     refetchInterval: 8000,
     enabled: !!data,
   });
