@@ -1727,6 +1727,13 @@ model OrderItemComboComponent {
   componentItemId   String
   nameSnapshot      String
   quantity          Int
+  // Frozen leaf expansion for one unit of this pick, computed at sale
+  // time ([{menuItemId, quantity}]): checkout deduction and refund
+  // restore read stock from here, so later edits to a nested combo's
+  // definition cannot rewrite what a past sale consumed. Null on rows
+  // written before this column existed (planner falls back to expanding
+  // current definitions for those).
+  expandedComponents Json?
 
   @@index([orderItemId])
   @@map("order_item_combo_components")

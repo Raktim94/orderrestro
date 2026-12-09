@@ -358,6 +358,93 @@ describe('planStockUsage', () => {
     expect(plan.needs.size).toBe(0);
   });
 
+  it('uses the frozen leaf expansion instead of current combo definitions', () => {
+    const items = map(
+      item({ id: 'meal', isCombo: true, tracking: 'NONE' }),
+      // 'duo' is a fixed combo whose CURRENT definition points at corn;
+      // at sale time it pointed at onion (frozen below).
+      item({ id: 'duo', isCombo: true, tracking: 'NONE' }),
+      item({
+        id: 'onion-pizza',
+        tracking: 'DIRECT',
+        stockIngredientId: 'dough',
+        stockQuantityPerSale: 1,
+      }),
+      item({
+        id: 'corn-pizza',
+        tracking: 'DIRECT',
+        stockIngredientId: 'corn-stock',
+        stockQuantityPerSale: 1,
+      }),
+    );
+    const combos: PlanCombo[] = [
+      { comboItemId: 'duo', componentItemId: 'corn-pizza', quantity: 3 },
+    ];
+    const plan = planStockUsage(
+      [
+        {
+          menuItemId: 'meal',
+          quantity: 2,
+          comboSelections: [
+            {
+              componentItemId: 'duo',
+              quantity: 1,
+              // Frozen at sale: 1 duo = 2 onion pizzas.
+              expandedComponents: [{ menuItemId: 'onion-pizza', quantity: 2 }],
+            },
+          ],
+        },
+      ],
+      items,
+      combos,
+    );
+    // 2 meals × 1 duo × 2 onion = 4 dough; current definition (corn×3)
+    // must not leak into the restore/deduct plan.
+    expect(plan.needs.get('dough')).toBe(4);
+    expect(plan.needs.has('corn-stock')).toBe(false);
+  });
+
+  it('frozen identity expansion keeps a picked leaf a leaf even if it later became a combo', () => {
+    const items = map(
+      item({ id: 'meal', isCombo: true, tracking: 'NONE' }),
+      item({
+        id: 'side',
+        isCombo: true,
+        tracking: 'DIRECT',
+        stockIngredientId: 'side-stock',
+        stockQuantityPerSale: 2,
+      }),
+      item({
+        id: 'soup',
+        tracking: 'DIRECT',
+        stockIngredientId: 'soup-stock',
+        stockQuantityPerSale: 1,
+      }),
+    );
+    const combos: PlanCombo[] = [
+      { comboItemId: 'side', componentItemId: 'soup', quantity: 5 },
+    ];
+    const plan = planStockUsage(
+      [
+        {
+          menuItemId: 'meal',
+          quantity: 1,
+          comboSelections: [
+            {
+              componentItemId: 'side',
+              quantity: 1,
+              expandedComponents: [{ menuItemId: 'side', quantity: 1 }],
+            },
+          ],
+        },
+      ],
+      items,
+      combos,
+    );
+    expect(plan.needs.get('side-stock')).toBe(2);
+    expect(plan.needs.has('soup-stock')).toBe(false);
+  });
+
   it('ignores zero or negative quantities', () => {
     const items = map(
       item({

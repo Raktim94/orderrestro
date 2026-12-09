@@ -319,7 +319,11 @@ export class InventoryService {
       menuItemId: string;
       quantity: number;
       weightGrams?: number | null;
-      comboSelections?: { componentItemId: string; quantity: number }[];
+      comboSelections?: {
+        componentItemId: string;
+        quantity: number;
+        expandedComponents?: { menuItemId: string; quantity: number }[] | null;
+      }[];
     }[],
   ): Promise<{ skipped: StockPlan['skipped'] }> {
     if (lines.length === 0) return { skipped: [] };
@@ -362,7 +366,11 @@ export class InventoryService {
       menuItemId: string;
       quantity: number;
       weightGrams?: number | null;
-      comboSelections?: { componentItemId: string; quantity: number }[];
+      comboSelections?: {
+        componentItemId: string;
+        quantity: number;
+        expandedComponents?: { menuItemId: string; quantity: number }[] | null;
+      }[];
     }[],
   ): Promise<{ restored: number }> {
     const plan = await this.planFor(tx, lines);
@@ -387,7 +395,11 @@ export class InventoryService {
       menuItemId: string;
       quantity: number;
       weightGrams?: number | null;
-      comboSelections?: { componentItemId: string; quantity: number }[];
+      comboSelections?: {
+        componentItemId: string;
+        quantity: number;
+        expandedComponents?: { menuItemId: string; quantity: number }[] | null;
+      }[];
     }[],
   ): Promise<StockPlan> {
     const ids = [...new Set(lines.map((l) => l.menuItemId))];

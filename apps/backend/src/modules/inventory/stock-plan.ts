@@ -42,8 +42,15 @@ export function planStockUsage(
     // Total recorded grams for this line (weighed lines only).
     weightGrams?: number | null;
     // Choice-combo picks frozen on the line; when present they expand
-    // instead of the combo's fixed recipe quantities.
-    comboSelections?: { componentItemId: string; quantity: number }[];
+    // instead of the combo's fixed recipe quantities. expandedComponents
+    // is the leaf expansion frozen at sale time for one unit of the pick:
+    // when present it is authoritative (later combo edits must not change
+    // what a past sale consumed or a return restores).
+    comboSelections?: {
+      componentItemId: string;
+      quantity: number;
+      expandedComponents?: { menuItemId: string; quantity: number }[] | null;
+    }[];
   }[],
   items: ReadonlyMap<string, PlanItem>,
   combos: readonly PlanCombo[],
@@ -88,7 +95,14 @@ export function planStockUsage(
     if (line.comboSelections?.length) {
       const seen = new Set([line.menuItemId]);
       for (const sel of line.comboSelections) {
-        expand(sel.componentItemId, sel.quantity * line.quantity, seen);
+        if (sel.expandedComponents?.length) {
+          // Frozen at sale time: use it verbatim, no recursion.
+          for (const leaf of sel.expandedComponents) {
+            add(leaf.menuItemId, leaf.quantity * sel.quantity * line.quantity);
+          }
+        } else {
+          expand(sel.componentItemId, sel.quantity * line.quantity, seen);
+        }
       }
     } else if (item?.isCombo) {
       expand(line.menuItemId, line.quantity, new Set());

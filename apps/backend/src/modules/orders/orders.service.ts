@@ -396,6 +396,7 @@ export class OrdersService {
         comboByCombo,
       ),
     );
+    await this.attachFrozenComboExpansions(branchId, lineInputs);
     // Historical (offline-synced) sales keep a zero charge: they already
     // happened under whatever settings applied then.
     const chargePercent = options.historical
@@ -614,6 +615,7 @@ export class OrdersService {
                         componentItemId: s.componentItemId,
                         nameSnapshot: s.nameSnapshot,
                         quantity: s.quantity,
+                        expandedComponents: s.expandedComponents ?? undefined,
                       })),
                     },
                   }
@@ -805,6 +807,7 @@ export class OrdersService {
         comboByCombo,
       ),
     );
+    await this.attachFrozenComboExpansions(branchId, lineInputs);
 
     const updated = await this.prisma.$transaction(async (tx) => {
       await this.assertOrderEditableInTx(tx, orderId);
@@ -846,6 +849,7 @@ export class OrdersService {
                         componentItemId: s.componentItemId,
                         nameSnapshot: s.nameSnapshot,
                         quantity: s.quantity,
+                        expandedComponents: s.expandedComponents ?? undefined,
                       })),
                     },
                   }
@@ -2581,6 +2585,8 @@ export class OrdersService {
             comboSelections: item.comboComponents.map((c) => ({
               componentItemId: c.componentItemId,
               quantity: c.quantity,
+              expandedComponents: (c.expandedComponents ?? undefined) as
+                { menuItemId: string; quantity: number }[] | undefined,
             })),
           })),
         );
@@ -3234,6 +3240,8 @@ export class OrdersService {
             comboSelections: item.comboComponents.map((c) => ({
               componentItemId: c.componentItemId,
               quantity: c.quantity,
+              expandedComponents: (c.expandedComponents ?? undefined) as
+                { menuItemId: string; quantity: number }[] | undefined,
             })),
           });
         }
@@ -3531,6 +3539,11 @@ export class OrdersService {
                       componentItemId: c.componentItemId,
                       nameSnapshot: c.nameSnapshot,
                       quantity: c.quantity,
+                      ...(c.expandedComponents
+                        ? {
+                            expandedComponents: c.expandedComponents,
+                          }
+                        : {}),
                     })),
                   },
                 }
@@ -3758,6 +3771,7 @@ export class OrdersService {
           componentItemId: string;
           quantity: number;
           nameSnapshot: string;
+          expandedComponents?: { menuItemId: string; quantity: number }[];
         }[]
       | null = null;
     const requestedPicks = cartItem.comboSelections ?? [];
@@ -3901,6 +3915,114 @@ export class OrdersService {
       map.set(r.comboItemId, list);
     }
     return map;
+  }
+
+  // Freeze each pick's leaf expansion (one unit of the picked component)
+  // onto its snapshot row at sale time. Checkout deduction and refund
+  // restore read stock from this frozen expansion, so editing a nested
+  // combo's definition after the sale cannot change what that sale
+  // consumed or what a return restores. Nested fixed combos expand
+  // recursively (cycle-guarded); nested choice combos stay leaves, as in
+  // the stock planner — picks exist only at the top level a buyer ordered.
+  private async attachFrozenComboExpansions(
+    branchId: string,
+    lines: {
+      comboSelections?:
+        | {
+            componentItemId: string;
+            quantity: number;
+            expandedComponents?: { menuItemId: string; quantity: number }[];
+          }[]
+        | null;
+    }[],
+  ) {
+    const pickIds = [
+      ...new Set(
+        lines.flatMap((l) =>
+          (l.comboSelections ?? []).map((s) => s.componentItemId),
+        ),
+      ),
+    ];
+    if (!pickIds.length) return;
+    const itemById = new Map<
+      string,
+      { isCombo: boolean; comboMaxSelect: number }
+    >();
+    const compsByCombo = new Map<
+      string,
+      { componentItemId: string; quantity: number }[]
+    >();
+    const seen = new Set<string>();
+    let frontier = pickIds;
+    while (frontier.length) {
+      const fresh = frontier.filter((id) => !seen.has(id));
+      if (!fresh.length) break;
+      fresh.forEach((id) => seen.add(id));
+      const items = await this.prisma.menuItem.findMany({
+        where: { id: { in: fresh }, branchId },
+        select: { id: true, isCombo: true, comboMaxSelect: true },
+      });
+      const fixedIds: string[] = [];
+      for (const m of items) {
+        itemById.set(m.id, m);
+        if (m.isCombo && !(m.comboMaxSelect > 0)) fixedIds.push(m.id);
+      }
+      if (!fixedIds.length) break;
+      const rows = await this.prisma.comboComponent.findMany({
+        where: { comboItemId: { in: fixedIds }, comboItem: { branchId } },
+        select: {
+          comboItemId: true,
+          componentItemId: true,
+          quantity: true,
+        },
+      });
+      for (const r of rows) {
+        const list = compsByCombo.get(r.comboItemId) ?? [];
+        list.push({
+          componentItemId: r.componentItemId,
+          quantity: Number(r.quantity),
+        });
+        compsByCombo.set(r.comboItemId, list);
+      }
+      frontier = rows.map((r) => r.componentItemId);
+    }
+    const expandUnit = (
+      id: string,
+      seenPath: ReadonlySet<string>,
+    ): { menuItemId: string; quantity: number }[] => {
+      const it = itemById.get(id);
+      if (it?.isCombo && !(it.comboMaxSelect > 0) && !seenPath.has(id)) {
+        const comps = compsByCombo.get(id) ?? [];
+        if (comps.length) {
+          const next = new Set(seenPath).add(id);
+          const agg = new Map<string, number>();
+          for (const c of comps) {
+            for (const leaf of expandUnit(c.componentItemId, next)) {
+              agg.set(
+                leaf.menuItemId,
+                (agg.get(leaf.menuItemId) ?? 0) + leaf.quantity * c.quantity,
+              );
+            }
+          }
+          return [...agg.entries()].map(([menuItemId, quantity]) => ({
+            menuItemId,
+            quantity,
+          }));
+        }
+      }
+      return [{ menuItemId: id, quantity: 1 }];
+    };
+    const cache = new Map<string, { menuItemId: string; quantity: number }[]>();
+    for (const line of lines) {
+      for (const s of line.comboSelections ?? []) {
+        let frozen = cache.get(s.componentItemId);
+        if (!frozen) {
+          frozen = expandUnit(s.componentItemId, new Set());
+          cache.set(s.componentItemId, frozen);
+        }
+        s.expandedComponents = frozen;
+      }
+    }
   }
 
   // Next number for today: highest existing sequence + 1, not a row count. A
