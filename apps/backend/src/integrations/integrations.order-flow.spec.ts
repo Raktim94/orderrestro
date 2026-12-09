@@ -499,7 +499,7 @@ describe('Integration API order flow', () => {
     expect(orders[1]).toMatchObject({
       customerId: null,
       guestName: 'Jane Doe',
-      guestPhone: '+91 98765 43210',
+      guestPhone: '+919876543210',
     });
   });
 });
