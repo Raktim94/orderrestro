@@ -405,7 +405,7 @@ export class InventoryService {
       componentItemId: string;
       quantity: number;
     }[] = [];
-    const seenCombos = new Set<string>();
+    const seenCombos = new Set<string>(seeded);
     let frontier = [...new Set(seeded)];
     while (frontier.length) {
       const batch = await tx.comboComponent.findMany({

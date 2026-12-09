@@ -72,7 +72,15 @@ export function planStockUsage(
   // cycling component falls back to a leaf unit for the pass below.
   const expand = (id: string, qty: number, seen: ReadonlySet<string>) => {
     const it = items.get(id);
-    if (it?.isCombo && !seen.has(id)) {
+    // Nested choice combos are leaves here: picks only exist at the top
+    // level a buyer ordered, so expanding a nested choice combo's
+    // configured alternatives would deduct components nobody chose.
+    // Nested fixed combos still expand recursively.
+    if (
+      it?.isCombo &&
+      !(it.comboMaxSelect && it.comboMaxSelect > 0) &&
+      !seen.has(id)
+    ) {
       const comps = componentsByCombo.get(id) ?? [];
       if (comps.length) {
         const next = new Set(seen).add(id);
@@ -93,14 +101,14 @@ export function planStockUsage(
       for (const sel of line.comboSelections) {
         expand(sel.componentItemId, sel.quantity * line.quantity, seen);
       }
-    } else if (
-      item?.isCombo &&
-      !(item.comboMaxSelect && item.comboMaxSelect > 0)
-    ) {
+    } else if (item?.isCombo) {
       // Fixed-recipe combo: expand the configured components. A choice
       // combo with no recorded picks served none of its configured
-      // alternatives, so it must not fall through to fixed expansion.
-      expand(line.menuItemId, line.quantity, new Set());
+      // alternatives, so it deducts nothing — and must not fall through
+      // to counting the combo item itself as a leaf unit either.
+      if (!(item.comboMaxSelect && item.comboMaxSelect > 0)) {
+        expand(line.menuItemId, line.quantity, new Set());
+      }
     } else {
       add(line.menuItemId, line.quantity);
       if (line.weightGrams) {
