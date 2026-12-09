@@ -215,6 +215,10 @@ and on the guest QR ordering page. Staff can switch languages from the top bar w
 The browser remembers the choice. Restaurant records, including customer and dish names, keep
 the text entered by staff.
 
+### What's new in 1.48.1
+
+The web image accepts `BACKEND_URL` at runtime, so it can run on platforms that do not name the backend service `backend`. No database changes. See [CHANGELOG-1.48.1](docs/CHANGELOG-1.48.1.md).
+
 ### What's new in 1.48.0
 
 Kitchen courses hold later courses until fired. Reservations send guest confirmations and reminders, take manual deposits, and suggest guests by phone. POS and kiosk can sell by weight, with gross and tare capture and per-diner seat and allergy notes. Stock usage is compared between counts. USB thermal printers work on Windows. Eight additive database migrations; update straight from 1.47.8. See [CHANGELOG-1.48.0](docs/CHANGELOG-1.48.0.md).

@@ -23,7 +23,7 @@ services:
       - nodedr-restaurant-pos
 
   backend:
-    image: ghcr.io/raktim94/nodedr-restaurant-pos-backend:1.48.0
+    image: ghcr.io/raktim94/nodedr-restaurant-pos-backend:1.48.1
     container_name: nodedr-restaurant-pos-backend
     hostname: nodedr-restaurant-pos-backend
     restart: unless-stopped
@@ -85,7 +85,7 @@ services:
             en_US: Auto-generated login security key. Created automatically on first launch — leave it alone.
 
   web:
-    image: ghcr.io/raktim94/nodedr-restaurant-pos-web:1.48.0
+    image: ghcr.io/raktim94/nodedr-restaurant-pos-web:1.48.1
     container_name: nodedr-restaurant-pos-web
     hostname: nodedr-restaurant-pos-web
     restart: unless-stopped
@@ -185,10 +185,11 @@ x-casaos:
   index: /
   scheme: http
   port_map: "1995"
-  version: "1.48.0"
-  update_at: "2026-12-09"
+  version: "1.48.1"
+  update_at: "2026-12-10"
   release_notes:
     en_US: |-
+      1.48.1: The web container can take BACKEND_URL at runtime for platforms that do not name the backend service `backend`. No database changes.
       1.48.0: Kitchen courses, reservation emails, reminders and deposits, weighed sales on POS and kiosk, actual-vs-theoretical stock report, USB thermal printing on Windows, delivery address on receipts. Eight additive database migrations.
       1.47.8: Hold and fire for kitchen tickets (course pacing), sales-vs-actual and production variance reports, bounded public QR orders, report-only CSP nonces, and fixes to the allergen, setup and report totals. Three additive database migrations.
       1.47.7: POS menu cards are uniform and fit their pane; payments and the offline queue work on plain-http local network servers; the app stays signed in when the server is briefly unreachable. No database changes.
