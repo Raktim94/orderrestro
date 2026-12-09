@@ -111,6 +111,10 @@ function build(started = false, withKot = false) {
 
   const tx: any = {
     order: {
+      findUnique: jest.fn(async () => ({
+        serviceChargePercentSnapshot: 0,
+        serviceChargeFlatSnapshot: 0,
+      })),
       updateMany: jest.fn(async () => ({ count: 1 })),
       update: jest.fn(async ({ where, data }: any) => {
         totalsUpdates.set(where.id, data);
@@ -199,6 +203,7 @@ function build(started = false, withKot = false) {
     {} as never,
     {} as never,
     audit as never,
+    {} as never,
     {} as never,
     {} as never,
     {} as never,
