@@ -391,9 +391,42 @@ export class InventoryService {
     }[],
   ): Promise<StockPlan> {
     const ids = [...new Set(lines.map((l) => l.menuItemId))];
-    const combos = await tx.comboComponent.findMany({
-      where: { comboItemId: { in: ids } },
-    });
+    // Load combo definitions for the whole reachable tree: a picked
+    // component may itself be a combo (nested combos), whose own
+    // components the planner also needs. BFS until the closure is loaded.
+    const seeded = [
+      ...ids,
+      ...lines.flatMap((l) =>
+        (l.comboSelections ?? []).map((s) => s.componentItemId),
+      ),
+    ];
+    const combos: {
+      comboItemId: string;
+      componentItemId: string;
+      quantity: number;
+    }[] = [];
+    const seenCombos = new Set<string>();
+    let frontier = [...new Set(seeded)];
+    while (frontier.length) {
+      const batch = await tx.comboComponent.findMany({
+        where: { comboItemId: { in: frontier } },
+      });
+      combos.push(
+        ...batch.map((c) => ({
+          comboItemId: c.comboItemId,
+          componentItemId: c.componentItemId,
+          quantity: Number(c.quantity),
+        })),
+      );
+      frontier = [
+        ...new Set(
+          batch
+            .map((c) => c.componentItemId)
+            .filter((id) => !seenCombos.has(id)),
+        ),
+      ];
+      frontier.forEach((id) => seenCombos.add(id));
+    }
     const allIds = [
       ...new Set([
         ...ids,
@@ -415,6 +448,7 @@ export class InventoryService {
           name: m.name,
           isCombo: m.isCombo,
           soldByWeight: m.soldByWeight,
+          comboMaxSelect: m.comboMaxSelect,
           tracking: m.inventoryTracking,
           stockIngredientId: m.stockIngredientId,
           stockQuantityPerSale: Number(m.stockQuantityPerSale),

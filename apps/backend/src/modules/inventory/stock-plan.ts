@@ -12,6 +12,9 @@ export interface PlanItem {
   // quantities (DIRECT per-sale and RECIPE lines) are read as PER KILOGRAM
   // and scaled by grams/1000. Non-weighed lines are unaffected.
   soldByWeight?: boolean;
+  // Choice combos (comboMaxSelect > 0): quantities come from the buyer's
+  // recorded picks, never from the configured component list.
+  comboMaxSelect?: number | null;
   tracking: InventoryTrackingMode;
   stockIngredientId: string | null;
   stockQuantityPerSale: number;
@@ -90,7 +93,13 @@ export function planStockUsage(
       for (const sel of line.comboSelections) {
         expand(sel.componentItemId, sel.quantity * line.quantity, seen);
       }
-    } else if (item?.isCombo) {
+    } else if (
+      item?.isCombo &&
+      !(item.comboMaxSelect && item.comboMaxSelect > 0)
+    ) {
+      // Fixed-recipe combo: expand the configured components. A choice
+      // combo with no recorded picks served none of its configured
+      // alternatives, so it must not fall through to fixed expansion.
       expand(line.menuItemId, line.quantity, new Set());
     } else {
       add(line.menuItemId, line.quantity);

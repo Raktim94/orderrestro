@@ -33,6 +33,34 @@ describe('planStockUsage', () => {
     expect(plan.skipped).toEqual([]);
   });
 
+  it('choice combo with no picks deducts nothing (no fixed fallback)', () => {
+    const items = map(
+      item({ id: 'meal', isCombo: true, comboMaxSelect: 3, tracking: 'NONE' }),
+      item({
+        id: 'onion-pizza',
+        tracking: 'DIRECT',
+        stockIngredientId: 'dough',
+        stockQuantityPerSale: 1,
+      }),
+    );
+    const combos: PlanCombo[] = [
+      { comboItemId: 'meal', componentItemId: 'onion-pizza', quantity: 1 },
+    ];
+    // Buyer picked nothing (minSelect = 0): no snapshot rows, and the
+    // configured components must not be deducted as if served.
+    expect(
+      planStockUsage([{ menuItemId: 'meal', quantity: 2 }], items, combos).needs
+        .size,
+    ).toBe(0);
+    expect(
+      planStockUsage(
+        [{ menuItemId: 'meal', quantity: 2, comboSelections: [] }],
+        items,
+        combos,
+      ).needs.size,
+    ).toBe(0);
+  });
+
   it('deducts a direct stock item without any recipe', () => {
     const items = map(
       item({
