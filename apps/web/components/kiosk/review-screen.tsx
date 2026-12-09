@@ -206,6 +206,11 @@ export function DoneScreen({
         <p className="mt-1 text-[1rem] text-muted-foreground tabular-nums">{confirmation.orderNumber}</p>
       </div>
       <p className="text-[1.5rem] font-semibold">{t("kiosk.done.pay")}</p>
+      {confirmation.acceptance === "PENDING" && (
+        <p className="text-[1.25rem] text-muted-foreground" role="status">
+          {t("order.awaitingConfirmation")}
+        </p>
+      )}
       <p className="text-[1.25rem] tabular-nums">
         {t("kiosk.basket.total")}: <strong>{formatCurrency(confirmation.totalAmount, confirmation.currency, localeTag)}</strong>
       </p>

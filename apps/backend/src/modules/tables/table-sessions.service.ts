@@ -299,11 +299,14 @@ export class TableSessionsService {
     });
     const uaHash = userAgent ? sha(userAgent) : null;
     const ipHash = source ? sha(source) : null;
-    const already = holders.some(
-      (h) =>
-        (device && h.deviceId === device) ||
-        (ipHash && h.ipHash === ipHash && uaHash && h.uaHash === uaHash),
-    );
+    // When both sides carry a device id, the device decides: the same
+    // restaurant Wi-Fi + browser UA must not let a second phone inherit
+    // the first phone's pass. IP/UA is only the fallback for legacy
+    // grants/clients without device ids.
+    const already = holders.some((h) => {
+      if (device && h.deviceId) return h.deviceId === device;
+      return !!ipHash && h.ipHash === ipHash && !!uaHash && h.uaHash === uaHash;
+    });
     if (holders.length > 0 && !already) {
       // Another phone already holds this table's pass for this visit.
       if (sourceFails.size > 5000) sourceFails.clear();
@@ -632,7 +635,10 @@ export class TableSessionsService {
         !!grant.uaHash &&
         !!source.userAgent &&
         grant.uaHash === sha(source.userAgent);
-      if (!sameDevice && !sameBrowser)
+      // A device-bound grant presented with a device id must match that
+      // device — same Wi-Fi + UA from another phone is not enough.
+      const deviceBound = !!grant.deviceId && !!device;
+      if (deviceBound ? !sameDevice : !sameBrowser)
         throw new SessionError(
           'This pass belongs to another phone. Please scan the table QR again.',
           'TABLE_SESSION_REQUIRED',

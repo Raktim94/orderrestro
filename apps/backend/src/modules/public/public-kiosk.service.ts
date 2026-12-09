@@ -154,7 +154,9 @@ export class PublicKioskService {
       const recent = await this.prisma.order.count({
         where: { branchId, type: 'KIOSK', createdAt: { gt: since } },
       });
-      if (recent >= 10) {
+      // Alert once at the threshold crossing, not on every later order
+      // while the sliding window stays above it.
+      if (recent === 10) {
         await this.notifications.notifyByPermission(
           branchId,
           'settings.manage',
@@ -222,6 +224,7 @@ export class PublicKioskService {
       totalAmount: Prisma.Decimal;
       createdAt: Date;
       notes: string | null;
+      acceptance?: string | null;
       items: {
         nameSnapshot: string;
         quantity: number;
@@ -244,6 +247,9 @@ export class PublicKioskService {
       totalAmount: order.totalAmount.toString(),
       // Kiosk orders are never paid by the kiosk itself.
       paid: false,
+      // PENDING when the branch requires staff acceptance: the guest
+      // confirmation must say the order awaits acceptance, not "sent".
+      acceptance: order.acceptance ?? 'CONFIRMED',
     };
   }
 }

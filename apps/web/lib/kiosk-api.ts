@@ -63,6 +63,7 @@ export interface KioskOrderResult {
   taxAmount: string;
   totalAmount: string;
   paid: false;
+  acceptance?: string;
 }
 
 export type KioskErrorKind = "network" | "server" | "rate" | "notFound" | "unavailable" | "rejected";

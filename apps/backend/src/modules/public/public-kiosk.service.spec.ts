@@ -177,6 +177,7 @@ describe('PublicKioskService', () => {
         taxAmount: '1',
         totalAmount: '11',
         paid: false,
+        acceptance: 'CONFIRMED',
       });
     });
 
