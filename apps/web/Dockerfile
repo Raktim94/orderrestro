@@ -23,7 +23,9 @@ RUN pnpm install --frozen-lockfile
 # BACKEND_URL is a build ARG, not a runtime env — Next.js bakes rewrite
 # destinations into the routes manifest at build time (see next.config.ts
 # and ARCHITECTURE.md's "reused from nodedr-pos" section for why a runtime
-# env silently falls back to the default instead).
+# env silently falls back to the default instead). The runtime image still lets
+# you override it: apps/web/scripts/apply-backend-url.cjs patches the build
+# output at container start when BACKEND_URL is set.
 FROM deps AS builder
 ARG BACKEND_URL=http://backend:4000
 ENV BACKEND_URL=${BACKEND_URL}
@@ -48,6 +50,9 @@ ENV NODE_ENV=production
 COPY --from=builder /repo/apps/web/public ./apps/web/public
 COPY --from=builder /repo/apps/web/.next/standalone ./
 COPY --from=builder /repo/apps/web/.next/static ./apps/web/.next/static
+# Lets platforms where the backend is not reachable as `backend` (CapRover,
+# Cosmos, Easypanel, ...) set BACKEND_URL at runtime; see the script. No-op when unset.
+COPY --from=builder /repo/apps/web/scripts/apply-backend-url.cjs ./apps/web/scripts/apply-backend-url.cjs
 
 EXPOSE 3000
-CMD ["node", "apps/web/server.js"]
+CMD ["sh", "-c", "node apps/web/scripts/apply-backend-url.cjs && exec node apps/web/server.js"]
