@@ -80,6 +80,7 @@ export function PromptInput({
               disabled={disabled}
               className="h-8 w-8 rounded-lg text-muted-foreground hover:text-foreground"
               title="Attach photo or file"
+              aria-label="Attach photo or file"
             >
               <Paperclip className="h-4 w-4" />
             </Button>
@@ -94,6 +95,7 @@ export function PromptInput({
               disabled={disabled}
               className="h-8 w-8 rounded-lg text-muted-foreground hover:text-primary active:scale-95 transition-transform"
               title="Voice order dictation"
+              aria-label="Voice order dictation"
             >
               <Mic className="h-4 w-4" />
             </Button>
@@ -109,6 +111,7 @@ export function PromptInput({
               onClick={onStop}
               className="h-8 w-8 rounded-xl active:scale-95 transition-transform"
               title="Stop response"
+              aria-label="Stop response"
             >
               <Square className="h-3.5 w-3.5 fill-current" />
             </Button>
@@ -120,6 +123,7 @@ export function PromptInput({
               onClick={() => onSubmit()}
               className="h-8 w-8 rounded-xl bg-primary text-primary-foreground active:scale-95 transition-transform shadow-xs disabled:opacity-40"
               title="Send prompt"
+              aria-label="Send prompt"
             >
               <ArrowUp className="h-4 w-4 stroke-[2.5]" />
             </Button>
