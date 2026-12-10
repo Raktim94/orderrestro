@@ -13,6 +13,7 @@ import { clearDraft, switchTableDraft, type Drafts } from "@/lib/pos-drafts";
 import { CheckoutPanel } from "@/components/pos/checkout-panel";
 import { KitchenProgressWidget } from "@/components/pos/kitchen-progress-widget";
 import { ModifierPickerDialog } from "@/components/pos/modifier-picker-dialog";
+import { EditBillDialog } from "@/components/orders/edit-bill-dialog";
 import { PosTablePicker } from "@/components/pos/pos-table-picker";
 import { ProductGrid } from "@/components/pos/product-grid";
 import { Card } from "@/components/ui/card";
@@ -208,6 +209,27 @@ function PosPageInner() {
     (addTargetOrder && addTargetOrder.status === "OPEN" ? addTargetOrder : null) ??
     existingOrders?.find((o) => o.id === selectedBillId) ??
     existingOrders?.[0];
+  // Full detail of the bill being extended (for the cart banner summary);
+  // for plain dine-in bills the light list row has no items/customer detail.
+  const { data: existingBillDetail } = useOrder(
+    branchId,
+    addTargetId ? null : existingOrder?.id ?? null,
+  );
+  const existingBill =
+    addTargetOrder?.status === "OPEN" ? addTargetOrder : existingBillDetail;
+  const [editBillOpen, setEditBillOpen] = useState(false);
+  // Load a bill into the cart for adding (Edit bill -> Add items in POS).
+  // Already targeting this bill (the banner's Edit bill shortcut): stay put.
+  const enterAddMode = (id: string) => {
+    if (id === addTargetId) return;
+    setAddTargetId(id);
+    setActiveOrder(null);
+    setActiveCustomer(null);
+    setCreatedWithCustomer(false);
+    setJustSent(false);
+    setLines([]);
+    setCartOpen(false);
+  };
 
   // Adding items to an existing bill: that bill's customer (if any) is the
   // identity — a cart-stage phone match must not attach to it silently.
@@ -756,15 +778,7 @@ function PosPageInner() {
                 initialCustomer={activeCustomer}
                 customerLocked={createdWithCustomer || !!existingOrder?.customer}
                 onDone={resetForNewOrder}
-                onAddItemsInPos={(id) => {
-                  setAddTargetId(id);
-                  setActiveOrder(null);
-                  setActiveCustomer(null);
-                  setCreatedWithCustomer(false);
-                  setJustSent(false);
-                  setLines([]);
-                  setCartOpen(false);
-                }}
+                onAddItemsInPos={enterAddMode}
               />
             ) : (
               <CartPanel
@@ -783,6 +797,32 @@ function PosPageInner() {
                 existingOrderNumber={existingOrder?.orderNumber}
                 onViewExistingOrder={existingOrder ? viewExistingOrder : undefined}
                 onCancelAdd={existingOrder ? backToBill : undefined}
+                existingBill={
+                  existingBill
+                    ? {
+                        customerName:
+                          existingBill.customer?.name ?? existingBill.guestName ?? null,
+                        customerPhone:
+                          existingBill.customer?.phone ?? existingBill.guestPhone ?? null,
+                        deliveryAddress: existingBill.deliveryAddress ?? null,
+                        deliveryPincode: existingBill.deliveryPincode ?? null,
+                        totalAmount: existingBill.totalAmount,
+                        items: existingBill.items.map((i) => ({
+                          id: i.id,
+                          label: `${i.quantity}× ${i.nameSnapshot}`,
+                          detail:
+                            [
+                              ...i.modifiers.map((m) => m.nameSnapshot),
+                              ...(i.comboComponents ?? []).map(
+                                (c) => `${c.quantity * i.quantity}× ${c.nameSnapshot}`,
+                              ),
+                            ].join(", ") || undefined,
+                          lineTotal: i.lineTotal,
+                        })),
+                      }
+                    : undefined
+                }
+                onEditExistingBill={existingBill ? () => setEditBillOpen(true) : undefined}
                 openBills={existingOrders?.map((o) => ({ id: o.id, orderNumber: o.orderNumber }))}
                 selectedBillId={existingOrder?.id ?? null}
                 onSelectBill={setSelectedBillId}
@@ -834,6 +874,13 @@ function PosPageInner() {
         </button>
       )}
 
+      <EditBillDialog
+        branchId={branchId}
+        orderId={existingBill?.id ?? existingOrder?.id ?? ""}
+        open={editBillOpen}
+        onOpenChange={setEditBillOpen}
+        onAddItemsInPos={enterAddMode}
+      />
       <ModifierPickerDialog
         item={
           pickerItem

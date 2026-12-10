@@ -1,7 +1,7 @@
 "use client";
 
 import { useStaffFormat } from "@/hooks/use-staff-format";
-import { Bike, Clock, Minus, Plus, ShoppingBag, ShoppingCart, Trash2, UtensilsCrossed, X } from "lucide-react";
+import { Bike, Clock, Minus, Pencil, Plus, ShoppingBag, ShoppingCart, Trash2, UtensilsCrossed, X } from "lucide-react";
 import { useState, type Dispatch, type SetStateAction } from "react";
 import { PauseBadge } from "@/components/menu/pause-badge";
 import { useI18n } from "@/lib/i18n/context";
@@ -52,6 +52,8 @@ export function CartPanel({
   existingOrderNumber,
   onViewExistingOrder,
   onCancelAdd,
+  existingBill,
+  onEditExistingBill,
   openBills,
   selectedBillId,
   onSelectBill,
@@ -90,6 +92,17 @@ export function CartPanel({
   onViewExistingOrder?: () => void;
   /** Leave add-to-bill mode and return to that bill's checkout view. */
   onCancelAdd?: () => void;
+  /** The bill being extended, shown read-only above the new additions. */
+  existingBill?: {
+    customerName: string | null;
+    customerPhone: string | null;
+    deliveryAddress: string | null;
+    deliveryPincode: string | null;
+    totalAmount: string;
+    items: { id: string; label: string; detail?: string; lineTotal: string }[];
+  } | null;
+  /** Open the full Edit bill dialog for the bill being extended. */
+  onEditExistingBill?: () => void;
   /** All unpaid bills on the selected table (more than one is possible). */
   openBills?: { id: string; orderNumber: string }[];
   selectedBillId?: string | null;
@@ -476,15 +489,58 @@ export function CartPanel({
         </div>
       )}
       {existingOrderNumber && (
-        <div className="flex shrink-0 items-center justify-between gap-2 rounded-lg bg-secondary/60 px-3 py-2 text-xs text-muted-foreground">
-          <span>
-            {translate("Adding to bill")} <span className="font-medium text-foreground">#{existingOrderNumber}</span>
-            {lines.length > 0 && translate(" — new items go on this same bill and fire a new kitchen ticket.")}
-          </span>
-          {onCancelAdd && (
-            <Button type="button" size="sm" variant="outline" className="h-7 shrink-0" onClick={onCancelAdd}>
-              {translate("Back to bill")}
-            </Button>
+        <div className="flex flex-col gap-2 rounded-lg bg-secondary/60 px-3 py-2 text-xs text-muted-foreground">
+          <div className="flex items-center justify-between gap-2">
+            <span>
+              {translate("Adding to bill")} <span className="font-medium text-foreground">#{existingOrderNumber}</span>
+              {lines.length > 0 && translate(" — new items go on this same bill and fire a new kitchen ticket.")}
+            </span>
+            {onCancelAdd && (
+              <Button type="button" size="sm" variant="outline" className="h-7 shrink-0" onClick={onCancelAdd}>
+                {translate("Back to bill")}
+              </Button>
+            )}
+          </div>
+          {existingBill && (
+            <>
+              <p className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                <span className="font-medium text-foreground">
+                  {existingBill.customerName ?? translate("Walk-in guest")}
+                </span>
+                {existingBill.customerPhone && <span>{existingBill.customerPhone}</span>}
+                {existingBill.deliveryAddress && (
+                  <span>
+                    · {existingBill.deliveryAddress}
+                    {existingBill.deliveryPincode ? ` – ${existingBill.deliveryPincode}` : ""}
+                  </span>
+                )}
+              </p>
+              {existingBill.items.length > 0 && (
+                <ul className="flex flex-col gap-0.5">
+                  {existingBill.items.map((i) => (
+                    <li key={i.id} className="flex items-baseline justify-between gap-2">
+                      <span className="min-w-0 truncate">
+                        {i.label}
+                        {i.detail ? <span className="text-muted-foreground"> ({i.detail})</span> : null}
+                      </span>
+                      <span className="shrink-0 tabular-nums">{fmt.currency(Number(i.lineTotal))}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <div className="flex items-center justify-between gap-2 border-t border-border/60 pt-1.5">
+                <span>{translate("Bill total so far")}</span>
+                <span className="font-medium tabular-nums text-foreground">
+                  {fmt.currency(Number(existingBill.totalAmount))}
+                </span>
+              </div>
+              {onEditExistingBill && (
+                <Button type="button" size="sm" variant="outline" className="h-7 w-full" onClick={onEditExistingBill}>
+                  <Pencil className="mr-1.5 h-3.5 w-3.5" />
+                  {translate("Edit bill")}
+                </Button>
+              )}
+            </>
           )}
         </div>
       )}

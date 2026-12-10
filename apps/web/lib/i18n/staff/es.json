@@ -3877,5 +3877,6 @@
   "Add items in POS": "Añadir artículos en el POS",
   "Adding to bill": "Añadiendo a la cuenta",
   "Back to bill": "Volver a la cuenta",
-  " — new items go on this same bill and fire a new kitchen ticket.": " — los artículos nuevos van en esta misma cuenta y generan un nuevo ticket de cocina."
+  " — new items go on this same bill and fire a new kitchen ticket.": " — los artículos nuevos van en esta misma cuenta y generan un nuevo ticket de cocina.",
+  "Bill total so far": "Total de la cuenta hasta ahora"
 }
