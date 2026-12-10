@@ -3,6 +3,7 @@
 import { useStaffFormat } from "@/hooks/use-staff-format";
 import { useI18n } from "@/lib/i18n/context";
 import { Check, MessageCircle, Pencil, Phone, X } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { StatusNote, useNoteToast } from "@/components/ui/status-note";
 import { Badge } from "@/components/ui/badge";
@@ -53,6 +54,7 @@ export function OrderDetailDialog({
   const canAnswer = hasPermission(me?.user, "orders.accept");
   const [cancelOpen, setCancelOpen] = useState(false);
   const [declineOpen, setDeclineOpen] = useState(false);
+  const router = useRouter();
   const [editOpen, setEditOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [splitOpen, setSplitOpen] = useState(false);
@@ -261,7 +263,17 @@ export function OrderDetailDialog({
                   open={cancelOpen}
                   onOpenChange={setCancelOpen}
                   />
-                <EditBillDialog branchId={branchId} orderId={order.id} open={editOpen} onOpenChange={setEditOpen} />
+                <EditBillDialog
+                  branchId={branchId}
+                  orderId={order.id}
+                  open={editOpen}
+                  onOpenChange={setEditOpen}
+                  onAddItemsInPos={(id) => {
+                    // Close this detail dialog too, otherwise it stays mounted over the POS page.
+                    onOpenChange(false);
+                    router.push(`/pos?addToOrder=${id}`);
+                  }}
+                />
                 <SplitBillDialog
                   branchId={branchId}
                   orderId={order.id}
