@@ -445,7 +445,7 @@ export function CheckoutPanel({
   const partialLabel = t("Record partial payment · {currency}", { currency: fmt.currency(plan.applied) });
 
   return (
-    <div className="flex h-full min-h-0 flex-col gap-5 overflow-y-auto">
+    <div className="flex h-full min-h-0 flex-col gap-5 overflow-x-hidden overflow-y-auto">
       <StatusNote note={note} onClear={clearNote} />
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap justify-end gap-2">
@@ -546,7 +546,7 @@ export function CheckoutPanel({
 
       {isDelivery && canManageDelivery && (
         <div className="flex flex-col gap-2 rounded-xl border border-border px-3 py-2">
-          <p className="text-xs font-medium text-muted-foreground">
+          <p className="break-words text-xs font-medium text-muted-foreground">
             {t("Delivery")} · {live?.deliveryStatus ? fmt.label(live.deliveryStatus.replace("_", " ")) : t("Unassigned")}
             {live?.deliveryAddress ? ` · ${live.deliveryAddress}` : ""}
           </p>
