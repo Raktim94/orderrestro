@@ -82,7 +82,7 @@ export function AppShell({
   const { data: shellDisplay } = useDisplaySettings(shellBranch);
 
   return (
-    <div className="flex min-h-screen flex-col bg-background">
+    <div className="flex h-dvh flex-col bg-background">
       <DemoBanner />
       <a
         href="#main-content"
@@ -161,7 +161,7 @@ export function AppShell({
             <UserMenu user={user} />
           </div>
         </header>
-        <main id="main-content" tabIndex={-1} className="flex-1 overflow-y-auto p-4 pb-24 sm:p-6 sm:pb-24 lg:p-6 lg:pb-6">{children}</main>
+        <main id="main-content" tabIndex={-1} className="min-h-0 flex-1 overflow-y-auto p-4 pb-24 sm:p-6 sm:pb-24 lg:p-6 lg:pb-6">{children}</main>
         <EntityDialogHost />
       </div>
       <MobileBottomNav user={user} onMore={() => setMobileOpen(true)} />

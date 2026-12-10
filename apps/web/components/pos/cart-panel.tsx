@@ -193,18 +193,18 @@ export function CartPanel({
   };
 
   return (
-    <div className="flex h-full flex-col gap-4">
-      <Tabs value={orderType} onValueChange={(v) => onOrderTypeChange(v as PosOrderType)}>
+    <div className="flex h-full min-h-0 flex-col gap-4">
+      <Tabs value={orderType} onValueChange={(v) => onOrderTypeChange(v as PosOrderType)} className="shrink-0">
         <TabsList className="w-full">
-          <TabsTrigger value="TAKEAWAY" className="flex-1">
+          <TabsTrigger value="TAKEAWAY" className="min-w-0 flex-1 shrink truncate">
             <ShoppingBag className="mr-1.5 h-4 w-4" aria-hidden />
             {translate("Takeaway")}
           </TabsTrigger>
-          <TabsTrigger value="DINE_IN" className="flex-1">
+          <TabsTrigger value="DINE_IN" className="min-w-0 flex-1 shrink truncate">
             <UtensilsCrossed className="mr-1.5 h-4 w-4" aria-hidden />
             {translate("Dine-in")}
           </TabsTrigger>
-          <TabsTrigger value="DELIVERY" className="flex-1">
+          <TabsTrigger value="DELIVERY" className="min-w-0 flex-1 shrink truncate">
             <Bike className="mr-1.5 h-4 w-4" aria-hidden />
             {translate("Delivery")}
           </TabsTrigger>
@@ -212,7 +212,7 @@ export function CartPanel({
       </Tabs>
 
       {orderType === "DINE_IN" && (
-      <div className="flex flex-col gap-2">
+      <div className="flex shrink-0 flex-col gap-2">
         <div className="flex flex-col gap-1">
           <label htmlFor="pos-table" className="text-xs font-medium text-muted-foreground">
             {translate("Table")}
@@ -264,7 +264,7 @@ export function CartPanel({
       )}
 
       {orderType === "TAKEAWAY" && (
-        <div className="flex flex-col gap-2">
+        <div className="flex shrink-0 flex-col gap-2">
           <div className="flex flex-col gap-1">
             <label htmlFor="pos-takeaway-phone" className="text-xs font-medium text-muted-foreground">
               {translate("Phone")}
@@ -311,7 +311,7 @@ export function CartPanel({
       )}
 
       {orderType === "DELIVERY" && (
-        <div className="flex flex-col gap-2">
+        <div className="flex shrink-0 flex-col gap-2">
           <div className="flex flex-col gap-1">
             <label htmlFor="pos-phone" className="text-xs font-medium text-muted-foreground">
               {translate("Phone")}
@@ -395,7 +395,7 @@ export function CartPanel({
       )}
 
       {orderType !== "DINE_IN" && (
-        <div className="flex flex-col gap-2">
+        <div className="flex shrink-0 flex-col gap-2">
           <div className="flex items-center justify-between">
             <span className="flex items-center gap-1.5 text-sm font-medium text-foreground">
               <Clock className="h-4 w-4 text-muted-foreground" aria-hidden />
@@ -448,12 +448,12 @@ export function CartPanel({
       )}
 
       {checkingTable && (
-        <p role="status" className="rounded-lg bg-secondary/60 px-3 py-2 text-xs text-muted-foreground">
+        <p role="status" className="shrink-0 rounded-lg bg-secondary/60 px-3 py-2 text-xs text-muted-foreground">
           {translate("Checking this table's open bills…")}
         </p>
       )}
       {openBills && openBills.length > 1 && (
-        <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground" role="group" aria-label={translate("Open bills on this table")}>
+        <div className="flex shrink-0 flex-wrap items-center gap-2 text-xs text-muted-foreground" role="group" aria-label={translate("Open bills on this table")}>
           <span>{translate("{count} open bills here — add to:", { count: openBills.length })}</span>
           {openBills.map((b) => (
             <Button
@@ -471,14 +471,14 @@ export function CartPanel({
         </div>
       )}
       {existingOrderNumber && (
-        <div className="rounded-lg bg-secondary/60 px-3 py-2 text-xs text-muted-foreground">
+        <div className="shrink-0 rounded-lg bg-secondary/60 px-3 py-2 text-xs text-muted-foreground">
           <span>{translate("This table already has open order")} <span className="font-medium text-foreground">#{existingOrderNumber}</span>
             {lines.length > 0 && translate(" — these items will be added to it as a new round.")}
           </span>
         </div>
       )}
 
-      <div className="flex-1 overflow-y-auto">
+      <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto">
         {lines.length === 0 ? (
           <div className="flex h-full flex-col items-center justify-center gap-2 text-center text-muted-foreground">
             <ShoppingCart className="h-8 w-8 opacity-40" />
@@ -491,7 +491,7 @@ export function CartPanel({
               const name = cartLineName(line, translate);
               return (
                 <div key={line.key} className="flex items-start justify-between gap-3 py-3">
-                  <div className="flex-1">
+                  <div className="min-w-0 flex-1">
                     <p className="text-sm font-medium text-foreground">{name}</p>
                     <PauseBadge label={pauseLabels.get(line.menuItemId)} />
                     {line.modifierLabel && (
@@ -557,7 +557,7 @@ export function CartPanel({
                         value={line.courseId ?? ""}
                         onValueChange={(v) => onCourseChange(line.key, v || undefined)}
                       >
-                        <SelectTrigger className="mt-1 h-8 w-40 text-xs" aria-label={translate("Course")}>
+                        <SelectTrigger className="mt-1 h-8 w-full max-w-40 min-w-0 text-xs" aria-label={translate("Course")}>
                           <SelectValue placeholder={translate("No course")} />
                         </SelectTrigger>
                         <SelectContent>
@@ -573,7 +573,7 @@ export function CartPanel({
                       {fmt.currency(line.unitPrice * line.quantity)}
                     </p>
                   </div>
-                  <div className="flex items-center gap-1">
+                  <div className="flex shrink-0 items-center gap-1">
                     {/* Weighed lines are quantity-1 by construction; the
                         weight itself is the quantity. */}
                     {line.weightGrams == null && (
@@ -617,7 +617,7 @@ export function CartPanel({
         )}
       </div>
 
-      <div className="flex flex-col gap-3 border-t border-border pt-4">
+      <div className="flex shrink-0 flex-col gap-3 border-t border-border pt-4">
         {lines.length > 0 && (
           <div className="flex items-center justify-between text-sm">
             <span className="text-muted-foreground">

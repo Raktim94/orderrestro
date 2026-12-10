@@ -445,7 +445,7 @@ export function CheckoutPanel({
   const partialLabel = t("Record partial payment · {currency}", { currency: fmt.currency(plan.applied) });
 
   return (
-    <div className="flex h-full flex-col gap-5 overflow-y-auto">
+    <div className="flex h-full min-h-0 flex-col gap-5 overflow-y-auto">
       <StatusNote note={note} onClear={clearNote} />
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap justify-end gap-2">

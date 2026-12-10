@@ -605,7 +605,7 @@ function PosPageInner() {
   const showTablePicker = orderType === "DINE_IN" && !tableId && !activeOrder;
 
   return (
-    <div className="flex h-[calc(100dvh-10rem)] flex-col gap-4 lg:h-[calc(100dvh-8rem)]">
+    <div className="flex h-full min-h-0 flex-col gap-4">
       <div role="status" aria-live="polite" aria-atomic="true" className="sr-only">
         {cartAnnouncement}
       </div>
@@ -655,7 +655,7 @@ function PosPageInner() {
 
           <Card
             className={cn(
-              "min-h-0 overflow-hidden p-5",
+              "flex min-h-0 flex-col overflow-hidden p-5",
               cartOpen
                 ? "max-lg:fixed max-lg:inset-0 max-lg:z-40 max-lg:rounded-none max-lg:p-4 max-lg:pt-[max(1rem,env(safe-area-inset-top))] max-lg:pb-[max(1rem,env(safe-area-inset-bottom))]"
                 : "max-lg:hidden",
@@ -696,6 +696,7 @@ function PosPageInner() {
                 </div>
               </div>
             )}
+            <div className="flex min-h-0 flex-1 flex-col">
             {activeOrder ? (
               <CheckoutPanel
                 order={activeOrder}
@@ -743,6 +744,7 @@ function PosPageInner() {
                 onDinerChange={updateLineDiner}
               />
             )}
+            </div>
           </Card>
         </div>
       )}
