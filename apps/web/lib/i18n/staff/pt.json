@@ -3864,5 +3864,18 @@
   "Your UPI id (VPA), like name@bank.": "Seu ID do UPI (VPA), como nome@banco.",
   "Your Pix key: CPF/CNPJ, email, phone with +55, or the random key from your bank app.": "Sua chave Pix: CPF/CNPJ, e-mail, telefone com +55 ou a chave aleatória do app do seu banco.",
   "The IBAN that receives the money. Customers scan with their banking app (most European banks support it).": "O IBAN que recebe o dinheiro. Os clientes escaneiam com o app do banco (a maioria dos bancos europeus oferece).",
-  "Decode the QRIS sticker from your bank or payment provider with any QR reader and paste the text (it starts with 000201). OrderRestro adds the amount to it.": "Decodifique o adesivo QRIS do seu banco ou provedor de pagamentos com qualquer leitor de QR e cole o texto (começa com 000201). O OrderRestro adiciona o valor."
+  "Decode the QRIS sticker from your bank or payment provider with any QR reader and paste the text (it starts with 000201). OrderRestro adds the amount to it.": "Decodifique o adesivo QRIS do seu banco ou provedor de pagamentos com qualquer leitor de QR e cole o texto (começa com 000201). O OrderRestro adiciona o valor.",
+  "Add items to this bill": "Adicionar itens a esta conta",
+  "No menu items match this search.": "Nenhum item corresponde a esta pesquisa.",
+  "To add to this bill": "Para adicionar a esta conta",
+  "Add {count} to bill": "Adicionar {count} à conta",
+  "Added food fires a new kitchen ticket on this same bill.": "A comida adicionada imprime um novo ticket de cozinha nesta mesma conta.",
+  "{count} item(s) added to this bill": "{count} item(ns) adicionado(s) a esta conta",
+  "Add {name}": "Adicionar {name}",
+  "Remove {nameSnapshot} from pending additions": "Remover {nameSnapshot} dos itens pendentes",
+  "Subtotal to add": "Subtotal a adicionar",
+  "Add items in POS": "Adicionar itens no POS",
+  "Adding to bill": "Adicionando à conta",
+  "Back to bill": "Voltar à conta",
+  " — new items go on this same bill and fire a new kitchen ticket.": " — os novos itens vão para esta mesma conta e imprimem um novo ticket de cozinha."
 }

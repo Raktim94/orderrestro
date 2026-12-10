@@ -68,6 +68,7 @@ export function CheckoutPanel({
   initialCustomer = null,
   customerLocked = false,
   onDone,
+  onAddItemsInPos,
 }: {
   order: CreatedOrder;
   branchId: string | null;
@@ -75,6 +76,8 @@ export function CheckoutPanel({
   /** Order was created already linked to this customer; picker is read-only. */
   customerLocked?: boolean;
   onDone: () => void;
+  /** Load this bill into the POS cart to add more items from the menu. */
+  onAddItemsInPos?: (orderId: string) => void;
 }) {
   const fmt = useStaffFormat();
   const { t } = useI18n();
@@ -474,7 +477,7 @@ export function CheckoutPanel({
           open={cancelOpen}
           onOpenChange={setCancelOpen}
         />
-        <EditBillDialog branchId={branchId} orderId={order.id} open={editOpen} onOpenChange={setEditOpen} />
+        <EditBillDialog branchId={branchId} orderId={order.id} open={editOpen} onOpenChange={setEditOpen} onAddItemsInPos={onAddItemsInPos} />
       </div>
 
       <div>

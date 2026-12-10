@@ -32,6 +32,7 @@ import {
   useAddOrderItems,
   useCreateOrder,
   useOpenOrdersForTable,
+  useOrder,
   type CreatedOrder,
   type OpenOrder,
 } from "@/hooks/use-orders";
@@ -70,7 +71,9 @@ function PosPageInner() {
   const floorsQuery = useFloors(branchId);
   const floors = floorsQuery.data;
   const tables = floors?.flatMap((f) => f.tables) ?? [];
-  const preselectedTableId = useSearchParams().get("tableId") ?? "";
+  const searchParams = useSearchParams();
+  const preselectedTableId = searchParams.get("tableId") ?? "";
+  const preselectedAddToOrderId = searchParams.get("addToOrder") ?? "";
 
   const [lines, setLines] = useState<CartLine[]>([]);
   // One persistent polite live region so desktop cashiers hear cart changes
@@ -148,6 +151,12 @@ function PosPageInner() {
     pickerItem?.isCombo ? pickerItem.id : null,
   );
   const [activeOrder, setActiveOrder] = useState<CreatedOrder | null>(null);
+  // "Add items in POS" target: an existing OPEN bill loaded into the cart
+  // so menu taps append to it (Edit bill button, or ?addToOrder=<id> from
+  // the Orders page). Takes precedence over the dine-in table default.
+  const [addTargetId, setAddTargetId] = useState<string | null>(
+    preselectedAddToOrderId || null,
+  );
   const [activeCustomer, setActiveCustomer] = useState<OpenOrder["customer"]>(null);
   // True right after "Send to kitchen" so the return actions can say what just happened.
   const [justSent, setJustSent] = useState(false);
@@ -194,8 +203,11 @@ function PosPageInner() {
   // not know whether this is a new bill or a new round, so submitting waits.
   const checkingTable =
     orderType === "DINE_IN" && !!tableId && (openBillsQuery.isPending || openBillsQuery.isFetching);
+  const { data: addTargetOrder } = useOrder(branchId, addTargetId);
   const existingOrder =
-    existingOrders?.find((o) => o.id === selectedBillId) ?? existingOrders?.[0];
+    (addTargetOrder && addTargetOrder.status === "OPEN" ? addTargetOrder : null) ??
+    existingOrders?.find((o) => o.id === selectedBillId) ??
+    existingOrders?.[0];
 
   // Adding items to an existing bill: that bill's customer (if any) is the
   // identity — a cart-stage phone match must not attach to it silently.
@@ -213,6 +225,32 @@ function PosPageInner() {
       setSelectedBillId(null);
     }
   }, [selectedBillId, existingOrders]);
+
+  // /pos?addToOrder=<id> (deep link from Orders -> Edit bill): load that
+  // bill as the add target. Guarded like the preselected-table sync above.
+  const [seenAddToOrder, setSeenAddToOrder] = useState(preselectedAddToOrderId);
+  if (preselectedAddToOrderId !== seenAddToOrder) {
+    setSeenAddToOrder(preselectedAddToOrderId);
+    if (preselectedAddToOrderId) {
+      setAddTargetId(preselectedAddToOrderId);
+      setActiveOrder(null);
+      setLines([]);
+    }
+  }
+
+  // When the add-target bill loads, align the cart to its type/table so the
+  // menu and fields match the bill being extended.
+  const [syncedAddTargetId, setSyncedAddTargetId] = useState("");
+  if (addTargetOrder && addTargetOrder.id !== syncedAddTargetId) {
+    setSyncedAddTargetId(addTargetOrder.id);
+    if (addTargetOrder.status === "OPEN") {
+      setOrderType(addTargetOrder.type as PosOrderType);
+      if (addTargetOrder.type === "DINE_IN" && addTargetOrder.tableId) {
+        setTableIdRaw(addTargetOrder.tableId);
+      }
+      setCartCustomer(null);
+    }
+  }
 
   const addLine = (
     menuItemId: string,
@@ -569,9 +607,23 @@ function PosPageInner() {
     setSelectedBillId(billId);
   };
 
+  // Leave add-items mode and return to the bill's checkout view (from the
+  // cart banner's "Back to bill"): unsent additions are discarded.
+  const backToBill = () => {
+    const bill = addTargetOrder ?? existingOrder;
+    if (!bill) return;
+    setAddTargetId(null);
+    setLines([]);
+    setActiveCustomer(bill.customer ?? null);
+    setActiveOrder(bill);
+    setJustSent(false);
+    setCartOpen(true);
+  };
+
   const resetForNewOrder = () => {
     setJustSent(false);
     setActiveOrder(null);
+    setAddTargetId(null);
     setCartOpen(false);
     // The sent cart is gone; other tables' unsent drafts stay.
     setLines([]);
@@ -704,6 +756,15 @@ function PosPageInner() {
                 initialCustomer={activeCustomer}
                 customerLocked={createdWithCustomer || !!existingOrder?.customer}
                 onDone={resetForNewOrder}
+                onAddItemsInPos={(id) => {
+                  setAddTargetId(id);
+                  setActiveOrder(null);
+                  setActiveCustomer(null);
+                  setCreatedWithCustomer(false);
+                  setJustSent(false);
+                  setLines([]);
+                  setCartOpen(false);
+                }}
               />
             ) : (
               <CartPanel
@@ -721,6 +782,7 @@ function PosPageInner() {
                 isSubmitting={createOrder.isPending || addOrderItems.isPending}
                 existingOrderNumber={existingOrder?.orderNumber}
                 onViewExistingOrder={existingOrder ? viewExistingOrder : undefined}
+                onCancelAdd={existingOrder ? backToBill : undefined}
                 openBills={existingOrders?.map((o) => ({ id: o.id, orderNumber: o.orderNumber }))}
                 selectedBillId={existingOrder?.id ?? null}
                 onSelectBill={setSelectedBillId}

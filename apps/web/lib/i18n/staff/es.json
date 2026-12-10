@@ -3864,5 +3864,18 @@
   "Your UPI id (VPA), like name@bank.": "Tu ID de UPI (VPA), como nombre@banco.",
   "Your Pix key: CPF/CNPJ, email, phone with +55, or the random key from your bank app.": "Tu clave Pix: CPF/CNPJ, correo, teléfono con +55 o la clave aleatoria de la app de tu banco.",
   "The IBAN that receives the money. Customers scan with their banking app (most European banks support it).": "El IBAN que recibe el dinero. Los clientes escanean con la app de su banco (la mayoría de los bancos europeos lo admiten).",
-  "Decode the QRIS sticker from your bank or payment provider with any QR reader and paste the text (it starts with 000201). OrderRestro adds the amount to it.": "Decodifica la pegatina QRIS de tu banco o proveedor de pagos con cualquier lector de QR y pega el texto (empieza por 000201). OrderRestro le añade el importe."
+  "Decode the QRIS sticker from your bank or payment provider with any QR reader and paste the text (it starts with 000201). OrderRestro adds the amount to it.": "Decodifica la pegatina QRIS de tu banco o proveedor de pagos con cualquier lector de QR y pega el texto (empieza por 000201). OrderRestro le añade el importe.",
+  "Add items to this bill": "Añadir artículos a esta cuenta",
+  "No menu items match this search.": "Ningún artículo coincide con esta búsqueda.",
+  "To add to this bill": "Para añadir a esta cuenta",
+  "Subtotal to add": "Subtotal a añadir",
+  "Add {count} to bill": "Añadir {count} a la cuenta",
+  "Added food fires a new kitchen ticket on this same bill.": "La comida añadida genera un nuevo ticket de cocina en esta misma cuenta.",
+  "{count} item(s) added to this bill": "{count} artículo(s) añadido(s) a esta cuenta",
+  "Add {name}": "Añadir {name}",
+  "Remove {nameSnapshot} from pending additions": "Quitar {nameSnapshot} de los artículos pendientes",
+  "Add items in POS": "Añadir artículos en el POS",
+  "Adding to bill": "Añadiendo a la cuenta",
+  "Back to bill": "Volver a la cuenta",
+  " — new items go on this same bill and fire a new kitchen ticket.": " — los artículos nuevos van en esta misma cuenta y generan un nuevo ticket de cocina."
 }

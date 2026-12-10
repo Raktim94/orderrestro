@@ -3864,5 +3864,18 @@
   "Your UPI id (VPA), like name@bank.": "Il tuo ID UPI (VPA), come nome@banca.",
   "Your Pix key: CPF/CNPJ, email, phone with +55, or the random key from your bank app.": "La tua chiave Pix: CPF/CNPJ, e-mail, telefono con +55 o la chiave casuale della tua app bancaria.",
   "The IBAN that receives the money. Customers scan with their banking app (most European banks support it).": "L'IBAN che riceve il denaro. I clienti inquadrano con la loro app bancaria (la maggior parte delle banche europee la supporta).",
-  "Decode the QRIS sticker from your bank or payment provider with any QR reader and paste the text (it starts with 000201). OrderRestro adds the amount to it.": "Decodifica l'adesivo QRIS della tua banca o del tuo fornitore di pagamenti con un lettore QR e incolla il testo (inizia con 000201). OrderRestro aggiunge l'importo."
+  "Decode the QRIS sticker from your bank or payment provider with any QR reader and paste the text (it starts with 000201). OrderRestro adds the amount to it.": "Decodifica l'adesivo QRIS della tua banca o del tuo fornitore di pagamenti con un lettore QR e incolla il testo (inizia con 000201). OrderRestro aggiunge l'importo.",
+  "Add items to this bill": "Aggiungi articoli a questo conto",
+  "No menu items match this search.": "Nessun articolo corrisponde a questa ricerca.",
+  "To add to this bill": "Da aggiungere a questo conto",
+  "Subtotal to add": "Subtotale da aggiungere",
+  "Add {count} to bill": "Aggiungi {count} al conto",
+  "Added food fires a new kitchen ticket on this same bill.": "Il cibo aggiunto stampa un nuovo ticket di cucina sullo stesso conto.",
+  "{count} item(s) added to this bill": "{count} articolo/i aggiunto/i a questo conto",
+  "Add {name}": "Aggiungi {name}",
+  "Remove {nameSnapshot} from pending additions": "Rimuovi {nameSnapshot} dagli articoli in attesa",
+  "Add items in POS": "Aggiungi articoli nel POS",
+  "Adding to bill": "Aggiunta al conto",
+  "Back to bill": "Torna al conto",
+  " — new items go on this same bill and fire a new kitchen ticket.": " — i nuovi articoli vanno sullo stesso conto e stampano un nuovo ticket di cucina."
 }

@@ -319,10 +319,7 @@ export function useAddOrderItems(branchId: string | null) {
   return useMutation({
     mutationFn: ({ orderId, dto }: { orderId: string; dto: AddOrderItemsDto }) =>
       api.post<CreatedOrder>(`/orders/${orderId}/items?branchId=${branchId}`, dto),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["orders"] });
-      queryClient.invalidateQueries({ queryKey: ["floors", branchId] });
-    },
+    onSuccess: () => invalidateBillViews(queryClient, branchId),
   });
 }
 

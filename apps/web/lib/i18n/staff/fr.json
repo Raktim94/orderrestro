@@ -3864,5 +3864,18 @@
   "Your UPI id (VPA), like name@bank.": "Votre identifiant UPI (VPA), du type nom@banque.",
   "Your Pix key: CPF/CNPJ, email, phone with +55, or the random key from your bank app.": "Votre clé Pix : CPF/CNPJ, e-mail, téléphone avec +55 ou la clé aléatoire de votre application bancaire.",
   "The IBAN that receives the money. Customers scan with their banking app (most European banks support it).": "L'IBAN qui reçoit l'argent. Les clients scannent avec leur application bancaire (la plupart des banques européennes la prennent en charge).",
-  "Decode the QRIS sticker from your bank or payment provider with any QR reader and paste the text (it starts with 000201). OrderRestro adds the amount to it.": "Décodez l'autocollant QRIS de votre banque ou prestataire de paiement avec un lecteur de QR code et collez le texte (il commence par 000201). OrderRestro y ajoute le montant."
+  "Decode the QRIS sticker from your bank or payment provider with any QR reader and paste the text (it starts with 000201). OrderRestro adds the amount to it.": "Décodez l'autocollant QRIS de votre banque ou prestataire de paiement avec un lecteur de QR code et collez le texte (il commence par 000201). OrderRestro y ajoute le montant.",
+  "Add items to this bill": "Ajouter des articles à cette addition",
+  "No menu items match this search.": "Aucun article ne correspond à cette recherche.",
+  "To add to this bill": "À ajouter à cette addition",
+  "Subtotal to add": "Sous-total à ajouter",
+  "Add {count} to bill": "Ajouter {count} à l’addition",
+  "Added food fires a new kitchen ticket on this same bill.": "Les plats ajoutés impriment un nouveau ticket de cuisine sur cette même addition.",
+  "{count} item(s) added to this bill": "{count} article(s) ajouté(s) à cette addition",
+  "Add {name}": "Ajouter {name}",
+  "Remove {nameSnapshot} from pending additions": "Retirer {nameSnapshot} des ajouts en attente",
+  "Add items in POS": "Ajouter des articles au POS",
+  "Adding to bill": "Ajout à l’addition",
+  "Back to bill": "Retour à l’addition",
+  " — new items go on this same bill and fire a new kitchen ticket.": " — les nouveaux articles vont sur cette même addition et impriment un nouveau ticket de cuisine."
 }

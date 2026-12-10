@@ -51,6 +51,7 @@ export function CartPanel({
   isSubmitting,
   existingOrderNumber,
   onViewExistingOrder,
+  onCancelAdd,
   openBills,
   selectedBillId,
   onSelectBill,
@@ -87,6 +88,8 @@ export function CartPanel({
   isSubmitting: boolean;
   existingOrderNumber?: string;
   onViewExistingOrder?: () => void;
+  /** Leave add-to-bill mode and return to that bill's checkout view. */
+  onCancelAdd?: () => void;
   /** All unpaid bills on the selected table (more than one is possible). */
   openBills?: { id: string; orderNumber: string }[];
   selectedBillId?: string | null;
@@ -473,10 +476,16 @@ export function CartPanel({
         </div>
       )}
       {existingOrderNumber && (
-        <div className="shrink-0 rounded-lg bg-secondary/60 px-3 py-2 text-xs text-muted-foreground">
-          <span>{translate("This table already has open order")} <span className="font-medium text-foreground">#{existingOrderNumber}</span>
-            {lines.length > 0 && translate(" — these items will be added to it as a new round.")}
+        <div className="flex shrink-0 items-center justify-between gap-2 rounded-lg bg-secondary/60 px-3 py-2 text-xs text-muted-foreground">
+          <span>
+            {translate("Adding to bill")} <span className="font-medium text-foreground">#{existingOrderNumber}</span>
+            {lines.length > 0 && translate(" — new items go on this same bill and fire a new kitchen ticket.")}
           </span>
+          {onCancelAdd && (
+            <Button type="button" size="sm" variant="outline" className="h-7 shrink-0" onClick={onCancelAdd}>
+              {translate("Back to bill")}
+            </Button>
+          )}
         </div>
       )}
 
