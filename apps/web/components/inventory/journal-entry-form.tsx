@@ -360,7 +360,7 @@ export function JournalEntryForm({
               const it = byId.get(r.ingredientId);
               const eff = effects.find((x) => x.r.key === r.key);
               return (
-                <li key={r.key} className="rounded-xl border border-border bg-card p-3 sm:p-4">
+                <li key={r.key} className="rounded-2xl border border-border/80 bg-card shadow-2xs p-3 sm:p-4">
                   <div className="mb-2 flex items-center justify-between">
                     <span className="text-xs font-medium text-muted-foreground">{t("Item")} {idx + 1}</span>
                     <Button type="button" variant="ghost" size="icon-sm" aria-label={t("Remove item {value}", { value: idx + 1 })} disabled={rows.length === 1} onClick={() => setRows((rs) => rs.filter((x) => x.key !== r.key))}><Trash2 className="size-4" /></Button>
