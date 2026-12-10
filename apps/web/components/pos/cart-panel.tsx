@@ -211,6 +211,8 @@ export function CartPanel({
         </TabsList>
       </Tabs>
 
+      <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto">
+        <div className="flex flex-col gap-4">
       {orderType === "DINE_IN" && (
       <div className="flex shrink-0 flex-col gap-2">
         <div className="flex flex-col gap-1">
@@ -478,9 +480,9 @@ export function CartPanel({
         </div>
       )}
 
-      <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto">
+      <div>
         {lines.length === 0 ? (
-          <div className="flex h-full flex-col items-center justify-center gap-2 text-center text-muted-foreground">
+          <div className="flex min-h-40 flex-col items-center justify-center gap-2 text-center text-muted-foreground">
             <ShoppingCart className="h-8 w-8 opacity-40" />
             <p className="text-sm">{translate("Cart is empty")}</p>
             <p className="text-xs">{translate("Tap a menu item or scan a barcode to add it")}</p>
@@ -615,6 +617,8 @@ export function CartPanel({
             })}
           </div>
         )}
+      </div>
+        </div>
       </div>
 
       <div className="flex shrink-0 flex-col gap-3 border-t border-border pt-4">
