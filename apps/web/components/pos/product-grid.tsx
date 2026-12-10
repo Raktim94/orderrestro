@@ -11,7 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useMenuCosts, useMfgSettings } from "@/hooks/use-manufacturing";
 import { useCategories, type useMenuItems, type MenuItem } from "@/hooks/use-menu";
 import { toInclusivePrice } from "@/lib/pricing-preview";
-import { findItemByCode } from "@/lib/pos-scan";
+import { findItemByCode, itemCodeMatches } from "@/lib/pos-scan";
 
 export function ProductGrid({
   branchId,
@@ -57,7 +57,7 @@ export function ProductGrid({
   const sellable = items?.filter((i) => i.isActive && (!activeCategoryId || i.categoryId === activeCategoryId));
   const needle = debouncedSearch.toLowerCase();
   const filtered = sellable?.filter(
-    (i) => i.name.toLowerCase().includes(needle) || (!!needle && findItemByCode([i], debouncedSearch) === i),
+    (i) => i.name.toLowerCase().includes(needle) || (!!needle && itemCodeMatches(i, debouncedSearch)),
   );
 
   return (
