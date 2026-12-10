@@ -1,7 +1,7 @@
 # Feature Checklist
 
 Cross-referenced against the actual codebase (`apps/backend`, `apps/web`,
-`apps/backend/prisma/schema.prisma`) as of 2026-08-14, not just roadmap
+`apps/backend/prisma/schema.prisma`) as of 2026-12-10, not just roadmap
 prose. This is the exhaustive taxonomy version of `ROADMAP.md` (which
 tracks the same ground phase-by-phase, engineering-oriented) — organized
 here by product category for public/roadmap use. Where a feature is
@@ -15,19 +15,19 @@ partially built, the note says what's missing.
 | Product/category grid | Shipped | Category tabs + search |
 | Product search | Shipped | |
 | Barcode scanning | Shipped | Keyboard-wedge scanner in POS (`lib/pos-scan.ts`): fast-burst code + Enter adds the matching menu item |
-| SKU support | Planned | No SKU field on MenuItem |
+| SKU support | Shipped | `sku` on MenuItem; POS search/scan matches SKU (and stock-ingredient SKU) |
 | Variants/sizes | Planned | No variant model on MenuItem |
 | Add-ons/modifiers | Shipped | Modifier groups + modifiers, min/max, defaults |
 | Combo/bundle products | Shipped | `ComboComponent`, combo builder UI; customer-choice combos with per-component quantities between a min/max total, snapshotted per line |
-| Item notes | Planned | No per-item note field on OrderItem |
-| Special cooking instructions | Planned | Kitchen notes exist at KOT level, not per-item |
+| Item notes | Partial | Per-item `kitchenNote` on OrderItem (backend + KOT print); POS cart note input not yet wired |
+| Special cooking instructions | Partial | Per-item `kitchenNote` exists (schema, sale, KOT print); KOT-level notes also exist |
 | Quantity adjustment | Shipped | Cart qty stepper |
-| Hold/resume order | Planned | No draft/hold order state |
-| Save draft orders | Planned | |
+| Hold/resume order | Partial | Per-table unsent carts persist as device-local drafts (`pos-drafts`); no server-side hold state shared across terminals |
+| Save draft orders | Partial | Device-local per-table drafts; not server-persisted |
 | Open orders | Shipped | Order status OPEN, visible on table/dashboard |
-| Split bill | Partial | Display-only equal-split calculator, not separate per-guest checks |
+| Split bill | Shipped | Real split via `POST /orders/:id/split` + Split bill dialog; items move to a new bill |
 | Merge bills | Shipped | `mergeOrders()` |
-| Transfer items between bills | Planned | |
+| Transfer items between bills | Shipped | Move lines between open bills, seat/allergy and course aware (#291) |
 | Transfer table | Shipped | Move an open bill to a free table from Edit bill; both tables' status updated, tickets kept |
 | Merge tables | Shipped | Bill-merge across tables |
 | Reorder previous items | Planned | |
@@ -43,14 +43,14 @@ partially built, the note says what's missing.
 | Discount by order | Shipped | %/flat |
 | Percentage discount | Shipped | |
 | Fixed discount | Shipped | |
-| Coupon codes | Planned | No coupon/promo model |
+| Coupon codes | Shipped | Code applied at checkout (`discounts.apply`); preview endpoint shows the real amount due before paying |
 | Tax calculation | Shipped | GST/VAT backed out of inclusive price, server-authoritative |
-| Service charge | Planned | No service-charge field |
+| Service charge | Shipped | Percent/flat branch settings, snapshotted per bill; on bill, receipt, fiscal and integration paths (#282) |
 | Tips | Shipped | Added on discounted subtotal, not taxed |
 | Rounding | Shipped | `round2` discipline throughout |
 | Multiple payment methods | Shipped | Cash/card/UPI/wallet/bank transfer |
-| Split payment | Planned | One payment method per order currently |
-| Cash + card / Cash + UPI / Card + UPI | Planned | Same as split payment |
+| Split payment | Shipped | Multiple part payments per bill (mixed methods) with balance-due tracking |
+| Cash + card / Cash + UPI / Card + UPI | Shipped | Part payments record each method separately |
 | Multi-currency checkout | Planned | Each restaurant uses one billing currency, confirmed at signup and editable in Settings |
 | Customer-facing display | Shipped | `/customer-display` second-screen cart mirror, linked from the POS header |
 | Receipt printing | Shipped | Self-printing HTML receipt via browser dialog |
@@ -80,7 +80,7 @@ partially built, the note says what's missing.
 | Estimated waiting time | Shipped | Quoted wait field |
 | Table history | Planned | No per-table order history view |
 | Table QR code | Shipped | Rotatable opaque token |
-| QR ordering | Partial | Public read-only menu view only, no ordering yet |
+| QR ordering | Shipped | Scan-to-order with table sessions, modifiers/combos/weights, waiter/bill requests; payment per branch pay-intent |
 | Table-specific orders | Shipped | |
 | Drag-and-drop floor designer | Partial | Coordinates exist and render; no drag UI to reposition (backend PATCH exists, unused) |
 | Multiple restaurant areas | Partial | Same as sections above |
@@ -128,7 +128,7 @@ partially built, the note says what's missing.
 | Order timers / prep timers | Shipped | Elapsed-time, warning ring past 15 min |
 | Color-coded urgency | Shipped | |
 | Sound notifications | Shipped | Chime + toast on every new ticket, muted per-device from Settings > Notifications |
-| Item-level status | Planned | KOT/order-level only |
+| Item-level status | Shipped | Per-KOT-item status (New/Accepted/Preparing/Ready/Served); started lines lock editing |
 | Order-level status | Shipped | |
 | Kitchen stations | Shipped | |
 | Bump order | Shipped | Status-advance button |
@@ -137,7 +137,7 @@ partially built, the note says what's missing.
 | Kitchen notes | Shipped | Per-KOT |
 | Auto-routing by station | Shipped | |
 | Parallel preparation | Shipped | Independent per-station KOTs |
-| Course management / fire-hold | Planned | |
+| Course management / fire-hold | Shipped | Courses with later courses HELD until fired (#236/#254) |
 | Expediter screen | Planned | |
 | Average preparation time | Shipped | Per-station widget |
 | Station workload | Planned | |
@@ -183,10 +183,10 @@ partially built, the note says what's missing.
 | Batch/lot tracking | Shipped | |
 | Waste / spoilage / damaged stock tracking | Shipped | Reason-coded, FIFO-priced |
 | Stock consumption | Shipped | Via recipe deduction |
-| Recipe-based inventory deduction | Shipped | FIFO, auto on checkout, combos expand one level |
-| Theoretical vs actual consumption | Planned | |
-| Yield calculation | Planned | |
-| Wastage % | Planned | No aggregate report yet, raw data exists |
+| Recipe-based inventory deduction | Shipped | FIFO, auto on checkout, combos expand recursively (choice picks + frozen snapshots) |
+| Theoretical vs actual consumption | Shipped | Sales-based theoretical usage from `recipeVersion` snapshots; actual-vs-theoretical reconciliation between stock counts (#235/#250) |
+| Yield calculation | Partial | Production variance reports yield % per batch; no recipe yield field |
+| Wastage % | Partial | Waste is reason-coded ledger data; aggregate wastage-% reporting still pending |
 | Food cost | Shipped | Live recipe costing |
 | Portion control | Planned | |
 | Production batches / prep inventory | Planned | |
@@ -198,8 +198,8 @@ partially built, the note says what's missing.
 | Recipe builder (ingredients, quantities, units) | Shipped | |
 | Yield / portion size | Planned | |
 | Recipe cost / ingredient cost | Shipped | Weighted-average, recomputed on every GRN |
-| Food cost % / gross margin | Planned | Cost exists per item, no %/margin report |
-| Recipe versioning / history | Planned | |
+| Food cost % / gross margin | Partial | Per-item cost/margin in the manufacturing batch dialog; no standalone margin report |
+| Recipe versioning / history | Shipped | `recipeVersion` snapshotted on OrderItem at sale; theoretical reports pin to it (#235) |
 | Automatic food-cost calculation | Shipped | Snapshotted onto MenuItem.costPrice |
 | Menu engineering / contribution margin | Planned | |
 | Recommended selling price | Planned | |
@@ -221,20 +221,20 @@ partially built, the note says what's missing.
 | Vendor quotations | Shipped | Multi-supplier quotes + a cheapest-first comparison endpoint (2026-08-14) |
 | Purchase requests | Shipped | Staff-raised, DRAFT→PENDING_APPROVAL→APPROVED/REJECTED (2026-08-14) |
 | Supplier performance | Shipped | On-time delivery rate, avg lead time, total spend — computed on demand (2026-08-14) |
-| Price variance | Planned | |
+| Price variance | Shipped | `price-variance` service + procurement endpoints (standards vs costed) |
 
 ## 🚚 Delivery Management
 
 | Feature | Status | Note |
 |---|---|---|
-| Everything in this category | Planned | No `Delivery` model or module — Phase 5, not started |
+| Delivery zones, riders, tracking | Shipped | Delivery module: zones, rider assignment + status lifecycle, shareable tracking links; marketplace integrations still planned (#195) |
 
 ## 📦 Takeaway / Pickup
 
 | Feature | Status | Note |
 |---|---|---|
 | Takeaway order type | Shipped | POS supports dine-in + takeaway |
-| Scheduled pickup, pickup time, notifications, curbside | Planned | |
+| Scheduled pickup, pickup time, notifications, curbside | Partial | Scheduled orders fire at their time (`scheduledFor`); pickup notifications/curbside still planned |
 
 ## 👤 Customer CRM
 
@@ -247,7 +247,7 @@ partially built, the note says what's missing.
 | Loyalty points | Shipped | Fixed earn/redeem rate, not per-restaurant configurable |
 | Memberships / tiered loyalty / VIP | Planned | Points ledger only, no tiers |
 | Rewards / cashback | Partial | Points-as-discount only |
-| Coupons | Planned | |
+| Coupons | Shipped | Checkout coupon codes (see Core POS) |
 | Referral program | Planned | |
 | Birthday offers | Planned | Birthday field captured, no automation |
 | Customer segmentation / RFM / churn / CLV | Planned | |
@@ -272,10 +272,10 @@ partially built, the note says what's missing.
 | Feature | Status | Note |
 |---|---|---|
 | Cash / Card / UPI / Wallet / Bank transfer | Shipped | `PaymentMethod` enum |
-| QR payment | Planned | UPI recorded, no live QR payment collection flow |
-| Payment gateway integration | Planned | |
+| QR payment | Partial | QR schemes (UPI/Pix/SEPA/QRIS) per currency; live collection where a gateway is configured |
+| Payment gateway integration | Partial | Gateway adapters in the payment-gateways module; card-terminal integration still planned |
 | Card terminal integration | Planned | |
-| Split payment / partial / advance payment | Planned | |
+| Split payment / partial / advance payment | Shipped | Part payments with mixed methods and balance due (see Core POS) |
 | Refund / payment reversal | Shipped | |
 | Payment reconciliation | Planned | |
 | Automatic payment confirmation | Planned | |
@@ -365,12 +365,12 @@ partially built, the note says what's missing.
 |---|---|---|
 | RBAC | Shipped | Granular per-permission, per-role |
 | PIN authentication | Shipped | |
-| 2FA | Planned | Mentioned as "optional per spec" in ARCHITECTURE.md, not implemented |
+| 2FA | Shipped | TOTP setup/enable/disable/reset endpoints + Settings UI |
 | Session timeout | Shipped | JWT expiry |
 | Audit logs | Shipped | `AuditLog` model exists and is written to |
 | Device authorization / IP restrictions / login history | Planned | |
 | Data encryption at rest | Planned | Relies on Postgres/host-level, no app-level field encryption |
-| Backup / restore / export / delete policies | Planned | No backup/restore endpoint yet |
+| Backup / restore / export / delete policies | Shipped | Backup status/config/schedule/restore/export endpoints + Settings; retention/deletion policies per deployment |
 
 ## 📋 Reservations & Waitlist
 
@@ -379,22 +379,22 @@ partially built, the note says what's missing.
 | Table reservations (full lifecycle) | Shipped | reserved→confirmed→arrived→completed/cancelled/no_show |
 | Guest count, notes, confirmation, cancellation, no-show | Shipped | |
 | Waitlist + estimated wait | Shipped | |
-| SMS/WhatsApp notification | Planned | No messaging integration |
+| SMS/WhatsApp notification | Partial | Email confirmation/reminders shipped (#251/#247); SMS/WhatsApp channels still planned |
 | Table assignment | Shipped | |
-| Reservation deposit | Partial | Field exists on schema, no payment-collection UI |
+| Reservation deposit | Shipped | Manual deposit payments, refunds and bill application (#252) |
 | No-show fee / automatic table allocation / forecasting | Planned | |
 
 ## 📣 Marketing
 
 | Feature | Status | Note |
 |---|---|---|
-| Everything in this category | Planned | No campaign/messaging module in codebase |
+| Campaigns, discounts, messaging | Partial | Marketing/discounts module (discounts + campaigns); messaging channels still planned |
 
 ## 🧾 Accounting
 
 | Feature | Status | Note |
 |---|---|---|
-| Everything in this category | Planned | Phase 6, not started — no ledger/P&L/reconciliation models |
+| Ledger, P&L, reconciliation | Partial | Accounting module (ledger service + calc + controller); report depth varies |
 
 ## 🇮🇳 India-Specific Features
 
@@ -409,7 +409,7 @@ partially built, the note says what's missing.
 
 | Feature | Status | Note |
 |---|---|---|
-| Everything in this category | Planned | No AI/LLM integration anywhere in the codebase |
+| AI assistant | Partial | Staff AI assistant chat (`/api/v1/ai/chat` + assistant UI); no autonomous agents or forecasting |
 
 ## 🔥 Advanced "Enterprise POS" Features
 
@@ -427,10 +427,10 @@ partially built, the note says what's missing.
 
 ## Summary
 
-Rough counts across all 29 categories (line-item granularity, not
-category granularity), updated 2026-08-14 after procurement depth and
-direct-USB printing shipped: **~100 Shipped, ~29 Partial, ~176 Planned**
-out of ~305 line items in the pasted taxonomy.
+Rough counts across all categories (line-item granularity, not
+category granularity), re-audited 2026-12-10 against the codebase:
+**151 Shipped, ~29 Partial, ~89 Planned**
+out of ~270 line items in the pasted taxonomy.
 
 **Closest to complete (of the 10 core modules):**
 1. **Tables / Floor Plan** — full status lifecycle, reservations, waitlist, QR tokens, shape-aware icons; missing mainly the drag-to-reposition designer UI and table-level analytics (turnover, revenue/seat).
@@ -440,13 +440,13 @@ out of ~305 line items in the pasted taxonomy.
 5. **Inventory** — genuinely deep (weighted-average costing, FIFO waste, batch/expiry, auto-deduction); missing yield/wastage-% reporting.
 
 **Furthest from complete:**
-1. **Kiosk / QR Ordering** — QR *viewing* exists, but no ordering, payment, or self-service kiosk mode at all.
-2. **Analytics** — only a summary + trend widget exists; the entire reports catalog, exports, and KPI breakdowns are unbuilt.
-3. **Payments** — methods are recorded, but no live payment-gateway/UPI-QR collection, no split payment.
-4. **Customers/Loyalty** — a real points ledger exists, but no tiers, campaigns, segmentation, or coupons.
-5. **Menu / Recipes** — solid (modifiers, combos, allergens, recipe costing); missing time-based/seasonal menu sets and per-branch menus.
+1. **Analytics** — summary/trend widgets and variance/theoretical reports exist; the full KPI breakdown catalog and scheduled exports are still unbuilt.
+2. **Payments** — methods and gateway adapters exist, but card-terminal integration and per-provider live collection are still pending.
+3. **Customers/Loyalty** — points ledger, coupons and referrals exist; tiers, segmentation, and campaigns are still missing.
+4. **Menu / Recipes** — solid (modifiers, combos, allergens, recipe costing, versioning); missing variants, time-based/seasonal menu sets, per-branch menus, and prep-time fields.
+5. **Food safety** — allergen modelling exists; HACCP records, cleaning schedules, batch traceability UI, and incident workflows are roadmap items (#205–#210).
 
-Entirely unbuilt as standalone categories: **Delivery, Cash Drawer
-Management, Marketing, Accounting, AI Features, Self-Service Kiosk.** All
-six are either an explicit later ROADMAP phase or, for AI/Kiosk, not yet
-scoped into any phase at all.
+Entirely unbuilt as a standalone category: **Cash Drawer Management**
+(shift open/close + reconciliation). Delivery, Marketing, Accounting,
+AI assistant, and Self-Service Kiosk now have shipped modules with
+depth varying by sub-feature (see their sections above).
