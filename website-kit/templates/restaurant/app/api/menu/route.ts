@@ -7,7 +7,33 @@ type RawMenu = {
   categories: {
     id: string;
     name: string;
-    items: { id: string; name: string; price: string | number | null; isVeg: boolean; imageUrl: string | null; pausedUntil?: string | null }[];
+    items: {
+      id: string;
+      name: string;
+      description?: string | null;
+      price: string | number | null;
+      isVeg: boolean;
+      isVegan?: boolean;
+      spiceLevel?: string | null;
+      allergens?: string[] | null;
+      allergenInformation?: {
+        enabled: boolean;
+        complete: boolean;
+        results: { code: string; name: string; state: string }[];
+      } | null;
+      availableFrom?: string | null;
+      availableTo?: string | null;
+      imageUrl: string | null;
+      pausedUntil?: string | null;
+      modifierGroups?: {
+        id: string;
+        name: string;
+        minSelect: number;
+        maxSelect: number;
+        isRequired: boolean;
+        modifiers: { id: string; name: string; priceAdjustment: unknown; isDefault: boolean }[];
+      }[] | null;
+    }[];
   }[];
 };
 
@@ -27,7 +53,21 @@ export async function GET() {
           name: c.name,
           items: c.items
             .filter((i) => !i.pausedUntil || new Date(i.pausedUntil).getTime() <= now)
-            .map((i) => ({ id: i.id, name: i.name, price: i.price == null ? null : Number(i.price), isVeg: Boolean(i.isVeg), imageUrl: i.imageUrl ?? null })),
+            .map((i) => ({
+            id: i.id,
+            name: i.name,
+            description: i.description ?? null,
+            price: i.price == null ? null : Number(i.price),
+            isVeg: Boolean(i.isVeg),
+            isVegan: Boolean(i.isVegan),
+            spiceLevel: i.spiceLevel ?? null,
+            allergens: i.allergens ?? null,
+            allergenInformation: i.allergenInformation ?? null,
+            availableFrom: i.availableFrom ?? null,
+            availableTo: i.availableTo ?? null,
+            imageUrl: i.imageUrl ?? null,
+            modifierGroups: i.modifierGroups ?? null,
+          })),
         }))
         .filter((c) => c.items.length > 0),
     };

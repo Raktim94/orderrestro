@@ -15,6 +15,14 @@ type DisplayItem = {
   isVeg: boolean;
   imageUrl: string | null;
   description: string | null;
+  isVegan?: boolean;
+  spiceLevel?: string | null;
+  allergens?: string[] | null;
+  allergenInformation?: {
+    enabled: boolean;
+    complete: boolean;
+    results: { code: string; name: string; state: string }[];
+  } | null;
   badges: DishBadge[];
   rating: number | null;
   // Set when the POS lists the same dish as separate "Half" and "Full" items.
@@ -58,12 +66,13 @@ function VegMark({ vegetarian }: { vegetarian: boolean }) {
   );
 }
 
-function decorate(name: string, imageUrl: string | null) {
+function decorate(name: string, imageUrl: string | null, liveDescription?: string | null) {
   const meta = dishMeta(name);
   return {
     // Our own photography wins; POS-uploaded photos are the fallback.
     imageUrl: meta?.image ?? imageUrl,
-    description: meta?.description ?? null,
+    // The POS description is the owner's live copy and wins over template text.
+    description: liveDescription ?? meta?.description ?? null,
     badges: meta?.badges ?? [],
     rating: meta?.rating ?? null,
   };
@@ -98,7 +107,11 @@ function groupPortions(items: LiveMenuCategory["items"]): DisplayItem[] {
         name: g.base,
         price: null,
         isVeg: g.full.isVeg,
-        ...decorate(g.base, g.full.imageUrl ?? g.half.imageUrl),
+        isVegan: g.full.isVegan,
+        spiceLevel: g.full.spiceLevel,
+        allergens: g.full.allergens,
+        allergenInformation: g.full.allergenInformation,
+        ...decorate(g.base, g.full.imageUrl ?? g.half.imageUrl, g.full.description ?? g.half.description),
         portions: [
           { label: "Half", id: g.half.id, price: g.half.price },
           { label: "Full", id: g.full.id, price: g.full.price },
@@ -106,7 +119,7 @@ function groupPortions(items: LiveMenuCategory["items"]): DisplayItem[] {
       });
       continue;
     }
-    out.push({ id: i.id, name: i.name, price: i.price, isVeg: i.isVeg, ...decorate(i.name, i.imageUrl) });
+    out.push({ id: i.id, name: i.name, price: i.price, isVeg: i.isVeg, isVegan: i.isVegan, spiceLevel: i.spiceLevel, allergens: i.allergens, allergenInformation: i.allergenInformation, ...decorate(i.name, i.imageUrl, i.description) });
   }
   return out;
 }
@@ -699,6 +712,21 @@ export default function MenuExplorer() {
                   const activePrice = portions ? portions[sel].price : item.price;
                   const activeName = portions ? `${item.name} (${portions[sel].label})` : item.name;
                   const qty = activeId ? cart[activeId] ?? 0 : 0;
+                  const allergenInfo = item.allergenInformation;
+                  const allergenNames = allergenInfo?.enabled
+                    ? allergenInfo.results.filter((r) => r.state === "PRESENT" || r.state === "MAY_CONTAIN").map((r) => r.name)
+                    : (item.allergens ?? []);
+                  const spiceLabel =
+                    item.spiceLevel === "MILD" ? "Mild" :
+                    item.spiceLevel === "MEDIUM" ? "Medium" :
+                    item.spiceLevel === "HOT" ? "Hot" :
+                    item.spiceLevel === "EXTRA_HOT" ? "Extra hot" : null;
+                  const metaParts = [
+                    item.isVegan ? "Vegan" : null,
+                    spiceLabel,
+                    allergenNames.length ? `Contains: ${allergenNames.join(", ")}` : null,
+                    allergenInfo?.enabled && !allergenInfo.complete ? "Allergen info may be incomplete" : null,
+                  ].filter(Boolean);
                   return (
                     <li
                       key={item.id ?? item.name}
@@ -737,6 +765,9 @@ export default function MenuExplorer() {
                         )}
                         {item.description && (
                           <p className="line-clamp-2 text-[13px] leading-snug text-muted">{item.description}</p>
+                        )}
+                        {metaParts.length > 0 && (
+                          <p className="text-[12px] leading-snug text-muted">{metaParts.join(" · ")}</p>
                         )}
                         {portions && (
                           <div role="radiogroup" aria-label={`${item.name} portion`} className="mt-auto flex rounded-lg border border-charcoal/15 p-0.5 pt-0.5">
