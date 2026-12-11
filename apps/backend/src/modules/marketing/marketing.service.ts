@@ -48,6 +48,9 @@ export class MarketingService {
     return this.prisma.coupon.findMany({
       where: { branchId },
       orderBy: { createdAt: 'desc' },
+      // Newest 500 coupons: every campaign adds codes forever, so the
+      // branch-wide list needs the same cap as the other history lists.
+      take: 500,
     });
   }
 
