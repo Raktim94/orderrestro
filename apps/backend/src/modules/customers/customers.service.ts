@@ -46,6 +46,9 @@ export class CustomersService {
           : {}),
       },
       orderBy: { createdAt: 'desc' },
+      // Newest 500 rows: the pickers that call this search by name/phone,
+      // and an unbounded branch-wide dump is a footgun for large books.
+      take: 500,
     });
   }
 

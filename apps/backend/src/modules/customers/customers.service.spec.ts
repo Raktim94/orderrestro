@@ -55,6 +55,24 @@ describe('phone identity helpers', () => {
   });
 });
 
+describe('CustomersService.list', () => {
+  it('caps the branch-wide list at 500 newest rows', async () => {
+    const { svc, prisma } = build([row()]);
+    await svc.list('b1');
+    expect(prisma.customer.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ take: 500 }),
+    );
+  });
+
+  it('keeps the cap when searching', async () => {
+    const { svc, prisma } = build([row()]);
+    await svc.list('b1', 'asha');
+    expect(prisma.customer.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ take: 500 }),
+    );
+  });
+});
+
 describe('CustomersService.findByPhone', () => {
   it('returns only normalized matches with numeric wallet balance', async () => {
     const { svc } = build([
