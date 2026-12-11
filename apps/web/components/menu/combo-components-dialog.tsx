@@ -235,7 +235,7 @@ function ComboRowsEditor({
               variant="ghost"
               size="icon"
               className="h-8 w-8 text-muted-foreground hover:text-destructive"
-              aria-label={t("Remove row")}
+              aria-label={t("Remove {name}", { name: rowName })}
               onClick={() => removeRow(index)}
             >
               <X className="h-3.5 w-3.5" />
