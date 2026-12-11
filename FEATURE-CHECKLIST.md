@@ -159,12 +159,12 @@ partially built, the note says what's missing.
 
 | Feature | Status | Note |
 |---|---|---|
-| Table QR / scan & order | Partial | QR generated, opens read-only digital menu |
+| Table QR / scan & order | Shipped | Per-table QR opens guest ordering with table sessions; orders flow to POS/KDS |
 | Digital menu (customer view) | Shipped | `/order/[qrToken]` public route |
-| Customer ordering, add modifiers, pay, split, tip via QR | Planned | View-only today, no ordering/payment |
-| Call waiter / request bill/water/assistance | Planned | |
+| Customer ordering, add modifiers, pay, split, tip via QR | Partial | Ordering with modifiers/combos/weights shipped; payment follows branch pay-intent; split/tip remain staff-side |
+| Call waiter / request bill/water/assistance | Shipped | Table requests surface on the floor plan |
 | Reorder | Planned | |
-| No-app ordering | Shipped | Web-based, no app needed (for the view-only menu) |
+| No-app ordering | Shipped | Web-based, no app needed |
 | WhatsApp ordering | Planned | |
 | QR-specific / table-specific / dynamic QR | Shipped | Per-table opaque token, rotatable |
 | Personalized recommendations | Planned | |
@@ -429,7 +429,7 @@ partially built, the note says what's missing.
 
 Rough counts across all categories (line-item granularity, not
 category granularity), re-audited 2026-12-10 against the codebase:
-**151 Shipped, ~29 Partial, ~89 Planned**
+**153 Shipped, ~29 Partial, ~87 Planned**
 out of ~270 line items in the pasted taxonomy.
 
 **Closest to complete (of the 10 core modules):**
