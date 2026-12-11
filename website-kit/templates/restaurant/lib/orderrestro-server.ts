@@ -52,7 +52,11 @@ export async function orderrestro<T>(
 }
 
 /* A visitor may read an order's status only if this site placed it for them: an HMAC-signed, HttpOnly cookie. */
-const sign = (id: string) => createHmac("sha256", process.env.ORDER_COOKIE_SECRET ?? "").update(id).digest("base64url");
+const sign = (id: string) => {
+  const secret = process.env.ORDER_COOKIE_SECRET;
+  if (!secret) throw new Error("ORDER_COOKIE_SECRET is not set");
+  return createHmac("sha256", secret).update(id).digest("base64url");
+};
 
 export const orderCookie = (id: string) => ({
   name: `ord_${id}`,

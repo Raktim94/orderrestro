@@ -25,8 +25,12 @@ export async function orderrestro(path, { idempotencyKey, ...init } = {}) {
   return res.json();
 }
 
-const sign = (id) => createHmac('sha256', process.env.ORDER_COOKIE_SECRET || '').update(id).digest('base64url');
-export const orderCookie = (id) => ({ name: `ord_${id}`, value: sign(id), httpOnly: true, secure: true, sameSite: 'lax', path: '/api/order', maxAge: 60 * 60 * 24 });
+const sign = (id) => {
+  const secret = process.env.ORDER_COOKIE_SECRET;
+  if (!secret) throw new Error('ORDER_COOKIE_SECRET is not set');
+  return createHmac('sha256', secret).update(id).digest('base64url');
+};
+export const orderCookie = (id) => ({ name: `ord_${id}`, value: sign(id), httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', path: '/api/order', maxAge: 60 * 60 * 24 });
 export function hasOrderAccess(request, id) {
   const jar = request.headers.get('cookie') || '';
   const got = jar.split(/;\s*/).find((c) => c.startsWith(`ord_${id}=`))?.slice(`ord_${id}=`.length) || '';
