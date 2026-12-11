@@ -38,6 +38,7 @@ import {
   type OpenOrder,
 } from "@/hooks/use-orders";
 import { useFloors, type RestaurantTable } from "@/hooks/use-tables";
+import { hasPermission, useCurrentUser } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
 import { api, ApiError } from "@/lib/api";
 import { cn } from "@/lib/utils";
@@ -218,6 +219,8 @@ function PosPageInner() {
   const existingBill =
     addTargetOrder?.status === "OPEN" ? addTargetOrder : existingBillDetail;
   const [editBillOpen, setEditBillOpen] = useState(false);
+  const { data: me } = useCurrentUser();
+  const canEditBill = hasPermission(me?.user, "orders.edit");
   // Load a bill into the cart for adding (Edit bill -> Add items in POS).
   // Already targeting this bill (the banner's Edit bill shortcut): stay put.
   const enterAddMode = (id: string) => {
@@ -822,7 +825,7 @@ function PosPageInner() {
                       }
                     : undefined
                 }
-                onEditExistingBill={existingBill ? () => setEditBillOpen(true) : undefined}
+                onEditExistingBill={existingBill && canEditBill ? () => setEditBillOpen(true) : undefined}
                 openBills={existingOrders?.map((o) => ({ id: o.id, orderNumber: o.orderNumber }))}
                 selectedBillId={existingOrder?.id ?? null}
                 onSelectBill={setSelectedBillId}
