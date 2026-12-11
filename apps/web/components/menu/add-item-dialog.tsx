@@ -23,6 +23,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
+import { Textarea } from "@/components/ui/textarea";
 import { ItemOptionsEditor, problemWithDrafts, saveOptionDrafts, type GroupDraft } from "@/components/menu/item-options-editor";
 import { useQueryClient } from "@tanstack/react-query";
 import {
@@ -45,6 +46,7 @@ export function AddItemDialog({
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
+  const [description, setDescription] = useState("");
   const [categoryId, setCategoryId] = useState<string>("");
   const [stationId, setStationId] = useState<string>("");
   const [defaultCourseId, setDefaultCourseId] = useState<string>("");
@@ -71,6 +73,7 @@ export function AddItemDialog({
 
   const reset = () => {
     setName("");
+    setDescription("");
     setCategoryId("");
     setStationId("");
     setDefaultCourseId("");
@@ -127,6 +130,7 @@ export function AddItemDialog({
     createItem.mutate(
       {
         name,
+        description: description.trim() === "" ? undefined : description.trim(),
         categoryId,
         stationId: stationId || undefined,
         defaultCourseId: defaultCourseId || null,
@@ -231,6 +235,18 @@ export function AddItemDialog({
                 placeholder={t("e.g. Margherita Pizza")}
                 required
                 autoFocus
+                className="rounded-xl"
+              />
+            </div>
+
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="item-description">{t("Description")}</Label>
+              <Textarea
+                id="item-description"
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                placeholder={t("Optional")}
+                rows={3}
                 className="rounded-xl"
               />
             </div>

@@ -22,6 +22,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
+import { Textarea } from "@/components/ui/textarea";
 import {
   useCourses,
   useStations,
@@ -52,6 +53,7 @@ export function EditItemDialog({
 }) {
   const { t } = useI18n();
   const [name, setName] = useState(item.name);
+  const [description, setDescription] = useState(item.description ?? "");
   const [categoryId, setCategoryId] = useState(item.categoryId);
   const [stationId, setStationId] = useState(item.stationId ?? "");
   const [defaultCourseId, setDefaultCourseId] = useState(item.defaultCourseId ?? "");
@@ -142,6 +144,7 @@ export function EditItemDialog({
         dto: {
           modifierGroupIds,
           name,
+          description: description.trim() === "" ? undefined : description.trim(),
           categoryId,
           stationId: stationId || undefined,
           defaultCourseId: defaultCourseId || null,
@@ -229,6 +232,18 @@ export function EditItemDialog({
                 placeholder={t("e.g. Margherita Pizza")}
                 required
                 autoFocus
+                className="rounded-xl"
+              />
+            </div>
+
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="item-edit-description">{t("Description")}</Label>
+              <Textarea
+                id="item-edit-description"
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                placeholder={t("Optional")}
+                rows={3}
                 className="rounded-xl"
               />
             </div>
