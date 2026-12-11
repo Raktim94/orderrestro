@@ -83,6 +83,7 @@ export const SALES_REPORT_KEYS: ReadonlySet<string> = new Set([
   'customers',
   'retention',
   'staff-sales',
+  'table-turnover',
   // Sales-derived ingredient usage: revenue-adjacent, needs the sales view.
   'sales-variance',
   // Theoretical side is sales-derived too, so the same gate applies.
@@ -828,22 +829,24 @@ export class ReportsService {
           select: {
             createdAt: true,
             billedAt: true,
+            totalAmount: true,
             table: { select: { number: true, name: true } },
           },
         });
-        const by = new Map<string, { n: number; mins: number }>();
+        const by = new Map<string, { n: number; mins: number; rev: number }>();
         for (const o of orders) {
           const name = o.table?.name ?? `Table ${o.table?.number}`;
-          const r = by.get(name) ?? { n: 0, mins: 0 };
+          const r = by.get(name) ?? { n: 0, mins: 0, rev: 0 };
           r.n++;
           r.mins += (o.billedAt!.getTime() - o.createdAt.getTime()) / 60_000;
+          r.rev += Number(o.totalAmount);
           by.set(name, r);
         }
         return out(
-          ['Table', 'Orders', 'Avg minutes per order'],
+          ['Table', 'Orders', 'Revenue', 'Avg minutes per order'],
           [...by.entries()]
             .sort((a, b) => b[1].n - a[1].n)
-            .map(([n, r]) => [n, r.n, round2(r.mins / r.n)]),
+            .map(([n, r]) => [n, r.n, round2(r.rev), round2(r.mins / r.n)]),
         );
       }
 
