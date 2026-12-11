@@ -90,7 +90,7 @@ export const SALES_REPORT_KEYS: ReadonlySet<string> = new Set([
   'counts-variance',
 ]);
 
-function reportPermission(key: string): string | undefined {
+export function reportPermission(key: string): string | undefined {
   if (key === 'production-variance') return 'production.report';
   if (SALES_REPORT_KEYS.has(key)) return 'dashboard.sales.view';
 }
@@ -830,6 +830,7 @@ export class ReportsService {
             createdAt: true,
             billedAt: true,
             totalAmount: true,
+            tipAmount: true,
             table: { select: { number: true, name: true } },
           },
         });
@@ -839,7 +840,8 @@ export class ReportsService {
           const r = by.get(name) ?? { n: 0, mins: 0, rev: 0 };
           r.n++;
           r.mins += (o.billedAt!.getTime() - o.createdAt.getTime()) / 60_000;
-          r.rev += Number(o.totalAmount);
+          // Tips are staff money, not restaurant revenue (as in sales-daily).
+          r.rev += Number(o.totalAmount) - Number(o.tipAmount ?? 0);
           by.set(name, r);
         }
         return out(
