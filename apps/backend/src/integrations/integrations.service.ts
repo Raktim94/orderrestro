@@ -117,6 +117,27 @@ export class IntegrationsService {
             availableFrom: true,
             availableTo: true,
             pausedUntil: true,
+            soldByWeight: true,
+            weightPricePerKg: true,
+            comboMinSelect: true,
+            comboMaxSelect: true,
+            comboComponents: {
+              // Only currently-available components are pickable here;
+              // the server re-validates at order time regardless.
+              where: {
+                componentItem: {
+                  isActive: true,
+                  OR: [
+                    { pausedUntil: null },
+                    { pausedUntil: { lte: new Date() } },
+                  ],
+                },
+              },
+              select: {
+                componentItemId: true,
+                componentItem: { select: { name: true, isVeg: true } },
+              },
+            },
             modifierGroups: {
               orderBy: { sortOrder: 'asc' },
               select: {
