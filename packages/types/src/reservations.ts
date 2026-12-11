@@ -20,6 +20,11 @@ export const createReservationSchema = z.object({
   tableId: z.string().optional(),
   specialRequests: z.string().optional(),
   deposit: z.coerce.number().nonnegative().optional(),
+  idempotencyKey: z
+    .string()
+    .trim()
+    .regex(/^[A-Za-z0-9_-]{8,64}$/)
+    .optional(),
 });
 export type CreateReservationDto = z.infer<typeof createReservationSchema>;
 

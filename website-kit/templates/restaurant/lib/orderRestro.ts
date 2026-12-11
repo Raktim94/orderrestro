@@ -37,7 +37,7 @@ export async function fetchLiveMenu(): Promise<LiveMenuCategory[] | null> {
   return readCachedMenu();
 }
 
-export type ReservationInput = { name: string; phone: string; guestCount: number; reservedAt: string; notes?: string };
+export type ReservationInput = { name: string; phone: string; guestCount: number; reservedAt: string; notes?: string; requestId?: string };
 export type ReservationResult =
   | { requiresCall: true; message: string; phone: string; whatsappUrl: string }
   | { requiresCall: false; id: string | null; status: string | null; guestCount: number; reservedAt: string }

@@ -7,7 +7,7 @@ import {
 } from '@nestjs/common';
 import { randomUUID } from 'crypto';
 import { Cron } from '@nestjs/schedule';
-import { Prisma } from '@prisma/client';
+import { Prisma, type Reservation } from '@prisma/client';
 import type {
   ApplyDepositDto,
   CreateReservationDto,
@@ -184,6 +184,16 @@ export class ReservationsService {
     dto: CreateReservationDto,
     options: CreateReservationOptions = {},
   ) {
+    // A retry (double-tap, dropped response) carrying the same key returns
+    // the booking it already made instead of creating a second one. The
+    // (branchId, idempotencyKey) unique index is the race backstop below.
+    if (dto.idempotencyKey) {
+      const existing = await this.prisma.reservation.findFirst({
+        where: { branchId, idempotencyKey: dto.idempotencyKey },
+      });
+      if (existing) return existing;
+    }
+
     // A client-supplied tableId from another branch/restaurant must never
     // be trusted directly — without this check, this write would flip a
     // foreign tenant's real table to RESERVED on their own live floor view.
@@ -212,43 +222,58 @@ export class ReservationsService {
         )?.autoConfirmReservations
       : false;
 
-    const created = await this.prisma.$transaction(async (tx) => {
-      if (dto.tableId) {
-        // Serialise bookings for one table: without the row lock two simultaneous requests both see it free.
-        await tx.$queryRaw`SELECT id FROM "tables" WHERE id = ${dto.tableId} FOR UPDATE`;
-        await this.assertTableFree(
-          tx,
-          dto.tableId,
-          dto.reservedAt,
-          dto.durationMinutes,
-        );
-      }
-      const reservation = await tx.reservation.create({
-        data: {
-          ...dto,
-          branchId,
-          // A requested deposit starts as REQUESTED, never as paid: only
-          // ReservationPayment rows record money actually received.
-          depositStatus:
-            dto.deposit && dto.deposit > 0
-              ? ('REQUESTED' as const)
-              : ('NONE' as const),
-          // Unguessable token for the guest manage/cancel link (#200).
-          publicToken: randomUUID(),
-          ...(options.fromWebsite ? { channel: 'ONLINE' as const } : {}),
-          ...(autoConfirm ? { status: 'CONFIRMED' as const } : {}),
-        },
-      });
-      // Holding a table for a reservation marks it RESERVED on the floor
-      // view immediately, not just when the guest physically arrives.
-      if (reservation.tableId) {
-        await tx.table.update({
-          where: { id: reservation.tableId },
-          data: { status: 'RESERVED', statusSince: new Date() },
+    let created: Reservation;
+    try {
+      created = await this.prisma.$transaction(async (tx) => {
+        if (dto.tableId) {
+          // Serialise bookings for one table: without the row lock two simultaneous requests both see it free.
+          await tx.$queryRaw`SELECT id FROM "tables" WHERE id = ${dto.tableId} FOR UPDATE`;
+          await this.assertTableFree(
+            tx,
+            dto.tableId,
+            dto.reservedAt,
+            dto.durationMinutes,
+          );
+        }
+        const reservation = await tx.reservation.create({
+          data: {
+            ...dto,
+            branchId,
+            // A requested deposit starts as REQUESTED, never as paid: only
+            // ReservationPayment rows record money actually received.
+            depositStatus:
+              dto.deposit && dto.deposit > 0
+                ? ('REQUESTED' as const)
+                : ('NONE' as const),
+            // Unguessable token for the guest manage/cancel link (#200).
+            publicToken: randomUUID(),
+            ...(options.fromWebsite ? { channel: 'ONLINE' as const } : {}),
+            ...(autoConfirm ? { status: 'CONFIRMED' as const } : {}),
+          },
         });
+        // Holding a table for a reservation marks it RESERVED on the floor
+        // view immediately, not just when the guest physically arrives.
+        if (reservation.tableId) {
+          await tx.table.update({
+            where: { id: reservation.tableId },
+            data: { status: 'RESERVED', statusSince: new Date() },
+          });
+        }
+        return reservation;
+      });
+    } catch (err) {
+      if (
+        dto.idempotencyKey &&
+        err instanceof Prisma.PrismaClientKnownRequestError &&
+        err.code === 'P2002'
+      ) {
+        const existing = await this.prisma.reservation.findFirst({
+          where: { branchId, idempotencyKey: dto.idempotencyKey },
+        });
+        if (existing) return existing;
       }
-      return reservation;
-    });
+      throw err;
+    }
 
     this.realtime.emitToBranch(branchId, 'reservation.created', {
       id: created.id,
