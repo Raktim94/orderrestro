@@ -24,6 +24,9 @@ const recent: number[] = [];
 /** Place an order. No prices are sent: OrderRestro prices it from its own menu, tax and delivery zone. */
 export async function POST(request: Request) {
   if (!orderingConfigured()) return NextResponse.json({ error: "Online ordering is not available right now. Please call us." }, { status: 503 });
+  const origin = request.headers.get("origin");
+  const siteOrigin = new URL(process.env.SITE_URL || request.url).origin;
+  if (!origin || (origin !== siteOrigin && origin !== new URL(request.url).origin)) return NextResponse.json({ error: "Please order from this website." }, { status: 403 });
   if (request.headers.get("content-type")?.split(";")[0] !== "application/json") return NextResponse.json({ error: "Please check your order." }, { status: 400 });
   const text = await request.text();
   if (text.length > 16_000) return NextResponse.json({ error: "That order is too large." }, { status: 413 });

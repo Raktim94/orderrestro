@@ -18,9 +18,11 @@ const phoneDigits = business.phoneHref.replace(/\D/g, "");
 /** Book a table. Parties above the location's online cap are told to call. */
 export async function POST(request: Request) {
   if (!orderingConfigured()) return NextResponse.json({ error: "Booking is not available right now. Please call us." }, { status: 503 });
+  if (request.headers.get("content-type")?.split(";")[0] !== "application/json") return NextResponse.json({ error: "Please check your details, date and time." }, { status: 400 });
   const text = await request.text();
+  if (text.length > 4_000) return NextResponse.json({ error: "That booking is too large." }, { status: 413 });
   const parsed = Body.safeParse((() => { try { return JSON.parse(text); } catch { return null; } })());
-  if (!parsed.success || text.length > 4_000) return NextResponse.json({ error: "Please check your details, date and time." }, { status: 400 });
+  if (!parsed.success) return NextResponse.json({ error: "Please check your details, date and time." }, { status: 400 });
   const r = parsed.data;
   try {
     const booked = await orderrestro<{ id?: string; status?: string }>("/reservations", {
