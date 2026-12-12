@@ -234,6 +234,10 @@ and on the guest QR ordering page. Staff can switch languages from the top bar w
 The browser remembers the choice. Restaurant records, including customer and dish names, keep
 the text entered by staff.
 
+### What's new in 1.51.0
+
+Five more payment gateways: Midtrans and Xendit (Indonesia), Square, KOMOJU (Japan) and YooKassa (Russia, off by default), plus a list of catalogued providers that are not integrated yet. No database migrations; update straight from 1.50.0. See [CHANGELOG-1.51.0](docs/CHANGELOG-1.51.0.md).
+
 ### What's new in 1.50.0
 
 Payment gateways by country (Razorpay, Cashfree, Stripe, Mercado Pago, OpenPix, Mollie, Moyasar, iyzico), local Pix, SEPA and QRIS payment QR codes, idempotent reservations, and a refreshed interface. Two additive database migrations run on update; update straight from 1.49.0. See [CHANGELOG-1.50.0](docs/CHANGELOG-1.50.0.md).
