@@ -7,7 +7,10 @@ import { mollieAdapter } from './mollie.adapter';
 import { moyasarAdapter } from './moyasar.adapter';
 import { openPixAdapter } from './openpix.adapter';
 import { razorpayAdapter } from './razorpay.adapter';
+import { squareAdapter } from './square.adapter';
 import { stripeAdapter } from './stripe.adapter';
+import { xenditAdapter } from './xendit.adapter';
+import { yookassaAdapter } from './yookassa.adapter';
 
 // Add an adapter here and name it in catalog-data.ts. Nothing else changes.
 const ADAPTERS: PaymentGatewayAdapter[] = [
@@ -20,6 +23,9 @@ const ADAPTERS: PaymentGatewayAdapter[] = [
   moyasarAdapter,
   iyzicoAdapter,
   midtransAdapter,
+  xenditAdapter,
+  squareAdapter,
+  yookassaAdapter,
 ];
 const BY_KEY = new Map(ADAPTERS.map((a) => [a.key, a]));
 

@@ -212,12 +212,15 @@ export const BUILTIN_CATALOG: CatalogSeed[] = [
     key: 'square',
     name: 'Square',
     countries: ['US', 'CA', 'AU', 'GB', 'JP', 'ES', 'FR'],
-    integration: 'Hosted payment links',
-    docsUrl: 'https://developer.squareup.com/docs',
-    adapter: null,
+    integration: 'Square-hosted checkout payment link',
+    docsUrl:
+      'https://developer.squareup.com/reference/square/checkout-api/create-payment-link',
+    adapter: 'square',
     notes:
-      NO_ADAPTER + ' Country availability was not re-verified in this pass.',
-    sources: [],
+      'Needs an access token and your Square location id. The currency must be the one your Square location sells in. Country availability was not re-verified in this pass.',
+    sources: [
+      'https://developer.squareup.com/reference/square/checkout-api/create-payment-link',
+    ],
   },
   {
     key: 'adyen',
@@ -337,6 +340,38 @@ export const BUILTIN_CATALOG: CatalogSeed[] = [
     ],
   },
   {
+    key: 'xendit',
+    name: 'Xendit',
+    countries: ['ID'],
+    integration:
+      'Payment Sessions hosted checkout (QRIS, e-wallets, virtual accounts, cards)',
+    docsUrl: 'https://docs.xendit.co/apidocs/create-session',
+    adapter: 'xendit',
+    notes:
+      'IDR only, whole rupiah. Needs your dashboard webhook verification token; set the webhook URL once on the Xendit dashboard.',
+    sources: [
+      'https://docs.xendit.co/apidocs/create-session.md',
+      'https://docs.xendit.co/apidocs/get-session.md',
+      'https://docs.xendit.co/docs/handling-webhooks.md',
+    ],
+  },
+  {
+    key: 'yookassa',
+    name: 'YooKassa',
+    countries: ['RU'],
+    integration: 'Hosted payment page (bank cards, SBP, YooMoney, SberPay)',
+    docsUrl:
+      'https://yookassa.ru/developers/payment-acceptance/getting-started/quick-start',
+    adapter: 'yookassa',
+    notes:
+      'RUB only. Off by default: sanctions and local law may bar you or your bank from using Russian providers. Check before enabling. Notifications are unsigned; the payment is always re-read.',
+    sources: [
+      'https://yookassa.ru/developers/payment-acceptance/getting-started/quick-start',
+      'https://yookassa.ru/developers/using-api/webhooks',
+    ],
+    active: false,
+  },
+  {
     key: 'iyzico',
     name: 'iyzico',
     countries: ['TR'],
@@ -403,14 +438,6 @@ export const BUILTIN_CATALOG: CatalogSeed[] = [
     'Hosted checkout (cards, OXXO, SPEI)',
     'https://developers.conekta.com/',
   ),
-  ref(
-    'xendit',
-    'Xendit',
-    ['ID'],
-    'Invoices (QRIS, virtual accounts, e-wallets)',
-    'https://docs.xendit.co/api-reference/',
-    'Not built: its docs could not be read (callback token and field names unconfirmed) and the Invoice product is marked legacy in favour of Payment Sessions. QRIS scan-to-pay works without it.',
-  ),
   ref('paytr', 'PayTR', ['TR'], 'iFrame / Link API', 'https://dev.paytr.com/'),
   ref(
     'hyperpay',
@@ -433,15 +460,6 @@ export const BUILTIN_CATALOG: CatalogSeed[] = [
     ['KR'],
     'Unified checkout over Korean PGs',
     'https://developers.portone.io/',
-  ),
-  ref(
-    'yookassa',
-    'YooKassa',
-    ['RU'],
-    'Redirect checkout (cards, SBP)',
-    'https://yookassa.ru/developers/',
-    'Off by default: sanctions and local law may bar you or your bank from using Russian providers. Check before enabling.',
-    false,
   ),
   ref(
     'tbank-acquiring',
