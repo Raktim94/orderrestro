@@ -16,7 +16,7 @@ export const dynamic = 'force-dynamic';
 export default async function Menu() {
   const live = await liveMenu();
   const items = live ? Object.fromEntries(staticSections.flatMap((s) => s.items.map(([n]) => [n, live.get(n)])).filter(([, v]) => v)) : null;
-  const sections = staticSections.map((s) => ({ ...s, items: s.items.map(([n, p]) => [n, live?.get(n)?.price ?? p, live?.get(n)?.paused]) }));
+  const sections = staticSections.map((s) => ({ ...s, items: s.items.map(([n, p]) => { const lv = live?.get(n); const names = lv?.allergenInformation?.enabled ? lv.allergenInformation.results.filter((r) => r.state === 'PRESENT' || r.state === 'MAY_CONTAIN').map((r) => r.name) : (lv?.allergens ?? []); return [n, lv?.price ?? p, lv?.paused, lv?.description ?? null, names.length ? `Contains: ${names.join(', ')}` : null]; }) }));
   const Shell = items ? OrderProvider : Fragment;
   return <Shell {...(items ? { items } : {})}><JsonLd data={[pageSchema('WebPage', 'Menu & prices', '/menu', desc), menuSchema(), breadcrumbSchema([['Home', '/'], ['Menu', '/menu']])]} />
     <section className="page-head"><div className="wrap"><p className="eyebrow light">{siteName} · {city}</p><h1>Menu &amp; prices</h1>
@@ -25,7 +25,7 @@ export default async function Menu() {
     </div></section>
     <section className="section"><div className="wrap"><MenuConveyor /></div><div className="wrap menu-grid">
       {sections.map((s) => <section className="menu-block" id={s.id} key={s.id}><img className="menu-category-image" src={categoryImages[s.id]} alt="" loading="lazy" /><h2>{s.name}</h2>
-        <ul className="priced">{s.items.map(([n, p, paused]) => <li key={n}><span>{n}{paused && <small> (unavailable now)</small>}</span><span className="dots" aria-hidden="true" /><b><span className="sr">Rupees </span>₹{p}</b><Qty name={n} /></li>)}</ul></section>)}
+        <ul className="priced">{s.items.map(([n, p, paused, desc, allergen]) => <li key={n}><span>{n}{desc && <small className="menu-desc"> — {desc}</small>}{allergen && <small className="menu-allergens"> {allergen}</small>}{paused && <small> (unavailable now)</small>}</span><span className="dots" aria-hidden="true" /><b><span className="sr">Rupees </span>₹{p}</b><Qty name={n} /></li>)}</ul></section>)}
     </div>
     {items && <div className="wrap order-wrap"><CartPanel /></div>}
     <div className="wrap feature-stack">

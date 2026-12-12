@@ -12,7 +12,7 @@ export async function GET() {
     const menu = await orderrestro('/menu');
     const body = {
       categories: menu.categories
-        .map((c) => ({ id: c.id, name: c.name, items: c.items.map((i) => ({ id: i.id, name: i.name, price: Number(i.price), isVeg: Boolean(i.isVeg), pausedUntil: i.pausedUntil || null })) }))
+        .map((c) => ({ id: c.id, name: c.name, items: c.items.map((i) => ({ id: i.id, name: i.name, description: i.description ?? null, price: Number(i.price), isVeg: Boolean(i.isVeg), isVegan: Boolean(i.isVegan), spiceLevel: i.spiceLevel ?? null, allergens: i.allergens ?? null, allergenInformation: i.allergenInformation ?? null, availableFrom: i.availableFrom ?? null, availableTo: i.availableTo ?? null, imageUrl: i.imageUrl ?? null, modifierGroups: i.modifierGroups ?? null, pausedUntil: i.pausedUntil || null })) }))
         .filter((c) => c.items.length),
     };
     cache = { at: Date.now(), body };

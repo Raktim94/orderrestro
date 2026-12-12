@@ -2,7 +2,32 @@
  * Browser-side helpers. They call THIS site's own /api/* routes (see app/api),
  * which talk to OrderRestro with the server-held key. Nothing secret lives here.
  */
-export type LiveMenuItem = { id: string; name: string; price: number | null; isVeg: boolean; imageUrl: string | null };
+export type LiveMenuItem = {
+  id: string;
+  name: string;
+  description?: string | null;
+  price: number | null;
+  isVeg: boolean;
+  isVegan?: boolean;
+  spiceLevel?: string | null;
+  allergens?: string[] | null;
+  allergenInformation?: {
+    enabled: boolean;
+    complete: boolean;
+    results: { code: string; name: string; state: string }[];
+  } | null;
+  availableFrom?: string | null;
+  availableTo?: string | null;
+  imageUrl: string | null;
+  modifierGroups?: {
+    id: string;
+    name: string;
+    minSelect: number;
+    maxSelect: number;
+    isRequired: boolean;
+    modifiers: { id: string; name: string; priceAdjustment: unknown; isDefault: boolean }[];
+  }[] | null;
+};
 export type LiveMenuCategory = { id: string; name: string; items: LiveMenuItem[] };
 
 const MENU_CACHE_KEY = "site:live-menu:v1";
