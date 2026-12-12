@@ -32,6 +32,8 @@ import {
   useStations,
   useUploadItemImage,
   type MenuCategory,
+  SPICE_LEVELS,
+  type SpiceLevel,
 } from "@/hooks/use-menu";
 import { useDisplaySettings } from "@/hooks/use-settings";
 import { ApiError } from "@/lib/api";
@@ -55,7 +57,15 @@ export function AddItemDialog({
   const [soldByWeight, setSoldByWeight] = useState(false);
   const [weightPricePerKg, setWeightPricePerKg] = useState("");
   const [taxRatePercent, setTaxRatePercent] = useState("5");
+  const [prepTimeMinutes, setPrepTimeMinutes] = useState("");
+  const [calories, setCalories] = useState("");
+  const [costPrice, setCostPrice] = useState("");
   const [isVeg, setIsVeg] = useState(true);
+  const [isVegan, setIsVegan] = useState(false);
+  const [isJain, setIsJain] = useState(false);
+  const [isHalal, setIsHalal] = useState(false);
+  const [isGlutenFree, setIsGlutenFree] = useState(false);
+  const [spiceLevel, setSpiceLevel] = useState<SpiceLevel>("NONE");
   const [optionDrafts, setOptionDrafts] = useState<GroupDraft[]>([]);
   const [savingOptions, setSavingOptions] = useState(false);
   const queryClient = useQueryClient();
@@ -82,7 +92,15 @@ export function AddItemDialog({
     setSoldByWeight(false);
     setWeightPricePerKg("");
     setTaxRatePercent("5");
+    setPrepTimeMinutes("");
+    setCalories("");
+    setCostPrice("");
     setIsVeg(true);
+    setIsVegan(false);
+    setIsJain(false);
+    setIsHalal(false);
+    setIsGlutenFree(false);
+    setSpiceLevel("NONE");
     setOptionDrafts([]);
     setImageUrl(undefined);
     setImagePreview(undefined);
@@ -139,12 +157,15 @@ export function AddItemDialog({
         soldByWeight,
         weightPricePerKg: soldByWeight ? Number(weightPricePerKg) : undefined,
         taxRatePercent: Number(taxRatePercent),
+        prepTimeMinutes: prepTimeMinutes.trim() === "" ? undefined : Number(prepTimeMinutes),
+        calories: calories.trim() === "" ? undefined : Number(calories),
+        costPrice: costPrice.trim() === "" ? undefined : Number(costPrice),
         isVeg,
-        isVegan: false,
-        isJain: false,
-        isHalal: false,
-        isGlutenFree: false,
-        spiceLevel: "NONE",
+        isVegan,
+        isJain,
+        isHalal,
+        isGlutenFree,
+        spiceLevel,
         allergens: [],
         isActive: true,
         modifierGroupIds,
@@ -297,6 +318,49 @@ export function AddItemDialog({
               </div>
             </div>
 
+            <div className="grid grid-cols-2 gap-4">
+              <div className="flex flex-col gap-2">
+                <Label htmlFor="prep-time">{t("Prep time (minutes)")}</Label>
+                <Input
+                  id="prep-time"
+                  type="number"
+                  min="0"
+                  step="1"
+                  value={prepTimeMinutes}
+                  onChange={(e) => setPrepTimeMinutes(e.target.value)}
+                  placeholder={t("Optional")}
+                  className="rounded-xl"
+                />
+              </div>
+              <div className="flex flex-col gap-2">
+                <Label htmlFor="calories">{t("Calories")}</Label>
+                <Input
+                  id="calories"
+                  type="number"
+                  min="0"
+                  step="1"
+                  value={calories}
+                  onChange={(e) => setCalories(e.target.value)}
+                  placeholder={t("Optional")}
+                  className="rounded-xl"
+                />
+              </div>
+            </div>
+
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="cost-price">{t("Cost price")}</Label>
+              <Input
+                id="cost-price"
+                type="number"
+                min="0"
+                step="0.01"
+                value={costPrice}
+                onChange={(e) => setCostPrice(e.target.value)}
+                placeholder={t("Optional")}
+                className="rounded-xl"
+              />
+            </div>
+
             <div className="flex flex-col gap-2">
               <Label htmlFor="add-half">{t("Half portion price (optional)")}</Label>
               <Input
@@ -373,11 +437,55 @@ export function AddItemDialog({
               </Select>
             </div>
 
+            <div className="flex flex-col gap-2">
+              <Label>{t("Spice level")}</Label>
+              <Select value={spiceLevel} onValueChange={(v) => setSpiceLevel((v ?? "NONE") as SpiceLevel)}>
+                <SelectTrigger className="rounded-xl">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {SPICE_LEVELS.map((level) => (
+                    <SelectItem key={level.value} value={level.value}>
+                      {t(level.label)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
             <div className="flex items-center justify-between rounded-xl border border-border/70 px-3.5 py-2.5">
               <Label htmlFor="is-veg" className="cursor-pointer font-medium">
                 {t("Vegetarian")}
               </Label>
               <Switch id="is-veg" checked={isVeg} onCheckedChange={setIsVeg} />
+            </div>
+
+            <div className="flex items-center justify-between rounded-xl border border-border/70 px-3.5 py-2.5">
+              <Label htmlFor="is-vegan" className="cursor-pointer font-medium">
+                {t("Vegan")}
+              </Label>
+              <Switch id="is-vegan" checked={isVegan} onCheckedChange={setIsVegan} />
+            </div>
+
+            <div className="flex items-center justify-between rounded-xl border border-border/70 px-3.5 py-2.5">
+              <Label htmlFor="is-jain" className="cursor-pointer font-medium">
+                {t("Jain")}
+              </Label>
+              <Switch id="is-jain" checked={isJain} onCheckedChange={setIsJain} />
+            </div>
+
+            <div className="flex items-center justify-between rounded-xl border border-border/70 px-3.5 py-2.5">
+              <Label htmlFor="is-halal" className="cursor-pointer font-medium">
+                {t("Halal")}
+              </Label>
+              <Switch id="is-halal" checked={isHalal} onCheckedChange={setIsHalal} />
+            </div>
+
+            <div className="flex items-center justify-between rounded-xl border border-border/70 px-3.5 py-2.5">
+              <Label htmlFor="is-gluten-free" className="cursor-pointer font-medium">
+                {t("Gluten-free")}
+              </Label>
+              <Switch id="is-gluten-free" checked={isGlutenFree} onCheckedChange={setIsGlutenFree} />
             </div>
 
             <ItemOptionsEditor branchId={branchId} drafts={optionDrafts} setDrafts={setOptionDrafts} />
