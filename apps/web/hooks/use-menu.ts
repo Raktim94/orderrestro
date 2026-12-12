@@ -51,6 +51,12 @@ export interface MenuItem {
   defaultCourseId: string | null;
   taxRatePercent: string;
   isVeg: boolean;
+  isVegan: boolean;
+  isJain: boolean;
+  isHalal: boolean;
+  isGlutenFree: boolean;
+  prepTimeMinutes: number | null;
+  calories: number | null;
   isActive: boolean;
   pausedUntil?: string | null;
   isCombo: boolean;
