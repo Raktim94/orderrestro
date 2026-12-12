@@ -4,7 +4,7 @@ Thank you to everyone who has put work into OrderRestro. Listed by the work that
 
 ## Contributor of the Month: December 2026
 
-**[Zuber Shaikh](https://github.com/zubershk)** ([@zubershk](https://github.com/zubershk)). More than 100 pull requests merged, and every one of them arrived with tests, a clear description and green CI. This month alone: idempotent reservation booking, modifier selection and combo fields in the website kit, reorder-a-bill and per-table history in the POS, accessible names for icon buttons, a stricter report-delivery permission check, and bounded list endpoints across inventory, marketing and customers. Thank you.
+**[Zuber Shaikh](https://github.com/zubershk)** ([@zubershk](https://github.com/zubershk)). More than 100 pull requests merged, and nearly every one arrived with tests, a clear description and green CI. This month alone: idempotent reservation booking, modifier selection and combo fields in the website kit, reorder-a-bill and per-table history in the POS, accessible names for icon buttons, a stricter report-delivery permission check, and bounded list endpoints across inventory, marketing and customers. Thank you.
 
 | Contributor | What they built |
 |---|---|
