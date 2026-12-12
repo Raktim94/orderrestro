@@ -882,7 +882,13 @@ export function CheckoutPanel({
         </>
       )}
 
-      <div className="mt-auto flex flex-col gap-3 border-t border-border pt-4">
+      {/* Pinned footer: bill summary, print actions and the pay button stay
+          visible at every height; only the content above scrolls. Simple/
+          counter mode leads with Print (its copy already says PAID vs
+          payment pending from the server figures); kitchen mode keeps
+          Complete payment primary. */}
+      <div className="sticky bottom-0 z-10 -mx-1 bg-card px-1 pb-1 pt-2 max-lg:border-t max-lg:border-border max-lg:shadow-[0_-8px_12px_-10px_rgba(0,0,0,0.25)]">
+        <div className="flex flex-col gap-3 border-t border-border pt-4">
         <BillSummary bill={bill} giftCardApplied={giftCardApplied} pending={repricing || billQuery.isFetching} />
 
         <div className="grid grid-cols-2 gap-2">
@@ -910,12 +916,7 @@ export function CheckoutPanel({
           </Button>
         </div>
 
-      </div>
-
-      {/* Pinned to the bottom of the scrolling panel on phones, so billing is always one tap away.
-          Simple/counter mode leads with Print (its copy already says PAID vs payment pending
-          from the server figures); kitchen mode keeps Complete payment primary. */}
-      <div className="sticky bottom-0 z-10 -mx-1 bg-card px-1 pb-1 pt-2 max-lg:border-t max-lg:border-border max-lg:shadow-[0_-8px_12px_-10px_rgba(0,0,0,0.25)]">
+        </div>
         {simpleMode && (
           <Button
             type="button"
