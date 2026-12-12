@@ -4,6 +4,8 @@
 |---|---|---|
 | Raktim Ranjit | Lead Maintainer | [raktimranjit.com](https://www.raktimranjit.com/) · mail@raktimranjit.com · [@Raktim94](https://github.com/Raktim94) |
 
+Raktim Ranjit is the **sole maintainer**. Only the maintainer can push to `master`, create release tags or merge pull requests. Contributors work through pull requests, and `master` requires a pull request and passing CI.
+
 ## Copyright
 
 Copyright © 2026 [Raktim Ranjit](https://raktimranjit.com/). Licensed under the
