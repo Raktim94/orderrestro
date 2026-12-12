@@ -321,6 +321,22 @@ export const BUILTIN_CATALOG: CatalogSeed[] = [
     sources: ['https://docs.moyasar.com/api/invoices/01-create-invoice'],
   },
   {
+    key: 'midtrans',
+    name: 'Midtrans',
+    countries: ['ID'],
+    integration:
+      'Snap hosted payment page (GoPay, QRIS, virtual accounts, cards)',
+    docsUrl: 'https://docs.midtrans.com/docs/snap-snap-integration-guide',
+    adapter: 'midtrans',
+    notes:
+      'IDR only, whole rupiah. Set the Payment Notification URL once on the Midtrans dashboard (Settings → Configuration); Midtrans has no per-payment notification URL.',
+    sources: [
+      'https://docs.midtrans.com/docs/snap-snap-integration-guide',
+      'https://docs.midtrans.com/docs/https-notification-webhooks',
+      'https://docs.midtrans.com/docs/get-status-api-requests',
+    ],
+  },
+  {
     key: 'iyzico',
     name: 'iyzico',
     countries: ['TR'],
@@ -394,13 +410,6 @@ export const BUILTIN_CATALOG: CatalogSeed[] = [
     'Invoices (QRIS, virtual accounts, e-wallets)',
     'https://docs.xendit.co/api-reference/',
     'Not built: its docs could not be read (callback token and field names unconfirmed) and the Invoice product is marked legacy in favour of Payment Sessions. QRIS scan-to-pay works without it.',
-  ),
-  ref(
-    'midtrans',
-    'Midtrans',
-    ['ID'],
-    'Snap hosted payment (GoPay, QRIS, VA)',
-    'https://docs.midtrans.com/',
   ),
   ref('paytr', 'PayTR', ['TR'], 'iFrame / Link API', 'https://dev.paytr.com/'),
   ref(
