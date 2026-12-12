@@ -141,5 +141,10 @@ export const createIntegrationReservationSchema = z.object({
   // make assertTableFree treat a booking as occupying a table for centuries.
   durationMinutes: z.number().int().positive().max(24 * 60).default(90),
   specialRequests: z.string().optional(),
+  idempotencyKey: z
+    .string()
+    .trim()
+    .regex(/^[A-Za-z0-9_-]{8,64}$/)
+    .optional(),
 });
 export type CreateIntegrationReservationDto = z.infer<typeof createIntegrationReservationSchema>;

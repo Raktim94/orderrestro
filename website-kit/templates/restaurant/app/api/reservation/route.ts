@@ -11,6 +11,8 @@ const Body = z.object({
   guestCount: z.number().int().min(1).max(100),
   reservedAt: z.string().datetime(),
   notes: z.string().trim().max(500).optional(),
+  // One per booking attempt: a retry returns the original booking instead of a second one.
+  requestId: z.string().trim().regex(/^[A-Za-z0-9_-]{8,64}$/).optional(),
 });
 
 const phoneDigits = business.phoneHref.replace(/\D/g, "");
@@ -27,6 +29,7 @@ export async function POST(request: Request) {
   try {
     const booked = await orderrestro<{ id?: string; status?: string }>("/reservations", {
       method: "POST",
+      idempotencyKey: r.requestId,
       body: JSON.stringify({ customerName: r.name, phone: r.phone, guestCount: r.guestCount, reservedAt: r.reservedAt, ...(r.notes ? { specialRequests: r.notes } : {}) }),
     });
     return NextResponse.json({ requiresCall: false, id: booked.id ?? null, status: booked.status ?? null, guestCount: r.guestCount, reservedAt: r.reservedAt }, { status: 201 });

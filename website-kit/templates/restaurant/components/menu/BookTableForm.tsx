@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { Reveal } from "../Reveal";
 import CTAButton from "../CTAButton";
 import { submitReservation, type ReservationResult } from "@/lib/orderRestro";
@@ -14,6 +14,9 @@ type Status = { kind: "idle" } | { kind: "loading" } | { kind: "result"; result:
 
 export default function BookTableForm() {
   const [status, setStatus] = useState<Status>({ kind: "idle" });
+  // One id per booking attempt: a retry after a dropped response reuses it
+  // and OrderRestro returns the original booking instead of a second one.
+  const requestIdRef = useRef<string | null>(null);
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -24,13 +27,16 @@ export default function BookTableForm() {
     const reservedAt = date && time ? new Date(`${date}T${time}:00`).toISOString() : "";
 
     setStatus({ kind: "loading" });
+    if (!requestIdRef.current) requestIdRef.current = crypto.randomUUID();
     const result = await submitReservation({
       name: String(data.get("name") || ""),
       phone: String(data.get("phone") || ""),
       guestCount: Number(data.get("guestCount") || 0),
       reservedAt,
       notes: String(data.get("notes") || "") || undefined,
+      requestId: requestIdRef.current,
     });
+    if (!("error" in result)) requestIdRef.current = null;
     setStatus({ kind: "result", result });
   }
 
