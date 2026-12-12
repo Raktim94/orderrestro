@@ -2,6 +2,7 @@ import type { PaymentGatewayAdapter } from './adapter';
 import { cashfreeAdapter } from './cashfree.adapter';
 import { mercadoPagoAdapter } from './mercadopago.adapter';
 import { iyzicoAdapter } from './iyzico.adapter';
+import { komojuAdapter } from './komoju.adapter';
 import { midtransAdapter } from './midtrans.adapter';
 import { mollieAdapter } from './mollie.adapter';
 import { moyasarAdapter } from './moyasar.adapter';
@@ -26,6 +27,7 @@ const ADAPTERS: PaymentGatewayAdapter[] = [
   xenditAdapter,
   squareAdapter,
   yookassaAdapter,
+  komojuAdapter,
 ];
 const BY_KEY = new Map(ADAPTERS.map((a) => [a.key, a]));
 

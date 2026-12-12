@@ -372,6 +372,22 @@ export const BUILTIN_CATALOG: CatalogSeed[] = [
     active: false,
   },
   {
+    key: 'komoju',
+    name: 'KOMOJU',
+    countries: ['JP'],
+    integration:
+      'Hosted checkout page (cards, konbini, bank transfer, PayPay and more)',
+    docsUrl:
+      'https://docs.komoju.com/en/api-reference/2025-01-28/create-session.md',
+    adapter: 'komoju',
+    notes:
+      'JPY only. Needs your secret key and the secret token of a webhook you create under Manage → Webhooks. Konbini and bank transfers confirm only when the customer has paid.',
+    sources: [
+      'https://docs.komoju.com/en/api-reference/2025-01-28/create-session.md',
+      'https://docs.komoju.com/en/docs/introduction/webhooks.md',
+    ],
+  },
+  {
     key: 'iyzico',
     name: 'iyzico',
     countries: ['TR'],
@@ -402,13 +418,6 @@ export const BUILTIN_CATALOG: CatalogSeed[] = [
     'Native (QR) / H5 payment',
     'https://pay.weixin.qq.com/doc/global/v3/en/4012791837',
     'Merchant accounts need a mainland-China business entity.',
-  ),
-  ref(
-    'komoju',
-    'KOMOJU',
-    ['JP'],
-    'Hosted sessions (cards, konbini, PayPay, bank transfer)',
-    'https://doc.komoju.com/reference',
   ),
   ref(
     'gmo-pg',
