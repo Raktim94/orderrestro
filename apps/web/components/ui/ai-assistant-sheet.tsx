@@ -168,6 +168,7 @@ export function AiAssistantSheet({
               onClick={() => onOpenChange(false)}
               className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-muted-foreground hover:text-foreground active:scale-95 transition-transform"
               title="Open full dedicated page"
+              aria-label="Open full dedicated page"
             >
               <Maximize2 className="h-3.5 w-3.5" />
             </Link>
@@ -177,6 +178,7 @@ export function AiAssistantSheet({
               onClick={clearChat}
               className="h-7 w-7 rounded-lg text-muted-foreground hover:text-foreground active:scale-95 transition-transform"
               title="Clear conversation"
+              aria-label="Clear conversation"
             >
               <Trash2 className="h-3.5 w-3.5" />
             </Button>
