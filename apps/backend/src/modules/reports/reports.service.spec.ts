@@ -164,6 +164,69 @@ describe('ReportsService production-variance', () => {
     ).toBe(true);
   });
 
+  it('table-turnover sums revenue per table alongside orders and avg minutes', async () => {
+    const t0 = new Date('2026-12-01T10:00:00Z');
+    const row = (
+      mins: number,
+      total: string,
+      number: string,
+      name: string | null,
+      tip = '0',
+    ) => ({
+      createdAt: t0,
+      billedAt: new Date(t0.getTime() + mins * 60_000),
+      totalAmount: new Prisma.Decimal(total),
+      tipAmount: new Prisma.Decimal(tip),
+      table: { number, name },
+    });
+    const prisma = {
+      order: {
+        findMany: jest
+          .fn()
+          .mockResolvedValue([
+            row(30, '500', '3', 'Table 3', '50'),
+            row(60, '300', '3', 'Table 3'),
+            row(45, '200', '4', null),
+          ]),
+      },
+    };
+    const svc = new ReportsService(
+      prisma as never,
+      { tzForBranch: () => Promise.resolve('Asia/Kolkata') } as never,
+      {} as never,
+    );
+    const r = await svc.run('table-turnover', 'b1', '2026-12-01', '2026-12-02');
+    expect(r.columns).toEqual([
+      'Table',
+      'Orders',
+      'Revenue',
+      'Avg minutes per order',
+    ]);
+    expect(r.rows).toEqual([
+      ['Table 3', 2, 750, 45],
+      ['Table 4', 1, 200, 45],
+    ]);
+  });
+
+  it('gates table-turnover revenue behind the sales view permission', () => {
+    expect(canViewReport(['reports.access'], 'table-turnover')).toBe(false);
+    expect(
+      canViewReport(
+        ['reports.access', 'dashboard.sales.view'],
+        'table-turnover',
+      ),
+    ).toBe(true);
+    const { svc } = make([]);
+    expect(
+      svc.catalog(['reports.access']).some((r) => r.key === 'table-turnover'),
+    ).toBe(false);
+    expect(
+      svc
+        .catalog(['reports.access', 'dashboard.sales.view'])
+        .some((r) => r.key === 'table-turnover'),
+    ).toBe(true);
+  });
+
   it('rejects invalid dates and reversed ranges', async () => {
     const { svc } = make([]);
     await expect(
