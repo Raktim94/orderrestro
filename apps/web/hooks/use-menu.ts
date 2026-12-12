@@ -37,6 +37,16 @@ export interface ModifierGroup {
   _count?: { menuItems: number };
 }
 
+export type SpiceLevel = "NONE" | "MILD" | "MEDIUM" | "HOT" | "EXTRA_HOT";
+
+export const SPICE_LEVELS: { value: SpiceLevel; label: string }[] = [
+  { value: "NONE", label: "None" },
+  { value: "MILD", label: "Mild" },
+  { value: "MEDIUM", label: "Medium" },
+  { value: "HOT", label: "Hot" },
+  { value: "EXTRA_HOT", label: "Extra hot" },
+];
+
 export interface MenuItem {
   id: string;
   categoryId: string;
@@ -51,6 +61,13 @@ export interface MenuItem {
   defaultCourseId: string | null;
   taxRatePercent: string;
   isVeg: boolean;
+  isVegan: boolean;
+  isJain: boolean;
+  isHalal: boolean;
+  isGlutenFree: boolean;
+  prepTimeMinutes: number | null;
+  calories: number | null;
+  spiceLevel: SpiceLevel;
   isActive: boolean;
   pausedUntil?: string | null;
   isCombo: boolean;
