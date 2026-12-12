@@ -3,10 +3,11 @@
 import Image from "next/image";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { menuCategories as staticMenuCategories } from "@/lib/menu";
-import { fetchLiveMenu, submitOrder, type LiveMenuCategory, type OrderResult } from "@/lib/orderRestro";
+import { fetchLiveMenu, submitOrder, type LiveMenuCategory, type LiveMenuItem, type OrderResult } from "@/lib/orderRestro";
 import { business, money } from "@/lib/business";
 import { badgeLabel, categoryImage, dishMeta, normDish, type DishBadge } from "@/lib/dishes";
 import CTAButton from "../CTAButton";
+import ComboSheet, { type ComboPick } from "./ComboSheet";
 
 type DisplayItem = {
   id: string | null; // null => not orderable (static fallback)
@@ -25,6 +26,11 @@ type DisplayItem = {
   } | null;
   badges: DishBadge[];
   rating: number | null;
+  // Choice/fixed combo data from the Integration API menu. maxSelect > 0
+  // means the visitor must pick components; 0 is a fixed recipe.
+  comboMinSelect?: number | null;
+  comboMaxSelect?: number | null;
+  comboComponents?: { componentItemId: string; componentItem: { name: string; isVeg: boolean } }[] | null;
   // Set when the POS lists the same dish as separate "Half" and "Full" items.
   portions?: { label: "Half" | "Full"; id: string; price: number | null }[];
 };
@@ -119,7 +125,7 @@ function groupPortions(items: LiveMenuCategory["items"]): DisplayItem[] {
       });
       continue;
     }
-    out.push({ id: i.id, name: i.name, price: i.price, isVeg: i.isVeg, isVegan: i.isVegan, spiceLevel: i.spiceLevel, allergens: i.allergens, allergenInformation: i.allergenInformation, ...decorate(i.name, i.imageUrl, i.description) });
+    out.push({ id: i.id, name: i.name, price: i.price, isVeg: i.isVeg, isVegan: i.isVegan, spiceLevel: i.spiceLevel, allergens: i.allergens, allergenInformation: i.allergenInformation, comboMinSelect: i.comboMinSelect, comboMaxSelect: i.comboMaxSelect, comboComponents: i.comboComponents, ...decorate(i.name, i.imageUrl, i.description) });
   }
   return out;
 }
@@ -156,6 +162,9 @@ export default function MenuExplorer() {
   const [activeCategory, setActiveCategory] = useState<string>("all");
   const [diet, setDiet] = useState<Diet>("all");
   const [cart, setCart] = useState<Record<string, number>>({});
+  // Combo picks per menu item id (choice combos only). Fixed combos take none.
+  const [comboPicks, setComboPicks] = useState<Record<string, ComboPick[]>>({});
+  const [comboItemId, setComboItemId] = useState<string | null>(null);
   const [portionSel, setPortionSel] = useState<Record<string, number>>({});
   const [step, setStep] = useState<Step>("browse");
   const [orderType, setOrderType] = useState<"DELIVERY" | "TAKEAWAY">(business.orderTypes[0]);
@@ -272,6 +281,12 @@ export default function MenuExplorer() {
     document.getElementById("order")?.scrollIntoView({ block: "start" });
   }, [step]);
 
+  // Safety net: a choice combo in the cart without picks would be refused
+  // by the server, so checkout stays unavailable until picks are chosen.
+  const hasUnpickedCombo = cartEntries.some(([id]) => {
+    const it = itemsById.get(id);
+    return !!it && (it.comboMaxSelect ?? 0) > 0 && !!it.comboComponents?.length && !comboPicks[id]?.length;
+  });
   const showCartBar = loadState === "live" && itemCount > 0 && step === "browse" && !reserveSectionVisible;
   const cartBarRef = useRef<HTMLDivElement>(null);
 
@@ -312,7 +327,38 @@ export default function MenuExplorer() {
   }, [showCartBar]);
 
   function setQty(id: string, qty: number) {
-    setCart((prev) => ({ ...prev, [id]: Math.max(0, Math.min(20, qty)) }));
+    setCart((prev) => {
+      const next = { ...prev, [id]: Math.max(0, Math.min(20, qty)) };
+      if (next[id] === 0) {
+        // Dropping a combo to zero also drops its picks, so a later re-add
+        // starts from a clean slate instead of silently reviving old picks.
+        setComboPicks((cp) => {
+          const rest = { ...cp };
+          delete rest[id];
+          return rest;
+        });
+      }
+      return next;
+    });
+  }
+
+  function confirmCombo(id: string, picks: ComboPick[]) {
+    setComboPicks((prev) => ({ ...prev, [id]: picks }));
+    setQty(id, Math.max(1, cart[id] ?? 0));
+    setComboItemId(null);
+  }
+
+  function comboSummary(id: string): string | null {
+    const picks = comboPicks[id];
+    if (!picks?.length) return null;
+    const it = itemsById.get(id);
+    const parts = picks
+      .map((p) => {
+        const name = it?.comboComponents?.find((c) => c.componentItemId === p.componentItemId)?.componentItem.name;
+        return name ? `${p.quantity} × ${name}` : null;
+      })
+      .filter(Boolean);
+    return parts.length ? parts.join(", ") : null;
   }
 
   async function handleCheckout(e: FormEvent<HTMLFormElement>) {
@@ -323,7 +369,11 @@ export default function MenuExplorer() {
       name: String(data.get("name") || ""),
       phone: String(data.get("phone") || ""),
       type: orderType,
-      items: cartEntries.map(([menuItemId, quantity]) => ({ menuItemId, quantity })),
+      items: cartEntries.map(([menuItemId, quantity]) => ({
+        menuItemId,
+        quantity,
+        ...(comboPicks[menuItemId]?.length ? { comboSelections: comboPicks[menuItemId] } : {}),
+      })),
       notes: String(data.get("notes") || "") || undefined,
       ...(orderType === "DELIVERY" ? { address, pincode } : {}),
       ...(geo ? { lat: Math.round(geo.lat * 1e6) / 1e6, lng: Math.round(geo.lng * 1e6) / 1e6 } : {}),
@@ -425,6 +475,7 @@ export default function MenuExplorer() {
                 <li key={id} className="flex justify-between gap-4">
                   <span>
                     {qty} × {it.name}
+                    {comboSummary(id) && <span className="block text-[12px] font-normal text-muted">{comboSummary(id)}</span>}
                   </span>
                   <span className="tabular-nums text-muted">{money((it.price ?? 0) * qty)}</span>
                 </li>
@@ -727,6 +778,9 @@ export default function MenuExplorer() {
                     allergenNames.length ? `Contains: ${allergenNames.join(", ")}` : null,
                     allergenInfo?.enabled && !allergenInfo.complete ? "Allergen info may be incomplete" : null,
                   ].filter(Boolean);
+                  // Choice combo (maxSelect > 0): the visitor must pick components
+                  // before it can be added; fixed combos order directly.
+                  const isChoiceCombo = !portions && (item.comboMaxSelect ?? 0) > 0 && !!item.comboComponents?.length;
                   return (
                     <li
                       key={item.id ?? item.name}
@@ -792,7 +846,16 @@ export default function MenuExplorer() {
                             {activePrice != null ? money(activePrice) : ""}
                           </span>
                           {activeId ? (
-                            qty === 0 ? (
+                            isChoiceCombo && qty === 0 ? (
+                              <button
+                                type="button"
+                                aria-label={`Choose items for ${activeName}`}
+                                onClick={() => setComboItemId(activeId as string)}
+                                className="rounded-lg border border-orange bg-orange/5 px-5 py-1.5 text-[13px] font-bold uppercase tracking-[0.08em] text-orange transition-colors hover:bg-orange hover:text-white"
+                              >
+                                Choose items
+                              </button>
+                            ) : qty === 0 ? (
                               <button
                                 type="button"
                                 aria-label={`Add ${activeName} to order`}
@@ -830,7 +893,20 @@ export default function MenuExplorer() {
                               Call to order
                             </a>
                           )}
+                          {isChoiceCombo && qty > 0 && (
+                            <button
+                              type="button"
+                              aria-label={`Change items for ${activeName}`}
+                              onClick={() => setComboItemId(activeId as string)}
+                              className="text-[12px] font-semibold uppercase tracking-[0.08em] text-orange underline underline-offset-4 hover:text-[#e55f00]"
+                            >
+                              Change items
+                            </button>
+                          )}
                         </div>
+                        {isChoiceCombo && qty > 0 && comboSummary(activeId as string) && (
+                          <p className="px-4 pb-3 text-[12px] text-muted">{comboSummary(activeId as string)}</p>
+                        )}
                       </div>
                     </li>
                   );
@@ -857,14 +933,45 @@ export default function MenuExplorer() {
               {itemCount} item{itemCount === 1 ? "" : "s"} · {money(total)}
             </span>
             <button type="button"
+              disabled={hasUnpickedCombo}
               onClick={() => setStep("checkout")}
-              className="inline-flex items-center gap-2.5 bg-orange px-6 py-3 text-[13px] font-semibold uppercase tracking-[0.14em] text-white transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#e55f00]"
+              className="inline-flex items-center gap-2.5 bg-orange px-6 py-3 text-[13px] font-semibold uppercase tracking-[0.14em] text-white transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#e55f00] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:translate-y-0"
             >
               Checkout
             </button>
           </div>
+          {hasUnpickedCombo && (
+            <p className="mx-auto mt-2 w-full max-w-lg text-[12px] text-muted" role="status">
+              Choose items for the combo in your cart to continue.
+            </p>
+          )}
         </div>
       )}
+
+      {comboItemId && categories.length > 0 && (() => {
+        const liveItem = categories
+          .flatMap((c) => c.items)
+          .find((i) => i.id === comboItemId);
+        if (!liveItem) return null;
+        const asLive: LiveMenuItem = {
+          id: liveItem.id as string,
+          name: liveItem.name,
+          price: liveItem.price,
+          isVeg: liveItem.isVeg,
+          imageUrl: liveItem.imageUrl,
+          comboMinSelect: liveItem.comboMinSelect,
+          comboMaxSelect: liveItem.comboMaxSelect,
+          comboComponents: liveItem.comboComponents,
+        };
+        return (
+          <ComboSheet
+            item={asLive}
+            initial={comboPicks[comboItemId] ?? []}
+            onConfirm={(picks) => confirmCombo(comboItemId, picks)}
+            onClose={() => setComboItemId(null)}
+          />
+        );
+      })()}
     </div>
   );
 }
