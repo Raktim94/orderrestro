@@ -25,7 +25,8 @@ export async function POST(request) {
   const notes = clean(body?.notes, 300);
   const items = Array.isArray(body?.items) ? body.items.slice(0, 50) : [];
   if (!/^[A-Za-z0-9_-]{8,64}$/.test(key) || !name || !/^\+?[0-9 ()-]{6,20}$/.test(phone) || !items.length
-    || !items.every((i) => typeof i?.menuItemId === 'string' && i.menuItemId.length < 64 && Number.isInteger(i.quantity) && i.quantity >= 1 && i.quantity <= 20)) {
+    || !items.every((i) => typeof i?.menuItemId === 'string' && i.menuItemId.length < 64 && Number.isInteger(i.quantity) && i.quantity >= 1 && i.quantity <= 20
+      && (i.modifierIds === undefined || (Array.isArray(i.modifierIds) && i.modifierIds.length <= 50 && i.modifierIds.every((m) => typeof m === 'string' && m.length >= 1 && m.length < 64))))) {
     return reply(400, 'Please add your name, a valid mobile number and at least one item.');
   }
   const now = Date.now();
@@ -37,7 +38,7 @@ export async function POST(request) {
     // No prices are sent: OrderRestro prices the order from its own menu.
     const placed = await orderrestro('/orders', {
       method: 'POST', idempotencyKey: key,
-      body: JSON.stringify({ type: 'TAKEAWAY', customerName: name, customerPhone: phone, ...(notes ? { notes } : {}), items: items.map((i) => ({ menuItemId: i.menuItemId, quantity: i.quantity })) }),
+      body: JSON.stringify({ type: 'TAKEAWAY', customerName: name, customerPhone: phone, ...(notes ? { notes } : {}), items: items.map((i) => ({ menuItemId: i.menuItemId, quantity: i.quantity, ...(i.modifierIds?.length ? { modifierIds: i.modifierIds } : {}) })) }),
     });
     const res = NextResponse.json({ id: placed.id, orderNumber: placed.orderNumber, total: placed.totals?.total ?? null }, { status: 201, headers: { 'Cache-Control': 'no-store' } });
     res.cookies.set(orderCookie(placed.id));
