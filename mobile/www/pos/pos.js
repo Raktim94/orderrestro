@@ -10,7 +10,7 @@ import { menuMatchLocale, menuMatchText, menuMismatchReason, menuMatchSummary } 
 import { suggestCurrency, suggestRegion } from './lib/region-currency.js';
 import { escposReceipt, htmlReceipt, toBase64 } from './lib/receipt.js';
 import { completeCheckout, events, reservations, expenses, kots, kv, newId, nextKotNumber, nextLocalNumber, nextOrderNumber, orders, readEverything, refunds, replaceEverything, sales, saveKotWithOrder, savePendingSale, shifts } from './lib/store.js';
-import { startTranslating } from './lib/translate.js';
+import { startTranslating, tr } from './lib/translate.js';
 import { itemShare } from './lib/bill.js';
 import { popularDishes, shrinkImage } from './lib/photos.js';
 import { mergeOrders } from './lib/orders.js';
@@ -1827,7 +1827,7 @@ async function openPay() {
           toast('Enter the customer\'s phone number to let them pay later.', 3500);
           return root.querySelector('#cph').focus();
         }
-        if (!(await managerOK(`Let ${S.customer.name || S.customer.phone} pay ${payMoney(st.balance)} later.`))) return;
+        if (!(await managerOK(tr('Let {who} pay {amount} later.', { who: S.customer.name || S.customer.phone, amount: payMoney(st.balance) })))) return;
         complete(currentPayment(), { payLater: true });
       };
   };
@@ -1839,7 +1839,7 @@ async function openPay() {
     const share = () => itemShare(bill.total, guests.paid, guests.left);
     panel.innerHTML = `<header><h2>Split by item</h2><button class="x" data-close aria-label="Close">&times;</button></header>
       <div class="body">${error ? `<div class="note bad" role="alert">${esc(error)}</div>` : ''}<p class="mute">Choose what this guest had.</p>
-        ${guests.left.map((l, i) => `<div class="row"><div class="grow"><b>${esc(l.name)}</b><br><small>${payMoney(l.price)} &middot; ${l.qty} left</small></div><div class="qty"><button data-less="${i}" aria-label="One less ${esc(l.name)}">&minus;</button><b data-picked="${i}">${l.picked || 0}</b><button data-more="${i}" aria-label="One more ${esc(l.name)}">+</button></div></div>`).join('')}
+        ${guests.left.map((l, i) => `<div class="row"><div class="grow"><b>${esc(l.name)}</b><br><small>${payMoney(l.price)} &middot; ${tr('{count} left', { count: l.qty })}</small></div><div class="qty"><button data-less="${i}" aria-label="${esc(tr('One less {name}', { name: l.name }))}">&minus;</button><b data-picked="${i}">${l.picked || 0}</b><button data-more="${i}" aria-label="${esc(tr('One more {name}', { name: l.name }))}">+</button></div></div>`).join('')}
         <div class="tot big mt" role="status"><span>This guest pays</span><span id="share">${payMoney(share())}</span></div></div>
       <footer><button class="btn line" id="unsplit">Cancel split</button><button class="btn" id="addshare">Add as payment</button></footer>`;
     const step = (i, by) => {
