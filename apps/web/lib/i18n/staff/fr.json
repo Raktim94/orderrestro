@@ -4143,5 +4143,16 @@
   "The AI provider refused the request: {detail}": "Le fournisseur IA a refusé la demande : {detail}",
   "Phones must be on the same WiFi. If Windows asks about the firewall, allow access on private networks.": "Les téléphones doivent être sur le même réseau WiFi. Si Windows affiche une alerte du pare-feu, autorisez l’accès sur les réseaux privés.",
   "Alerts while the app is closed are off: they need a self-built app with your own Firebase project. Alerts still arrive while the app is open.": "Les alertes application fermée sont désactivées : elles nécessitent une application compilée par vos soins avec votre propre projet Firebase. Les alertes arrivent toujours quand l’application est ouverte.",
-  "Add the WiFi address to the code (needs app 1.55 or newer)": "Ajouter l’adresse WiFi au code (application 1.55 ou plus récente)"
+  "Add the WiFi address to the code (needs app 1.55 or newer)": "Ajouter l’adresse WiFi au code (application 1.55 ou plus récente)",
+  "Choose a printer": "Choisir une imprimante",
+  "Bluetooth: switch the printer on and pair it once in the phone's Bluetooth settings, then pick it here.": "Bluetooth : allumez l'imprimante et associez-la une fois dans les réglages Bluetooth du téléphone, puis choisissez-la ici.",
+  "Network printer (WiFi or cable)": "Imprimante réseau (WiFi ou câble)",
+  "Open the cash drawer on cash sales": "Ouvrir le tiroir-caisse sur les ventes en espèces",
+  "Bluetooth is off. Turn it on, then reopen this.": "Le Bluetooth est désactivé. Activez-le, puis rouvrez ceci.",
+  "No paired printers yet. Pair the printer in the phone's Bluetooth settings first.": "Aucune imprimante associée pour l'instant. Associez d'abord l'imprimante dans les réglages Bluetooth du téléphone.",
+  "Printing works in the OrderRestro app.": "L'impression fonctionne dans l'app OrderRestro.",
+  "Sent to the printer": "Envoyé à l'imprimante",
+  "Could not print": "Impression impossible",
+  "Print (Bluetooth)": "Imprimer (Bluetooth)",
+  "Enter the printer address, for example 192.168.1.50": "Saisissez l'adresse de l'imprimante, par exemple 192.168.1.50"
 }

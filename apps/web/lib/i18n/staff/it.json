@@ -4143,5 +4143,16 @@
   "The AI provider refused the request: {detail}": "Il fornitore IA ha rifiutato la richiesta: {detail}",
   "Phones must be on the same WiFi. If Windows asks about the firewall, allow access on private networks.": "I telefoni devono essere sulla stessa rete WiFi. Se Windows chiede del firewall, consenti l’accesso sulle reti private.",
   "Alerts while the app is closed are off: they need a self-built app with your own Firebase project. Alerts still arrive while the app is open.": "Gli avvisi ad app chiusa sono disattivati: richiedono un’app compilata da te con il tuo progetto Firebase. Con l’app aperta gli avvisi arrivano comunque.",
-  "Add the WiFi address to the code (needs app 1.55 or newer)": "Aggiungi l’indirizzo WiFi al codice (richiede l’app 1.55 o successiva)"
+  "Add the WiFi address to the code (needs app 1.55 or newer)": "Aggiungi l’indirizzo WiFi al codice (richiede l’app 1.55 o successiva)",
+  "Choose a printer": "Scegli una stampante",
+  "Bluetooth: switch the printer on and pair it once in the phone's Bluetooth settings, then pick it here.": "Bluetooth: accendi la stampante e abbinala una volta nelle impostazioni Bluetooth del telefono, poi sceglila qui.",
+  "Network printer (WiFi or cable)": "Stampante di rete (WiFi o cavo)",
+  "Open the cash drawer on cash sales": "Apri il cassetto di cassa sulle vendite in contanti",
+  "Bluetooth is off. Turn it on, then reopen this.": "Il Bluetooth è spento. Accendilo, poi riapri questa schermata.",
+  "No paired printers yet. Pair the printer in the phone's Bluetooth settings first.": "Nessuna stampante abbinata. Abbina prima la stampante nelle impostazioni Bluetooth del telefono.",
+  "Printing works in the OrderRestro app.": "La stampa funziona nell'app OrderRestro.",
+  "Sent to the printer": "Inviato alla stampante",
+  "Could not print": "Impossibile stampare",
+  "Print (Bluetooth)": "Stampa (Bluetooth)",
+  "Enter the printer address, for example 192.168.1.50": "Inserisci l'indirizzo della stampante, ad esempio 192.168.1.50"
 }

@@ -4143,5 +4143,16 @@
   "The AI provider refused the request: {detail}": "El proveedor de IA rechazó la solicitud: {detail}",
   "Phones must be on the same WiFi. If Windows asks about the firewall, allow access on private networks.": "Los teléfonos deben estar en la misma red WiFi. Si Windows pregunta por el firewall, permite el acceso en redes privadas.",
   "Alerts while the app is closed are off: they need a self-built app with your own Firebase project. Alerts still arrive while the app is open.": "Las alertas con la app cerrada están desactivadas: requieren una app compilada por ti con tu propio proyecto de Firebase. Las alertas siguen llegando con la app abierta.",
-  "Add the WiFi address to the code (needs app 1.55 or newer)": "Añadir la dirección WiFi al código (requiere la app 1.55 o posterior)"
+  "Add the WiFi address to the code (needs app 1.55 or newer)": "Añadir la dirección WiFi al código (requiere la app 1.55 o posterior)",
+  "Choose a printer": "Elegir impresora",
+  "Bluetooth: switch the printer on and pair it once in the phone's Bluetooth settings, then pick it here.": "Bluetooth: enciende la impresora y emparejala una vez en los ajustes de Bluetooth del teléfono; luego elígela aquí.",
+  "Network printer (WiFi or cable)": "Impresora de red (WiFi o cable)",
+  "Open the cash drawer on cash sales": "Abrir el cajón de dinero en ventas en efectivo",
+  "Bluetooth is off. Turn it on, then reopen this.": "El Bluetooth está apagado. Enciéndelo y vuelve a abrir esto.",
+  "No paired printers yet. Pair the printer in the phone's Bluetooth settings first.": "Aún no hay impresoras emparejadas. Empareja la impresora primero en los ajustes de Bluetooth del teléfono.",
+  "Printing works in the OrderRestro app.": "La impresión funciona en la app OrderRestro.",
+  "Sent to the printer": "Enviado a la impresora",
+  "Could not print": "No se pudo imprimir",
+  "Print (Bluetooth)": "Imprimir (Bluetooth)",
+  "Enter the printer address, for example 192.168.1.50": "Escribe la dirección de la impresora, por ejemplo 192.168.1.50"
 }

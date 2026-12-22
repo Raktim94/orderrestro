@@ -4143,5 +4143,16 @@
   "The AI provider refused the request: {detail}": "O fornecedor de IA recusou o pedido: {detail}",
   "Phones must be on the same WiFi. If Windows asks about the firewall, allow access on private networks.": "Os celulares precisam estar no mesmo WiFi. Se o Windows perguntar sobre o firewall, permita o acesso em redes privadas.",
   "Alerts while the app is closed are off: they need a self-built app with your own Firebase project. Alerts still arrive while the app is open.": "Os alertas com o app fechado estão desativados: exigem um app compilado por você com seu próprio projeto Firebase. Com o app aberto os alertas continuam chegando.",
-  "Add the WiFi address to the code (needs app 1.55 or newer)": "Adicionar o endereço WiFi ao código (requer o app 1.55 ou mais recente)"
+  "Add the WiFi address to the code (needs app 1.55 or newer)": "Adicionar o endereço WiFi ao código (requer o app 1.55 ou mais recente)",
+  "Choose a printer": "Escolher impressora",
+  "Bluetooth: switch the printer on and pair it once in the phone's Bluetooth settings, then pick it here.": "Bluetooth: ligue a impressora e pareie uma vez nos ajustes de Bluetooth do telefone; depois escolha aqui.",
+  "Network printer (WiFi or cable)": "Impressora de rede (WiFi ou cabo)",
+  "Open the cash drawer on cash sales": "Abrir a gaveta de dinheiro nas vendas em dinheiro",
+  "Bluetooth is off. Turn it on, then reopen this.": "O Bluetooth está desligado. Ligue-o e reabra isto.",
+  "No paired printers yet. Pair the printer in the phone's Bluetooth settings first.": "Nenhuma impressora pareada ainda. Pareie a impressora primeiro nos ajustes de Bluetooth do telefone.",
+  "Printing works in the OrderRestro app.": "A impressão funciona no app OrderRestro.",
+  "Sent to the printer": "Enviado para a impressora",
+  "Could not print": "Não foi possível imprimir",
+  "Print (Bluetooth)": "Imprimir (Bluetooth)",
+  "Enter the printer address, for example 192.168.1.50": "Digite o endereço da impressora, por exemplo 192.168.1.50"
 }
