@@ -4329,5 +4329,6 @@
   "Disconnect and go back to my phone account": "Desconectar y volver a mi cuenta del teléfono",
   "Sign out of standalone mode": "Salir del modo autónomo",
   "Printing on": "Imprimiendo en",
-  "{count} dishes": "{count} platos"
+  "{count} dishes": "{count} platos",
+  "Add a dish to the menu.": "Añadir un plato a la carta."
 }
