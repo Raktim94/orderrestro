@@ -2110,16 +2110,16 @@ async function viewTables() {
     ${S.note ? `<div class="note ${S.note.kind || ''}" role="status">${esc(S.note.text)}</div>` : ''}
     <button class="btn block" id="takeaway">+ New takeaway order</button>
     ${open.length ? `<h2 class="sec">Open orders</h2>${open
-      .map((o) => `<button class="row orow" data-resume="${esc(o.id)}"><div class="grow"><b>${o.type === 'DINE_IN' ? esc(o.tableLabel || 'Dine in (no table)') : 'Takeaway'}</b> <small>${esc(o.number)}</small><br><small>${o.items.reduce((n, l) => n + l.qty, 0)} items &middot; ${minutesSince(o.createdAt, now)} min${(o.kotNumbers || []).length ? ` &middot; KOT ${o.kotNumbers.join(', ')}` : ' &middot; no KOT yet'}${S.orderId === o.id ? ' &middot; <b>on screen</b>' : ''}</small></div><b>${money(orderBill(o).total)}</b></button>`)
+      .map((o) => `<button class="row orow" data-resume="${esc(o.id)}"><div class="grow"><b>${o.type === 'DINE_IN' ? esc(o.tableLabel || 'Dine in (no table)') : 'Takeaway'}</b> <small>${esc(o.number)}</small><br><small>${tr('{count} items', { count: o.items.reduce((n, l) => n + l.qty, 0) })} &middot; ${tr('{minutes} min', { minutes: minutesSince(o.createdAt, now) })}${(o.kotNumbers || []).length ? ` &middot; ${tr('KOT {numbers}', { numbers: o.kotNumbers.join(', ') })}` : ` &middot; ${tr('no KOT yet')}`}${S.orderId === o.id ? ` &middot; <b>${tr('on screen')}</b>` : ''}</small></div><b>${money(orderBill(o).total)}</b></button>`)
       .join('')}` : ''}
     <h2 class="sec">Tables</h2>
-    ${floors.length ? floors.map((f) => `<h3 class="floor">${esc(f.name)}${S.editTables && local ? ` <button class="mini" data-delsec="${esc(f.id)}" aria-label="Remove section ${esc(f.name)}">Remove</button>` : ''}</h3>
+    ${floors.length ? floors.map((f) => `<h3 class="floor">${esc(f.name)}${S.editTables && local ? ` <button class="mini" data-delsec="${esc(f.id)}" aria-label="${esc(tr('Remove section {name}', { name: f.name }))}">Remove</button>` : ''}</h3>
       <div class="tables">${f.tables.map((t) => {
         const o = taken.get(t.label);
         const hb = !o && held.get(t.label);
-        return `<button class="tbl ${o ? 'busy' : ''}" data-tbl="${esc(t.label)}" aria-label="${esc(t.label)}, ${o ? `occupied, ${money(orderBill(o).total)}, ${minutesSince(o.createdAt, now)} minutes` : hb ? `booked for ${esc(hb.customerName)} at ${esc(whenText(hb.reservedAt))}` : `free, seats ${t.capacity}`}">
-          <b>${esc(t.label)}</b><small>${o ? `${money(orderBill(o).total)} &middot; ${minutesSince(o.createdAt, now)}m` : hb ? `Booked ${new Date(hb.reservedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}` : `Free &middot; ${t.capacity} seats`}</small>
-          ${S.editTables && local ? `<span class="mini" data-deltbl="${esc(t.id)}" role="button" aria-label="Remove table ${esc(t.label)}">&times;</span>` : ''}</button>`;
+        return `<button class="tbl ${o ? 'busy' : ''}" data-tbl="${esc(t.label)}" aria-label="${esc(t.label)}, ${o ? esc(tr('occupied, {total}, {minutes} minutes', { total: money(orderBill(o).total), minutes: minutesSince(o.createdAt, now) })) : hb ? esc(tr('booked for {name} at {time}', { name: hb.customerName, time: whenText(hb.reservedAt) })) : esc(tr('free, seats {capacity}', { capacity: t.capacity }))}">
+          <b>${esc(t.label)}</b><small>${o ? `${money(orderBill(o).total)} &middot; ${tr('{minutes} min', { minutes: minutesSince(o.createdAt, now) })}` : hb ? tr('Booked {time}', { time: new Date(hb.reservedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) }) : tr('Free · {capacity} seats', { capacity: t.capacity })}</small>
+          ${S.editTables && local ? `<span class="mini" data-deltbl="${esc(t.id)}" role="button" aria-label="${esc(tr('Remove table {label}', { label: t.label }))}">&times;</span>` : ''}</button>`;
       }).join('') || '<p class="mute">No tables in this section.</p>'}
         ${local ? `<button class="tbl add" data-addtbl="${esc(f.id)}"><b>+ Table</b></button><button class="tbl add" data-addmany="${esc(f.id)}"><b>+ Several</b></button>` : ''}</div>`).join('')
       : `<div class="note">${local ? 'No tables yet. Add a section (for example Ground floor), then its tables.' : 'No tables are set up on the server. Add them in the full app, then sync.'}</div>`}
