@@ -139,7 +139,8 @@ containers, not just "it compiles."
       highlight same as the 15-min delay warning), kitchen performance
       report (`GET /kds/performance` — avg minutes-to-ready per station
       today, small widget atop the KDS board). **Scope note:** "delay
-      alerts" is the existing Phase 1 visual (warning ring past 15 min) —
+      alerts" is the existing Phase 1 visual (warning ring past 15 min,
+      counted from when a held ticket is fired) —
       no separate push notification was added, the KDS screen itself is the
       alert surface.
 - [x] Reservations: customer name/phone/email, guest count, date/time/

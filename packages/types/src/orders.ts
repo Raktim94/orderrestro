@@ -352,11 +352,11 @@ export const cancelOrderSchema = z.object({
 });
 export type CancelOrderDto = z.infer<typeof cancelOrderSchema>;
 
-// Forward moves only. Declining a ticket goes through rejectKotSchema and
-// withdrawing an order through cancelOrderSchema, so neither can be reached by
-// sending an arbitrary status here.
+// Forward moves, plus putting a new ticket on hold. Declining a ticket goes
+// through rejectKotSchema and withdrawing an order through cancelOrderSchema,
+// so neither can be reached by sending an arbitrary status here.
 export const kotItemStatusUpdateSchema = z.object({
-  status: z.enum(["ACCEPTED", "PREPARING", "READY", "SERVED"]),
+  status: z.enum(["HELD", "ACCEPTED", "PREPARING", "READY", "SERVED"]),
 });
 export type KotItemStatusUpdateDto = z.infer<typeof kotItemStatusUpdateSchema>;
 

@@ -54,6 +54,20 @@ export const KOT_HOLD_STATUS: Partial<Record<KotStatusDto, KotStatusDto>> = {
   NEW: "HELD",
 };
 
+/**
+ * When the kitchen's clock starts for a ticket. Waiting on hold is not kitchen
+ * time, so a ticket that was held counts from when it was fired (or, while it
+ * is still waiting, from when it was put on hold). Every other ticket counts
+ * from when it was created.
+ */
+export function kitchenClockStart<T extends Date | string>(ticket: {
+  createdAt: T;
+  heldAt: T | null;
+  acceptedAt: T | null;
+}): T {
+  return ticket.heldAt ? (ticket.acceptedAt ?? ticket.heldAt) : ticket.createdAt;
+}
+
 const PROGRESS_RANK: Partial<Record<KotStatusDto, number>> = {
   NEW: 0,
   HELD: 1,
