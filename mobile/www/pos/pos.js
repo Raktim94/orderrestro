@@ -3089,7 +3089,7 @@ async function viewSyncLocal() {
     </div>
     <div class="card mt">
       <h2 style="font-size:1.05rem">Bluetooth printer</h2>
-      <p class="mute">${printer ? `Printing on <b>${esc(printer.name)}</b>` : 'No printer chosen yet.'}</p>
+      <p class="mute">${printer ? `${tr('Printing on')} <b>${esc(printer.name)}</b>` : 'No printer chosen yet.'}</p>
       <button class="btn ghost block" id="pick">${printer ? 'Change printer' : 'Choose printer'}</button>
     </div>
     ${await settingsCard()}
@@ -3207,8 +3207,8 @@ async function viewSync() {
       <dl class="kv">
         <dt>Connection</dt><dd>${S.online ? 'Online' : 'Offline'}</dd>
         <dt>Waiting to send</dt><dd>${esc(waitingText())}</dd>
-        <dt>Last sync</dt><dd>${last ? esc(new Date(last).toLocaleString()) : 'Never'}</dd>
-        <dt>Menu saved</dt><dd>${snapAt ? esc(new Date(snapAt).toLocaleString()) : 'Never'} (${S.snap.items.length} dishes)${snapAt && Date.now() - snapAt > 86400000 ? '<br><b>Older than a day. Connect and tap Sync now so prices are current.</b>' : ''}</dd>
+        <dt>Last sync</dt><dd>${last ? esc(new Date(last).toLocaleString(document.documentElement.lang || undefined)) : 'Never'}</dd>
+        <dt>Menu saved</dt><dd>${snapAt ? esc(new Date(snapAt).toLocaleString(document.documentElement.lang || undefined)) : 'Never'} (${tr('{count} dishes', { count: S.snap.items.length })})${snapAt && Date.now() - snapAt > 86400000 ? '<br><b>Older than a day. Connect and tap Sync now so prices are current.</b>' : ''}</dd>
         <dt>Signed in as</dt><dd>${esc(S.snap.user.name)}</dd>
         <dt>This phone</dt><dd>${esc(device)}</dd>
       </dl>
@@ -3221,7 +3221,7 @@ async function viewSync() {
     <div class="card mt" id="nearby"></div>
     <div class="card mt">
       <h2 style="font-size:1.05rem">Bluetooth printer</h2>
-      <p class="mute">${printer ? `Printing on <b>${esc(printer.name)}</b>` : 'No printer chosen yet.'}</p>
+      <p class="mute">${printer ? `${tr('Printing on')} <b>${esc(printer.name)}</b>` : 'No printer chosen yet.'}</p>
       <button class="btn ghost block" id="pick">${printer ? 'Change printer' : 'Choose printer'}</button>
     </div>
     <div class="card mt">
