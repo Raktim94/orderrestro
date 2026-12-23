@@ -4,6 +4,12 @@ export function localDate(date: Date): string {
   return `${date.getFullYear()}-${month}-${day}`;
 }
 
+/** Moves a YYYY-MM-DD day by whole calendar days. */
+export function addDays(day: string, days: number): string {
+  const [year, month, date] = day.split("-").map(Number);
+  return localDate(new Date(year, month - 1, date + days));
+}
+
 export function monthToDate(today = new Date()) {
   const first = new Date(today.getFullYear(), today.getMonth(), 1);
   return { from: localDate(first), to: localDate(today) };
