@@ -4331,5 +4331,6 @@
   "Disconnect and go back to my phone account": "Disconnetti e torna al mio account del telefono",
   "Sign out of standalone mode": "Esci dalla modalità autonoma",
   "Printing on": "Stampa su",
-  "{count} dishes": "{count} piatti"
+  "{count} dishes": "{count} piatti",
+  "Could not update the reservation. Check the connection and try again.": "Impossibile aggiornare la prenotazione. Controlla la connessione e riprova."
 }
