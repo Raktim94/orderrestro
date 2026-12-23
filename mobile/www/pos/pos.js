@@ -605,7 +605,7 @@ async function renderLogin(message) {
     if (base && !/^https?:\/\//i.test(base)) base = (/^[\d.]+(:\d+)?$/.test(base) ? 'http://' : 'https://') + base;
     try {
       if (!(await reachable(base))) throw new Error("Can't reach that server from here. Check the address and that you are online.");
-      if (/^http:\/\//i.test(base) && !isLocalAddress(base) && !confirm(`${base} is not encrypted: anyone on the way can read your password. Sign in anyway?`)) throw new Error('Use an https:// address.');
+      if (/^http:\/\//i.test(base) && !isLocalAddress(base) && !confirm(tr('{address} is not encrypted: anyone on the way can read your password. Sign in anyway?', { address: base }))) throw new Error('Use an https:// address.');
       forgetServerKey(); // signing in by hand pairs this phone with whatever server answers
       if (!(await sameServer(base))) throw new Error('That server is not the one this phone is connected to. Change the server on the connect screen first.');
       await login(base, $('id').value.trim(), $('pw').value);
@@ -1104,7 +1104,7 @@ function renderPinLock(message) {
   $('pl').onsubmit = async (ev) => {
     ev.preventDefault();
     const lock = lockState(await kv.get('pinTries'));
-    if (lock.locked) return renderPinLock(`Too many wrong PINs. Try again in ${lock.waitSeconds} s.`);
+    if (lock.locked) return renderPinLock(tr('Too many wrong PINs. Try again in {seconds} s.', { seconds: lock.waitSeconds }));
     const who = await whoHasPin(S.staff, $('pin').value);
     if (!who) {
       await kv.set('pinTries', afterWrong(await kv.get('pinTries')));
@@ -1114,7 +1114,7 @@ function renderPinLock(message) {
     S.who = { id: who.id, name: who.name, manager: !!who.manager, serverId: who.serverId };
     S.unlocked = true;
     S.lastTouch = Date.now();
-    S.note = { text: `Hello ${who.name}.` };
+    S.note = { text: tr('Hello {name}.', { name: who.name }) };
     render();
   };
 }
