@@ -4329,5 +4329,7 @@
   "Disconnect and go back to my phone account": "Desconectar e voltar à minha conta do telefone",
   "Sign out of standalone mode": "Sair do modo autônomo",
   "Printing on": "Imprimindo em",
-  "{count} dishes": "{count} pratos"
+  "{count} dishes": "{count} pratos",
+  "Replace this PC's data?": "Substituir os dados deste PC?",
+  "This PC's current data will be replaced by the server's data, and you will be signed out. Sign in again with an account from the server.": "Os dados atuais deste PC serão substituídos pelos do servidor e você será desconectado. Entre de novo com uma conta do servidor."
 }
