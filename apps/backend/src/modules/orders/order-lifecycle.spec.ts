@@ -6,6 +6,7 @@ import {
   KOT_TERMINAL_STATUSES,
   KOT_TRANSITIONS,
   kitchenProgress,
+  kotItemStatusUpdateSchema,
   type KotStatusDto,
 } from '@nodedr-restaurant/types';
 
@@ -78,6 +79,21 @@ describe('kitchen ticket state machine', () => {
   it('every transition target is a known status', () => {
     for (const from of ALL)
       for (const to of KOT_TRANSITIONS[from]) expect(ALL).toContain(to);
+  });
+});
+
+describe('ticket status request', () => {
+  const accepts = (status: string) =>
+    kotItemStatusUpdateSchema.safeParse({ status }).success;
+  it('accepts every move the kitchen screen offers', () => {
+    const offered = [
+      ...Object.values(KOT_NEXT_STATUS),
+      ...Object.values(KOT_HOLD_STATUS),
+    ];
+    expect(offered.filter((status) => !accepts(status))).toEqual([]);
+  });
+  it('still refuses declining or withdrawing a ticket this way', () => {
+    expect(['REJECTED', 'CANCELLED', 'NEW'].filter(accepts)).toEqual([]);
   });
 });
 
