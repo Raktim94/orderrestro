@@ -25,7 +25,7 @@ import {
 import { ApiError } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
-const iso = (d: Date) => d.toISOString().slice(0, 10);
+const iso = (d: Date) => d.toLocaleDateString("en-CA");
 const addDays = (d: Date, n: number) => new Date(d.getTime() + n * 86_400_000);
 const errMsg = (e: unknown, fallback: string) => (e instanceof ApiError ? e.message : fallback);
 const fmtDate = (fmt: StaffFormat, s: string) => new Date(s).toLocaleDateString(fmt.localeTag, { day: "numeric", month: "short" });

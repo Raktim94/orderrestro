@@ -10,7 +10,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useBranch } from "@/hooks/use-branch";
 import { useRatings } from "@/hooks/use-table-sessions";
 
-const day = (d: Date) => d.toISOString().slice(0, 10);
+const day = (d: Date) => d.toLocaleDateString("en-CA");
 
 export default function RatingsPage() {
   const fmt = useStaffFormat();

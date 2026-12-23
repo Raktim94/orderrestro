@@ -17,7 +17,7 @@ import { type MfgReport, mfgCsvUrl, useMfgReport, useMfgSettings } from "@/hooks
 import { useStockItems } from "@/hooks/use-stock-journal";
 import { DailyProduction } from "@/components/inventory/daily-production";
 
-const day = (d: Date) => d.toISOString().slice(0, 10);
+const day = (d: Date) => d.toLocaleDateString("en-CA");
 const num = (fmt: StaffFormat, v: string | null | undefined, dp = 2) => (v == null ? "–" : Number(v).toLocaleString(fmt.localeTag, { minimumFractionDigits: dp, maximumFractionDigits: dp }));
 const STATUS: Record<string, string> = { DRAFT: "Draft", POSTED: "Posted", VOIDED: "Reversed" };
 

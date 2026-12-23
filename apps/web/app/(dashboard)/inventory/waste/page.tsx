@@ -20,7 +20,7 @@ import { ApiError } from "@/lib/api";
 import { toast } from "@/lib/toast";
 
 const STATUS: Record<WasteEntry["status"], string> = { POSTED: "Recorded", PENDING_APPROVAL: "Needs review", REJECTED: "Rejected", REVERSED: "Reversed" };
-const days = (n: number) => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10);
+const days = (n: number) => new Date(Date.now() - n * 864e5).toLocaleDateString("en-CA");
 
 export default function WastePage() {
   const fmt = useStaffFormat();

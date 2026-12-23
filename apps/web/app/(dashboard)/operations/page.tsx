@@ -15,7 +15,7 @@ import { ApiError } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
 const errMsg = (e: unknown, fallback: string) => (e instanceof ApiError ? e.message : fallback);
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => new Date().toLocaleDateString("en-CA");
 const CATEGORIES = ["SOP", "CONTRACT", "RECIPE", "PURCHASE", "OTHER"] as const;
 
 function EquipmentTab({ branchId }: { branchId: string | null }) {
