@@ -4329,5 +4329,14 @@
   "Disconnect and go back to my phone account": "Desconectar e voltar à minha conta do telefone",
   "Sign out of standalone mode": "Sair do modo autônomo",
   "Printing on": "Imprimindo em",
-  "{count} dishes": "{count} pratos"
+  "{count} dishes": "{count} pratos",
+  "This bill link is not available": "Este link da conta não está disponível",
+  "Ask the restaurant staff to share the bill again.": "Peça à equipe do restaurante para compartilhar a conta de novo.",
+  "Order #{number}": "Pedido nº {number}",
+  "Loyalty": "Fidelidade",
+  "Grand total": "Total geral",
+  "Pay {amount} via {label}": "Pague {amount} com {label}",
+  "Scan with your {app} app": "Escaneie com seu app {app}",
+  "Copy Pix code": "Copiar código Pix",
+  "Print / Save as PDF": "Imprimir / salvar como PDF"
 }
