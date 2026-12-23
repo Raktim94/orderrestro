@@ -2,6 +2,7 @@
 
 import { useStaffFormat } from "@/hooks/use-staff-format";
 import { type Translate, useI18n } from "@/lib/i18n/context";
+import { useConfirm } from "@/components/ui/confirm-dialog";
 import { useState } from "react";
 import { toast } from "@/lib/toast";
 import { Badge } from "@/components/ui/badge";
@@ -161,6 +162,7 @@ export function SyncConflictsCard() {
 export function SyncPeersCard() {
   const fmt = useStaffFormat();
   const { t } = useI18n();
+  const { confirm, dialog } = useConfirm();
   const { data } = useSyncPeers(true);
   const setRevoked = useSetSyncPeerRevoked();
   if (!data) return null;
@@ -189,8 +191,15 @@ export function SyncPeersCard() {
                 className="ml-auto"
                 disabled={setRevoked.isPending}
                 onClick={() => {
-                  if (!p.revokedAt && !window.confirm(t("Stop this PC from syncing? Changes it has not sent stay on that PC.")))
+                  if (!p.revokedAt) {
+                    confirm({
+                      title: t("Stop this PC from syncing? Changes it has not sent stay on that PC."),
+                      destructive: true,
+                      confirmLabel: t("Confirm"),
+                      onConfirm: () => setRevoked.mutate({ deviceId: p.deviceId, revoked: true }),
+                    });
                     return;
+                  }
                   setRevoked.mutate(
                     { deviceId: p.deviceId, revoked: !p.revokedAt },
                     { onError: (e) => toast.error(errMsg(e, t("Could not change this device"))) },
@@ -203,6 +212,7 @@ export function SyncPeersCard() {
           ))}
         </ul>
       )}
+      {dialog}
     </Card>
   );
 }
