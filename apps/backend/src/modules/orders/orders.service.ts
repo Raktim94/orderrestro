@@ -4334,7 +4334,12 @@ export class OrdersService {
     const now = new Date();
     const stamps: Prisma.KotUpdateManyMutationInput = {};
     if (target === 'HELD') stamps.heldAt = now;
-    if (target === 'ACCEPTED') stamps.acceptedAt = now;
+    // Firing a held ticket in the fast flow skips ACCEPTED, but the kitchen's
+    // clock still has to start from that moment (see kitchenClockStart).
+    const accepts =
+      target === 'ACCEPTED' ||
+      (target === 'PREPARING' && kot.status === 'HELD');
+    if (accepts) stamps.acceptedAt = now;
     if (target === 'READY') stamps.readyAt = now;
     if (target === 'SERVED') stamps.servedAt = now;
 
@@ -4344,7 +4349,7 @@ export class OrdersService {
         data: {
           status: target,
           ...stamps,
-          ...(target === 'ACCEPTED' && userId ? { acceptedById: userId } : {}),
+          ...(accepts && userId ? { acceptedById: userId } : {}),
         },
       });
       if (moved.count === 0) {

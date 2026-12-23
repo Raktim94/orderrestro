@@ -605,7 +605,7 @@ async function renderLogin(message) {
     if (base && !/^https?:\/\//i.test(base)) base = (/^[\d.]+(:\d+)?$/.test(base) ? 'http://' : 'https://') + base;
     try {
       if (!(await reachable(base))) throw new Error("Can't reach that server from here. Check the address and that you are online.");
-      if (/^http:\/\//i.test(base) && !isLocalAddress(base) && !confirm(`${base} is not encrypted: anyone on the way can read your password. Sign in anyway?`)) throw new Error('Use an https:// address.');
+      if (/^http:\/\//i.test(base) && !isLocalAddress(base) && !confirm(tr('{address} is not encrypted: anyone on the way can read your password. Sign in anyway?', { address: base }))) throw new Error('Use an https:// address.');
       forgetServerKey(); // signing in by hand pairs this phone with whatever server answers
       if (!(await sameServer(base))) throw new Error('That server is not the one this phone is connected to. Change the server on the connect screen first.');
       await login(base, $('id').value.trim(), $('pw').value);
@@ -811,7 +811,7 @@ function dishSheet(item, message) {
         };
       p.querySelector('#ds').onclick = async () => {
         try {
-          if (!(await managerOK(item ? `Change ${item.name} on the menu.` : 'Add a dish to the menu.'))) return;
+          if (!(await managerOK(item ? tr('Change {name} on the menu.', { name: item.name }) : tr('Add a dish to the menu.')))) return;
           S.snap = await upsertDish(S.snap, { id: item && item.id, name: $('dn').value, price: $('dpr').value, taxRate: $('dt').value, isVeg: $('dv').checked, categoryName: $('dc').value, stock: $('dst').value, soldOut: $('dso').checked && !(item && item.stock === 0 && Number($('dst').value) > 0), halfPrice: $('dh').value, barcode: $('dbc').value, addOns: $('dad').value, image });
           closeSheet();
           S.note = null;
@@ -823,8 +823,8 @@ function dishSheet(item, message) {
       const del = p.querySelector('#dd');
       if (del)
         del.onclick = async () => {
-          if (!confirm(`Delete ${item.name} from the menu? Past sales keep it.`)) return;
-          if (!(await managerOK(`Delete ${item.name} from the menu.`))) return;
+          if (!confirm(tr('Delete {name} from the menu? Past sales keep it.', { name: item.name }))) return;
+          if (!(await managerOK(tr('Delete {name} from the menu.', { name: item.name })))) return;
           S.snap = await removeDish(S.snap, item.id);
           for (const [k, l] of S.cart) if (l.item.id === item.id) S.cart.delete(k);
           closeSheet();
@@ -1104,7 +1104,7 @@ function renderPinLock(message) {
   $('pl').onsubmit = async (ev) => {
     ev.preventDefault();
     const lock = lockState(await kv.get('pinTries'));
-    if (lock.locked) return renderPinLock(`Too many wrong PINs. Try again in ${lock.waitSeconds} s.`);
+    if (lock.locked) return renderPinLock(tr('Too many wrong PINs. Try again in {seconds} s.', { seconds: lock.waitSeconds }));
     const who = await whoHasPin(S.staff, $('pin').value);
     if (!who) {
       await kv.set('pinTries', afterWrong(await kv.get('pinTries')));
@@ -1114,7 +1114,7 @@ function renderPinLock(message) {
     S.who = { id: who.id, name: who.name, manager: !!who.manager, serverId: who.serverId };
     S.unlocked = true;
     S.lastTouch = Date.now();
-    S.note = { text: `Hello ${who.name}.` };
+    S.note = { text: tr('Hello {name}.', { name: who.name }) };
     render();
   };
 }
@@ -1443,12 +1443,20 @@ function optionsSheet(item, picks = defaultPicks(item), errors = {}, qty = 1) {
      <div class="body">
        ${allergenNotice(item, Object.values(picks.chosen || {}).flat())}
        ${item.halfPrice != null ? `<fieldset class="opt"><legend>Portion</legend><div class="seg" role="group" aria-label="Portion">
-         <button type="button" data-portion="FULL" aria-pressed="${picks.portion !== 'HALF'}">Full &middot; ${money(item.price)}</button>
-         <button type="button" data-portion="HALF" aria-pressed="${picks.portion === 'HALF'}">Half &middot; ${money(item.halfPrice)}</button></div></fieldset>` : ''}
+         <button type="button" data-portion="FULL" aria-pressed="${picks.portion !== 'HALF'}">${tr('Full')} &middot; ${money(item.price)}</button>
+         <button type="button" data-portion="HALF" aria-pressed="${picks.portion === 'HALF'}">${tr('Half')} &middot; ${money(item.halfPrice)}</button></div></fieldset>` : ''}
        ${(item.options || [])
          .map((g) => {
            const single = g.max === 1;
-           const hint = g.min > 0 ? (single ? 'Choose one' : `Choose ${g.min}${g.max > g.min ? ` to ${g.max}` : ''}`) : `Optional${g.max < g.choices.length ? `, up to ${g.max}` : ''}`;
+           const hint = g.min > 0
+              ? single
+                ? tr('Choose one')
+                : g.max > g.min
+                  ? tr('Choose {min} to {max}', { min: g.min, max: g.max })
+                  : tr('Choose {min}', { min: g.min })
+              : g.max < g.choices.length
+                ? tr('Optional, up to {max}', { max: g.max })
+                : tr('Optional');
            return `<fieldset class="opt" aria-describedby="h-${esc(g.id)}"><legend>${esc(g.name)} <small id="h-${esc(g.id)}" class="mute">${hint}</small></legend>
              ${errors[g.id] ? `<p class="note bad" role="alert">${esc(errors[g.id])}</p>` : ''}
              ${g.choices
@@ -1458,7 +1466,7 @@ function optionsSheet(item, picks = defaultPicks(item), errors = {}, qty = 1) {
          .join('')}
        <div class="row mt"><span class="grow">Quantity</span><div class="qty"><button type="button" id="oqdown" aria-label="One less">&minus;</button><b>${qty}</b><button type="button" id="oqup" aria-label="One more">+</button></div></div>
      </div>
-     <footer><button class="btn block" id="oadd">${price != null ? `Add ${qty > 1 ? `${qty} &middot; ` : ''}${money(price * qty)}` : 'Add'}</button></footer>`,
+     <footer><button class="btn block" id="oadd">${price != null ? tr('Add {amount}', { amount: (qty > 1 ? `${qty} &middot; ` : '') + money(price * qty) }) : tr('Add')}</button></footer>`,
     (p) => {
       const read = () => {
         const chosen = {};

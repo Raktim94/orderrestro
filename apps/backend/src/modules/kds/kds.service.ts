@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { kitchenClockStart } from '@nodedr-restaurant/types';
 import { PrismaService } from '../../prisma/prisma.service';
 import { KotPrintService } from '../orders/kot-print.service';
 import { OrdersService } from '../orders/orders.service';
@@ -176,6 +177,8 @@ export class KdsService {
       select: {
         stationId: true,
         createdAt: true,
+        heldAt: true,
+        acceptedAt: true,
         readyAt: true,
         station: { select: { name: true } },
       },
@@ -189,7 +192,7 @@ export class KdsService {
       const key = kot.stationId ?? 'unassigned';
       const name = kot.station?.name ?? 'Unassigned';
       const minutes =
-        (kot.readyAt!.getTime() - kot.createdAt.getTime()) / 60_000;
+        (kot.readyAt!.getTime() - kitchenClockStart(kot).getTime()) / 60_000;
       const bucket = byStation.get(key) ?? { name, totalMinutes: 0, count: 0 };
       bucket.totalMinutes += minutes;
       bucket.count += 1;

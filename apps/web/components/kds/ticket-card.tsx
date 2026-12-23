@@ -22,6 +22,7 @@ import {
   type KotTicket,
 } from "@/hooks/use-kds";
 import { cn } from "@/lib/utils";
+import { kitchenClockStart } from "@nodedr-restaurant/types";
 import { clearFocusPending, consumeFocusPending, markFocusPending } from "@/lib/kds-focus";
 
 const STATUS_LABEL: Record<string, string> = {
@@ -37,15 +38,15 @@ const REJECT_REASONS = ["Out of stock", "Item unavailable", "Kitchen too busy", 
 // A ticket this young is new enough to draw the eye (and it stops on its own).
 const FRESH_MINUTES = 2;
 
-function useElapsedMinutes(createdAt: string) {
+function useElapsedMinutes(since: string) {
   const [elapsed, setElapsed] = useState(0);
   useEffect(() => {
     const compute = () =>
-      setElapsed(Math.max(0, Math.floor((Date.now() - new Date(createdAt).getTime()) / 60_000)));
+      setElapsed(Math.max(0, Math.floor((Date.now() - new Date(since).getTime()) / 60_000)));
     compute();
     const id = setInterval(compute, 30_000);
     return () => clearInterval(id);
-  }, [createdAt]);
+  }, [since]);
   return elapsed;
 }
 
@@ -60,7 +61,7 @@ function customerPhone(order: KotTicket["order"]) {
 export function TicketCard({ ticket, branchId, fastFlow = false }: { ticket: KotTicket; branchId: string | null; fastFlow?: boolean }) {
   const fmt = useStaffFormat();
   const { t } = useI18n();
-  const elapsed = useElapsedMinutes(ticket.createdAt);
+  const elapsed = useElapsedMinutes(kitchenClockStart(ticket));
   const updateStatus = useUpdateKotStatus(branchId);
   const setPriority = useSetKotPriority(branchId);
   const reprint = useReprintKot(branchId);
@@ -72,7 +73,8 @@ export function TicketCard({ ticket, branchId, fastFlow = false }: { ticket: Kot
   const fastTarget =
     fastFlow && (ticket.status === "NEW" || ticket.status === "HELD") ? ("PREPARING" as const) : undefined;
   const nextStatus = fastTarget ?? NEXT_STATUS[ticket.status];
-  const isLate = elapsed >= 15;
+  // A ticket on hold is waiting on purpose, so it is never late.
+  const isLate = ticket.status !== "HELD" && elapsed >= 15;
   const isFresh = ticket.status === "NEW" && elapsed < FRESH_MINUTES;
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [rejectOpen, setRejectOpen] = useState(false);

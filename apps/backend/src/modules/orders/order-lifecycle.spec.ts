@@ -5,7 +5,9 @@ import {
   KOT_STARTED_STATUSES,
   KOT_TERMINAL_STATUSES,
   KOT_TRANSITIONS,
+  kitchenClockStart,
   kitchenProgress,
+  kotItemStatusUpdateSchema,
   type KotStatusDto,
 } from '@nodedr-restaurant/types';
 
@@ -81,6 +83,21 @@ describe('kitchen ticket state machine', () => {
   });
 });
 
+describe('ticket status request', () => {
+  const accepts = (status: string) =>
+    kotItemStatusUpdateSchema.safeParse({ status }).success;
+  it('accepts every move the kitchen screen offers', () => {
+    const offered = [
+      ...Object.values(KOT_NEXT_STATUS),
+      ...Object.values(KOT_HOLD_STATUS),
+    ];
+    expect(offered.filter((status) => !accepts(status))).toEqual([]);
+  });
+  it('still refuses declining or withdrawing a ticket this way', () => {
+    expect(['REJECTED', 'CANCELLED', 'NEW'].filter(accepts)).toEqual([]);
+  });
+});
+
 describe('kitchenProgress', () => {
   it('is the least advanced live ticket', () => {
     expect(kitchenProgress(['READY', 'PREPARING'])).toBe('PREPARING');
@@ -91,5 +108,24 @@ describe('kitchenProgress', () => {
     expect(kitchenProgress(['CANCELLED', 'REJECTED', 'READY'])).toBe('READY');
     expect(kitchenProgress(['CANCELLED', 'REJECTED'])).toBeNull();
     expect(kitchenProgress([])).toBeNull();
+  });
+});
+
+describe('kitchenClockStart', () => {
+  const createdAt = '2026-12-23T19:00:00.000Z';
+  const heldAt = '2026-12-23T19:05:00.000Z';
+  const acceptedAt = '2026-12-23T19:40:00.000Z';
+  it('is the creation time for a ticket that was never held', () => {
+    expect(kitchenClockStart({ createdAt, heldAt: null, acceptedAt })).toBe(
+      createdAt,
+    );
+  });
+  it('is the firing time for a held ticket, or the hold time until then', () => {
+    expect(kitchenClockStart({ createdAt, heldAt, acceptedAt })).toBe(
+      acceptedAt,
+    );
+    expect(kitchenClockStart({ createdAt, heldAt, acceptedAt: null })).toBe(
+      heldAt,
+    );
   });
 });
