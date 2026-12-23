@@ -4329,5 +4329,8 @@
   "Disconnect and go back to my phone account": "Se déconnecter et revenir à mon compte téléphone",
   "Sign out of standalone mode": "Quitter le mode autonome",
   "Printing on": "Impression sur",
-  "{count} dishes": "{count} plats"
+  "{count} dishes": "{count} plats",
+  "Could not seat the guest": "Impossible d'installer le client",
+  "Could not remove from the waitlist": "Impossible de retirer de la file d'attente",
+  "Could not change the table status": "Impossible de changer l'état de la table"
 }

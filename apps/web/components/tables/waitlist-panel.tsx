@@ -160,7 +160,19 @@ export function WaitlistPanel({
                     {availableTables.map((t) => (
                       <DropdownMenuItem
                         key={t.id}
-                        onClick={() => seat.mutate({ id: entry.id, tableId: t.id })}
+                        onClick={() =>
+                          seat.mutate(
+                            { id: entry.id, tableId: t.id },
+                            {
+                              onError: (err) =>
+                                toast.error(
+                                  err instanceof ApiError
+                                    ? err.message
+                                    : translate("Could not seat the guest"),
+                                ),
+                            },
+                          )
+                        }
                       >
                         {t.name ?? translate("Table {number}", { number: t.number })}
                       </DropdownMenuItem>
@@ -171,7 +183,16 @@ export function WaitlistPanel({
                   variant="ghost"
                   size="sm"
                   className="text-muted-foreground hover:text-destructive"
-                  onClick={() => cancel.mutate(entry.id)}
+                  onClick={() =>
+                    cancel.mutate(entry.id, {
+                      onError: (err) =>
+                        toast.error(
+                          err instanceof ApiError
+                            ? err.message
+                            : translate("Could not remove from the waitlist"),
+                        ),
+                    })
+                  }
                 >
                   {translate("Remove")}
                 </Button>

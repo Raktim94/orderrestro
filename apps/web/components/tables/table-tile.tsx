@@ -2,6 +2,8 @@
 
 import { useStaffFormat } from "@/hooks/use-staff-format";
 import { useI18n } from "@/lib/i18n/context";
+import { toast } from "@/lib/toast";
+import { ApiError } from "@/lib/api";
 import type { TableStatusDto } from "@nodedr-restaurant/types";
 import { ClipboardList, History, Merge, Plus, QrCode, Receipt, Users } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -107,7 +109,19 @@ export function TableTile({
             <DropdownMenuItem
               key={status}
               disabled={status === table.status}
-              onClick={() => updateStatus.mutate({ id: table.id, status })}
+              onClick={() =>
+                updateStatus.mutate(
+                  { id: table.id, status },
+                  {
+                    onError: (err) =>
+                      toast.error(
+                        err instanceof ApiError
+                          ? err.message
+                          : t("Could not change the table status"),
+                      ),
+                  },
+                )
+              }
             >
               {fmt.label(STATUS_LABEL[status])}
             </DropdownMenuItem>

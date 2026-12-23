@@ -4329,5 +4329,8 @@
   "Disconnect and go back to my phone account": "Desconectar e voltar à minha conta do telefone",
   "Sign out of standalone mode": "Sair do modo autônomo",
   "Printing on": "Imprimindo em",
-  "{count} dishes": "{count} pratos"
+  "{count} dishes": "{count} pratos",
+  "Could not seat the guest": "Não foi possível acomodar o cliente",
+  "Could not remove from the waitlist": "Não foi possível remover da lista de espera",
+  "Could not change the table status": "Não foi possível mudar o status da mesa"
 }
