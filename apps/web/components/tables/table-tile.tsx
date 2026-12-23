@@ -15,6 +15,8 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useUpdateTableStatus, type RestaurantTable } from "@/hooks/use-tables";
 import { hasPermission, useCurrentUser } from "@/hooks/use-auth";
+import { ApiError } from "@/lib/api";
+import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import { BillTableDialog } from "./bill-table-dialog";
 import { ElapsedTimer } from "./elapsed-timer";
@@ -66,6 +68,10 @@ export function TableTile({
     : "";
   const router = useRouter();
   const updateStatus = useUpdateTableStatus(branchId);
+  const changeStatus = (status: TableStatusDto) =>
+    void updateStatus.mutateAsync({ id: table.id, status }).catch((e: unknown) =>
+      toast.error(e instanceof ApiError ? e.message : t("Could not update the table. Check the connection and try again.")),
+    );
   const [qrOpen, setQrOpen] = useState(false);
   const [mergeOpen, setMergeOpen] = useState(false);
   const [billOpen, setBillOpen] = useState(false);
@@ -107,7 +113,7 @@ export function TableTile({
             <DropdownMenuItem
               key={status}
               disabled={status === table.status}
-              onClick={() => updateStatus.mutate({ id: table.id, status })}
+              onClick={() => changeStatus(status)}
             >
               {fmt.label(STATUS_LABEL[status])}
             </DropdownMenuItem>

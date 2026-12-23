@@ -7,6 +7,7 @@ import {
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { DeliveryService } from '../delivery/delivery.service';
+import { localDate, storedTimeZone, zonedDayStart } from '../../common/time';
 
 const ACTIVE = ['ASSIGNED', 'PICKED_UP'] as const;
 
@@ -20,11 +21,9 @@ const CARD_INCLUDE = {
 
 type Card = Prisma.OrderGetPayload<{ include: typeof CARD_INCLUDE }>;
 
-const startOfToday = () => {
-  const d = new Date();
-  d.setHours(0, 0, 0, 0);
-  return d;
-};
+// Midnight of today on the restaurant's clock, not the server's.
+const startOfToday = (timeZone: string) =>
+  zonedDayStart(localDate(new Date(), timeZone), timeZone);
 
 /** Everything the rider app may see: an allow-list, never the raw order row. */
 function present(o: Card) {
@@ -86,7 +85,16 @@ export class RiderService {
   private async branchOf(userId: string) {
     const ub = await this.prisma.userBranch.findFirst({
       where: { userId },
-      include: { branch: { select: { id: true, name: true, address: true } } },
+      include: {
+        branch: {
+          select: {
+            id: true,
+            name: true,
+            address: true,
+            restaurant: { select: { timezone: true } },
+          },
+        },
+      },
       orderBy: { branchId: 'asc' },
     });
     if (!ub)
@@ -102,6 +110,7 @@ export class RiderService {
       }),
       this.branchOf(userId),
     ]);
+    const tz = storedTimeZone(branch.restaurant.timezone);
     const [active, delivered, failed] = await Promise.all([
       this.prisma.order.count({
         where: { driverId: userId, deliveryStatus: { in: [...ACTIVE] } },
@@ -110,14 +119,14 @@ export class RiderService {
         where: {
           driverId: userId,
           deliveryStatus: 'DELIVERED',
-          deliveredAt: { gte: startOfToday() },
+          deliveredAt: { gte: startOfToday(tz) },
         },
       }),
       this.prisma.order.count({
         where: {
           driverId: userId,
           deliveryStatus: 'FAILED',
-          updatedAt: { gte: startOfToday() },
+          updatedAt: { gte: startOfToday(tz) },
         },
       }),
     ]);
@@ -125,7 +134,7 @@ export class RiderService {
       name: user.name,
       phone: user.phone,
       online: user.riderOnline,
-      location: branch,
+      location: { id: branch.id, name: branch.name, address: branch.address },
       today: { active, delivered, failed },
     };
   }
@@ -158,6 +167,8 @@ export class RiderService {
   }
 
   async deliveries(userId: string) {
+    const branch = await this.branchOf(userId);
+    const today = startOfToday(storedTimeZone(branch.restaurant.timezone));
     const [active, done] = await Promise.all([
       this.prisma.order.findMany({
         where: {
@@ -174,7 +185,7 @@ export class RiderService {
           driverId: userId,
           type: 'DELIVERY',
           deliveryStatus: { in: ['DELIVERED', 'FAILED'] },
-          updatedAt: { gte: startOfToday() },
+          updatedAt: { gte: today },
         },
         include: CARD_INCLUDE,
         orderBy: { updatedAt: 'desc' },

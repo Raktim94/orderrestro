@@ -12,6 +12,7 @@ import { StatusNote, useStatusNote } from "@/components/ui/status-note";
 import { hasPermission, useCurrentUser } from "@/hooks/use-auth";
 import { usePeriodActions, usePeriodClosings, usePeriodPreview } from "@/hooks/use-accounting";
 import { ApiError } from "@/lib/api";
+import { localDate } from "@/lib/report-dates";
 import { cn } from "@/lib/utils";
 
 const errMsg = (e: unknown, fallback: string) => (e instanceof ApiError ? e.message : fallback);
@@ -19,8 +20,7 @@ const errMsg = (e: unknown, fallback: string) => (e instanceof ApiError ? e.mess
 /** Last full month, as YYYY-MM. */
 function lastMonth(): string {
   const d = new Date();
-  const m = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - 1, 1));
-  return m.toISOString().slice(0, 7);
+  return localDate(new Date(d.getFullYear(), d.getMonth() - 1, 1)).slice(0, 7);
 }
 
 export function PeriodClosingTab({ branchId }: { branchId: string | null }) {
@@ -30,7 +30,7 @@ export function PeriodClosingTab({ branchId }: { branchId: string | null }) {
   const canClose = hasPermission(me?.user, "accounting.close");
   const [kind, setKind] = useState<"MONTH" | "YEAR">("MONTH");
   const [month, setMonth] = useState(lastMonth);
-  const [year, setYear] = useState(() => String(new Date().getUTCFullYear() - 1));
+  const [year, setYear] = useState(() => String(new Date().getFullYear() - 1));
   const [noteText, setNoteText] = useState("");
   const periodStart = kind === "MONTH" ? `${month}-01` : /^\d{4}$/.test(year) ? `${year}-01-01` : "";
   const preview = usePeriodPreview(branchId, kind, periodStart);

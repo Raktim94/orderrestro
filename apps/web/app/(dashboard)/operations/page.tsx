@@ -12,10 +12,11 @@ import { useBranch } from "@/hooks/use-branch";
 import { DocumentFiles } from "@/components/operations/document-files";
 import { useDocument, useDocuments, useEquipment, useOpsActions } from "@/hooks/use-marketing";
 import { ApiError } from "@/lib/api";
+import { localDate } from "@/lib/report-dates";
 import { cn } from "@/lib/utils";
 
 const errMsg = (e: unknown, fallback: string) => (e instanceof ApiError ? e.message : fallback);
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => localDate(new Date());
 const CATEGORIES = ["SOP", "CONTRACT", "RECIPE", "PURCHASE", "OTHER"] as const;
 
 function EquipmentTab({ branchId }: { branchId: string | null }) {
