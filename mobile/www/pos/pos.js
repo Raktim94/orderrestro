@@ -1425,7 +1425,7 @@ function tapDish(item) {
 function addLine(item, line, qty = 1) {
   const latest = S.snap.items.find((dish) => dish.id === item.id);
   if (activePauseUntil(latest)) return toast(pauseLabel(latest));
-  if (item.stock != null && qtyOf(item.id) + qty > item.stock) return toast(`Only ${item.stock} left in stock`);
+  if (item.stock != null && qtyOf(item.id) + qty > item.stock) return toast(tr('Only {count} left in stock', { count: item.stock }));
   const cur = S.cart.get(line.key) || { ...line, baseName: item.name, qty: 0 };
   cur.qty += qty;
   S.cart.set(line.key, cur);
@@ -1543,7 +1543,7 @@ function renderBar() {
     const l = S.cart.get(key);
     if (!l) return;
     if (by > 0 && l.item.stock != null && qtyOf(l.item.id) >= l.item.stock) return toast(`Only ${l.item.stock} left in stock`);
-    if (by < 0 && l.sent && l.qty <= l.sent && !(await managerOK(`Cancel 1 × ${l.item.name}: the kitchen already has it.`))) return;
+    if (by < 0 && l.sent && l.qty <= l.sent && !(await managerOK(tr('Cancel 1 × {name}: the kitchen already has it.', { name: l.item.name })))) return;
     l.qty += by;
     viewSell();
   }));
@@ -1552,7 +1552,7 @@ function renderBar() {
 /** The cart beside the menu on a tablet (hidden by CSS on phones). */
 function sideCart(n) {
   return `<aside class="side" aria-label="Cart"><h2 style="font-size:1.1rem">Cart</h2>
-    <div class="lines">${cartLines().map((l) => `<div class="row"><div class="grow"><b>${esc(l.item.name)}</b><br><small>${money(l.item.price * l.qty)}</small></div><div class="qty"><button data-side="-${esc(l.key)}" aria-label="One less ${esc(l.item.name)}">&minus;</button><b>${l.qty}</b><button data-side="+${esc(l.key)}" aria-label="One more ${esc(l.item.name)}">+</button></div></div>`).join('') || '<p class="mute">Tap a dish to start an order.</p>'}</div>
+    <div class="lines">${cartLines().map((l) => `<div class="row"><div class="grow"><b>${esc(l.item.name)}</b><br><small>${money(l.item.price * l.qty)}</small></div><div class="qty"><button data-side="-${esc(l.key)}" aria-label="${esc(tr('One less {name}', { name: l.item.name }))}">&minus;</button><b>${l.qty}</b><button data-side="+${esc(l.key)}" aria-label="${esc(tr('One more {name}', { name: l.item.name }))}">+</button></div></div>`).join('') || '<p class="mute">Tap a dish to start an order.</p>'}</div>
     ${n ? `<div class="tot big"><span>Total</span><span>${money(billOf().total)}</span></div><button class="btn ghost block" id="sidecart">Table, discount, kitchen&hellip;</button><button class="btn block mt" id="sidepay">Charge ${money(billOf().total)}</button>` : ''}</aside>`;
 }
 
@@ -1573,11 +1573,11 @@ function openCart() {
         ${S.type === 'DINE_IN' && tables.length ? `<label for="tb">Table</label><select id="tb"><option value="">No table</option>${tables.map((t) => `<option ${S.table === t.label ? 'selected' : ''}>${esc(t.label)}</option>`).join('')}</select>` : ''}
         <div style="margin-top:.6rem">${lines
           .map(
-            (l) => `<div class="row"><div class="grow"><b>${esc(l.item.name)}</b><br><small>${money(l.item.price)} each${l.sent ? ` &middot; ${l.sent} on a KOT` : ''}</small></div>
-            <div class="qty"><button data-dec="${esc(l.key)}" aria-label="One less ${esc(l.item.name)}">&minus;</button><b>${l.qty}</b><button data-inc="${esc(l.key)}" aria-label="One more ${esc(l.item.name)}">+</button></div>
+            (l) => `<div class="row"><div class="grow"><b>${esc(l.item.name)}</b><br><small>${tr('{amount} each', { amount: money(l.item.price) })}${l.sent ? ` &middot; ${tr('{count} on a KOT', { count: l.sent })}` : ''}</small></div>
+            <div class="qty"><button data-dec="${esc(l.key)}" aria-label="${esc(tr('One less {name}', { name: l.item.name }))}">&minus;</button><b>${l.qty}</b><button data-inc="${esc(l.key)}" aria-label="${esc(tr('One more {name}', { name: l.item.name }))}">+</button></div>
             <b style="min-width:5.5rem;text-align:right">${money(l.item.price * l.qty)}</b></div>
             ${allergenNotice(S.snap.items.find(i => i.id === l.item.id) || l.item, (l.mods || []).map(m => m.id))}
-            <div class="lnote">${S.noteOpen === l.key ? `<input data-note="${esc(l.key)}" maxlength="80" value="${esc(l.note || '')}" placeholder="e.g. no onion, less spicy" aria-label="Note for ${esc(l.item.name)}">` : `<button class="notebtn" data-opennote="${esc(l.key)}">${l.note ? `Note: ${esc(l.note)}` : '+ Add note'}</button>`}</div>`,
+            <div class="lnote">${S.noteOpen === l.key ? `<input data-note="${esc(l.key)}" maxlength="80" value="${esc(l.note || '')}" placeholder="e.g. no onion, less spicy" aria-label="${esc(tr('Note for {name}', { name: l.item.name }))}">` : `<button class="notebtn" data-opennote="${esc(l.key)}">${l.note ? tr('Note: {note}', { note: esc(l.note) }) : tr('+ Add note')}</button>`}</div>`,
           )
           .join('')}</div>
         <label for="dp">Discount %</label><input id="dp" type="number" inputmode="decimal" min="0" max="${esc(S.snap.restaurant.maxManualDiscountPercent)}" value="${esc(S.discountPercent || '')}" placeholder="0">
@@ -1610,7 +1610,7 @@ function openCart() {
       if (clash) {
         const label = e.target.value;
         e.target.value = S.table;
-        if (!confirm(`${label} already has an open order (${clash.number}). Put both on one bill?`)) return;
+        if (!confirm(tr('{table} already has an open order ({number}). Put both on one bill?', { table: label, number: clash.number }))) return;
         await flushPersist();
         const mine = S.orderId ? await orders.get(S.orderId) : null;
         const joined = mine ? mergeOrders(clash, mine) : clash;
@@ -1620,7 +1620,7 @@ function openCart() {
           await orders.del(mine.id);
         }
         loadOrder(joined);
-        toast(`Tables joined on ${label}`);
+        toast(tr('Tables joined on {label}', { label }));
         return draw();
       }
       S.table = e.target.value;
@@ -1639,7 +1639,7 @@ function openCart() {
       await flushPersist();
       resetCart();
       closeSheet();
-      toast('Order held. Find it under Tables.');
+      toast(tr('Order held. Find it under Tables.'));
       render();
     };
     root.querySelector('#void').onclick = cancelOrderSheet;
@@ -1649,7 +1649,7 @@ function openCart() {
           const l = S.cart.get(b.dataset.inc);
           const item = S.snap.items.find((i) => i.id === l.item.id);
           if (activePauseUntil(item)) return toast(pauseLabel(item));
-          if (item && item.stock != null && qtyOf(item.id) >= item.stock) return toast(`Only ${item.stock} left in stock`);
+          if (item && item.stock != null && qtyOf(item.id) >= item.stock) return toast(tr('Only {count} left in stock', { count: item.stock }));
           l.qty++;
           draw();
         }),
@@ -1659,7 +1659,7 @@ function openCart() {
         (b.onclick = async () => {
           const l = S.cart.get(b.dataset.dec);
           // Taking off a dish the kitchen already has is a cancellation: a manager says yes on a shared phone.
-          if (l.sent && l.qty <= l.sent && !(await managerOK(`Cancel 1 × ${l.item.name}: the kitchen already has it.`))) return;
+          if (l.sent && l.qty <= l.sent && !(await managerOK(tr('Cancel 1 × {name}: the kitchen already has it.', { name: l.item.name })))) return;
           l.qty--;
           draw();
         }),
@@ -1669,7 +1669,7 @@ function openCart() {
     root.querySelector('#dp').onchange = async (e) => {
       const max = Number(S.snap.restaurant.maxManualDiscountPercent) || 100;
       const want = Math.min(Math.max(Number(e.target.value) || 0, 0), max);
-      if (want > (S.discountPercent || 0) && !(await managerOK(`Give a ${want}% discount.`))) {
+      if (want > (S.discountPercent || 0) && !(await managerOK(tr('Give a {percent}% discount.', { percent: want })))) {
         e.target.value = S.discountPercent || '';
         return;
       }
