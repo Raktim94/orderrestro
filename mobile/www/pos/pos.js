@@ -431,9 +431,9 @@ function cancelOrderSheet() {
       await flushPersist();
       const o = S.orderId ? await orders.get(S.orderId) : null;
       const sentTo = o && (o.kotNumbers || []).length;
-      p.querySelector('#kw').textContent = sentTo ? `KOT ${o.kotNumbers.join(', ')} was already printed. Tell the kitchen to stop.` : 'No KOT was printed. The order is kept as a record, not deleted.';
+      p.querySelector('#kw').textContent = sentTo ? tr('KOT {numbers} was already printed. Tell the kitchen to stop.', { numbers: o.kotNumbers.join(', ') }) : 'No KOT was printed. The order is kept as a record, not deleted.';
       p.querySelector('#yes').onclick = async () => {
-        if (sentTo && !(await managerOK(`Cancel order ${o.number}: the kitchen already has KOT ${o.kotNumbers.join(', ')}.`))) return;
+        if (sentTo && !(await managerOK(tr('Cancel order {number}: the kitchen already has KOT {numbers}.', { number: o.number, numbers: o.kotNumbers.join(', ') })))) return;
         if (o) {
           o.status = 'VOID';
           o.voidReason = p.querySelector('#cr').value;
@@ -2110,16 +2110,16 @@ async function viewTables() {
     ${S.note ? `<div class="note ${S.note.kind || ''}" role="status">${esc(S.note.text)}</div>` : ''}
     <button class="btn block" id="takeaway">+ New takeaway order</button>
     ${open.length ? `<h2 class="sec">Open orders</h2>${open
-      .map((o) => `<button class="row orow" data-resume="${esc(o.id)}"><div class="grow"><b>${o.type === 'DINE_IN' ? esc(o.tableLabel || 'Dine in (no table)') : 'Takeaway'}</b> <small>${esc(o.number)}</small><br><small>${o.items.reduce((n, l) => n + l.qty, 0)} items &middot; ${minutesSince(o.createdAt, now)} min${(o.kotNumbers || []).length ? ` &middot; KOT ${o.kotNumbers.join(', ')}` : ' &middot; no KOT yet'}${S.orderId === o.id ? ' &middot; <b>on screen</b>' : ''}</small></div><b>${money(orderBill(o).total)}</b></button>`)
+      .map((o) => `<button class="row orow" data-resume="${esc(o.id)}"><div class="grow"><b>${o.type === 'DINE_IN' ? esc(o.tableLabel || 'Dine in (no table)') : 'Takeaway'}</b> <small>${esc(o.number)}</small><br><small>${tr('{count} items', { count: o.items.reduce((n, l) => n + l.qty, 0) })} &middot; ${tr('{minutes} min', { minutes: minutesSince(o.createdAt, now) })}${(o.kotNumbers || []).length ? ` &middot; ${tr('KOT {numbers}', { numbers: o.kotNumbers.join(', ') })}` : ` &middot; ${tr('no KOT yet')}`}${S.orderId === o.id ? ` &middot; <b>${tr('on screen')}</b>` : ''}</small></div><b>${money(orderBill(o).total)}</b></button>`)
       .join('')}` : ''}
     <h2 class="sec">Tables</h2>
-    ${floors.length ? floors.map((f) => `<h3 class="floor">${esc(f.name)}${S.editTables && local ? ` <button class="mini" data-delsec="${esc(f.id)}" aria-label="Remove section ${esc(f.name)}">Remove</button>` : ''}</h3>
+    ${floors.length ? floors.map((f) => `<h3 class="floor">${esc(f.name)}${S.editTables && local ? ` <button class="mini" data-delsec="${esc(f.id)}" aria-label="${esc(tr('Remove section {name}', { name: f.name }))}">Remove</button>` : ''}</h3>
       <div class="tables">${f.tables.map((t) => {
         const o = taken.get(t.label);
         const hb = !o && held.get(t.label);
-        return `<button class="tbl ${o ? 'busy' : ''}" data-tbl="${esc(t.label)}" aria-label="${esc(t.label)}, ${o ? `occupied, ${money(orderBill(o).total)}, ${minutesSince(o.createdAt, now)} minutes` : hb ? `booked for ${esc(hb.customerName)} at ${esc(whenText(hb.reservedAt))}` : `free, seats ${t.capacity}`}">
-          <b>${esc(t.label)}</b><small>${o ? `${money(orderBill(o).total)} &middot; ${minutesSince(o.createdAt, now)}m` : hb ? `Booked ${new Date(hb.reservedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}` : `Free &middot; ${t.capacity} seats`}</small>
-          ${S.editTables && local ? `<span class="mini" data-deltbl="${esc(t.id)}" role="button" aria-label="Remove table ${esc(t.label)}">&times;</span>` : ''}</button>`;
+        return `<button class="tbl ${o ? 'busy' : ''}" data-tbl="${esc(t.label)}" aria-label="${esc(t.label)}, ${o ? esc(tr('occupied, {total}, {minutes} minutes', { total: money(orderBill(o).total), minutes: minutesSince(o.createdAt, now) })) : hb ? esc(tr('booked for {name} at {time}', { name: hb.customerName, time: whenText(hb.reservedAt) })) : esc(tr('free, seats {capacity}', { capacity: t.capacity }))}">
+          <b>${esc(t.label)}</b><small>${o ? `${money(orderBill(o).total)} &middot; ${tr('{minutes} min', { minutes: minutesSince(o.createdAt, now) })}` : hb ? tr('Booked {time}', { time: new Date(hb.reservedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) }) : tr('Free · {capacity} seats', { capacity: t.capacity })}</small>
+          ${S.editTables && local ? `<span class="mini" data-deltbl="${esc(t.id)}" role="button" aria-label="${esc(tr('Remove table {label}', { label: t.label }))}">&times;</span>` : ''}</button>`;
       }).join('') || '<p class="mute">No tables in this section.</p>'}
         ${local ? `<button class="tbl add" data-addtbl="${esc(f.id)}"><b>+ Table</b></button><button class="tbl add" data-addmany="${esc(f.id)}"><b>+ Several</b></button>` : ''}</div>`).join('')
       : `<div class="note">${local ? 'No tables yet. Add a section (for example Ground floor), then its tables.' : 'No tables are set up on the server. Add them in the full app, then sync.'}</div>`}
@@ -2419,7 +2419,7 @@ async function collectSheet(saleId, message, draft = {}) {
   const locked = !!draft.eventId; // a queued event already carries this payload
   const method = draft.method || 'CASH';
   openSheet(
-    `${head(`Collect on ${sale.localNumber}`)}
+    `${head(tr('Collect on {number}', { number: sale.localNumber }))}
      <div class="body">
        ${message ? `<div class="note bad" role="alert">${esc(message)}</div>` : ''}
        ${locked ? '<p class="note" role="status">Retrying the same payment that was already queued. Its amount and method cannot be changed.</p>' : ''}
@@ -2459,7 +2459,7 @@ async function collectSheet(saleId, message, draft = {}) {
           fresh.collections = [...(fresh.collections || []), c];
           await sales.put(fresh);
           booksDirty = true;
-          toast(`${billMoney(sale, c.amount)} received${c.change ? `, give change ${billMoney(sale, c.change)}` : ''}.${dueOf(fresh) > 0 ? ` Still owed ${billMoney(sale, dueOf(fresh))}.` : ' Bill fully paid.'}`, 4500);
+          toast(`${tr('{amount} received', { amount: billMoney(sale, c.amount) })}${c.change ? `, ${tr('give change {change}', { change: billMoney(sale, c.change) })}` : ''}. ${dueOf(fresh) > 0 ? tr('Still owed {amount}.', { amount: billMoney(sale, dueOf(fresh)) }) : tr('Bill fully paid.')}`, 4500);
           closeSheet();
           render();
           if (!S.snap.local) gatedSync({ refreshMenu: false });
@@ -2479,7 +2479,7 @@ async function collectSheet(saleId, message, draft = {}) {
 // account it all stays on the phone; on a server-linked phone refunds,
 // expenses, money collected later and the day's cash count are also sent to
 // the server (lib/journal.js, each safe to resend).
-const fmtDay = (key) => new Date(`${key}T12:00:00Z`).toLocaleDateString(undefined, { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short' });
+const fmtDay = (key) => new Date(`${key}T12:00:00Z`).toLocaleDateString(document.documentElement.lang || undefined, { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short' });
 const stamp = () => today(undefined, restaurantZone());
 const slug = () => String(S.snap.branch.name || 'orderrestro').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 30) || 'orderrestro';
 const head = (title, back) => `<header><h2>${esc(title)}</h2><button class="x" data-close aria-label="Close">&times;</button></header>`;
@@ -3097,7 +3097,7 @@ async function viewSyncLocal() {
     </div>
     <div class="card mt">
       <h2 style="font-size:1.05rem">Bluetooth printer</h2>
-      <p class="mute">${printer ? `Printing on <b>${esc(printer.name)}</b>` : 'No printer chosen yet.'}</p>
+      <p class="mute">${printer ? `${tr('Printing on')} <b>${esc(printer.name)}</b>` : 'No printer chosen yet.'}</p>
       <button class="btn ghost block" id="pick">${printer ? 'Change printer' : 'Choose printer'}</button>
     </div>
     ${await settingsCard()}
@@ -3215,8 +3215,8 @@ async function viewSync() {
       <dl class="kv">
         <dt>Connection</dt><dd>${S.online ? 'Online' : 'Offline'}</dd>
         <dt>Waiting to send</dt><dd>${esc(waitingText())}</dd>
-        <dt>Last sync</dt><dd>${last ? esc(new Date(last).toLocaleString()) : 'Never'}</dd>
-        <dt>Menu saved</dt><dd>${snapAt ? esc(new Date(snapAt).toLocaleString()) : 'Never'} (${S.snap.items.length} dishes)${snapAt && Date.now() - snapAt > 86400000 ? '<br><b>Older than a day. Connect and tap Sync now so prices are current.</b>' : ''}</dd>
+        <dt>Last sync</dt><dd>${last ? esc(new Date(last).toLocaleString(document.documentElement.lang || undefined)) : 'Never'}</dd>
+        <dt>Menu saved</dt><dd>${snapAt ? esc(new Date(snapAt).toLocaleString(document.documentElement.lang || undefined)) : 'Never'} (${tr('{count} dishes', { count: S.snap.items.length })})${snapAt && Date.now() - snapAt > 86400000 ? '<br><b>Older than a day. Connect and tap Sync now so prices are current.</b>' : ''}</dd>
         <dt>Signed in as</dt><dd>${esc(S.snap.user.name)}</dd>
         <dt>This phone</dt><dd>${esc(device)}</dd>
       </dl>
@@ -3229,7 +3229,7 @@ async function viewSync() {
     <div class="card mt" id="nearby"></div>
     <div class="card mt">
       <h2 style="font-size:1.05rem">Bluetooth printer</h2>
-      <p class="mute">${printer ? `Printing on <b>${esc(printer.name)}</b>` : 'No printer chosen yet.'}</p>
+      <p class="mute">${printer ? `${tr('Printing on')} <b>${esc(printer.name)}</b>` : 'No printer chosen yet.'}</p>
       <button class="btn ghost block" id="pick">${printer ? 'Change printer' : 'Choose printer'}</button>
     </div>
     <div class="card mt">
