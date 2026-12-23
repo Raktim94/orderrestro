@@ -5,6 +5,7 @@ import {
   KOT_STARTED_STATUSES,
   KOT_TERMINAL_STATUSES,
   KOT_TRANSITIONS,
+  kitchenClockStart,
   kitchenProgress,
   type KotStatusDto,
 } from '@nodedr-restaurant/types';
@@ -91,5 +92,24 @@ describe('kitchenProgress', () => {
     expect(kitchenProgress(['CANCELLED', 'REJECTED', 'READY'])).toBe('READY');
     expect(kitchenProgress(['CANCELLED', 'REJECTED'])).toBeNull();
     expect(kitchenProgress([])).toBeNull();
+  });
+});
+
+describe('kitchenClockStart', () => {
+  const createdAt = '2026-12-23T19:00:00.000Z';
+  const heldAt = '2026-12-23T19:05:00.000Z';
+  const acceptedAt = '2026-12-23T19:40:00.000Z';
+  it('is the creation time for a ticket that was never held', () => {
+    expect(kitchenClockStart({ createdAt, heldAt: null, acceptedAt })).toBe(
+      createdAt,
+    );
+  });
+  it('is the firing time for a held ticket, or the hold time until then', () => {
+    expect(kitchenClockStart({ createdAt, heldAt, acceptedAt })).toBe(
+      acceptedAt,
+    );
+    expect(kitchenClockStart({ createdAt, heldAt, acceptedAt: null })).toBe(
+      heldAt,
+    );
   });
 });

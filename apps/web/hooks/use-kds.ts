@@ -7,6 +7,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useSyncExternalStore } from "react";
 import { api } from "@/lib/api";
 import { isNativeApp } from "@/lib/native";
+import { applyPendingKds } from "@/lib/kds-pending";
 import { isQueueableError, outbox } from "@/lib/outbox";
 
 export interface KotTicket {
@@ -21,6 +22,8 @@ export interface KotTicket {
   printedCount: number;
   lastPrintError: string | null;
   createdAt: string;
+  heldAt: string | null;
+  acceptedAt: string | null;
   station: { id: string; name: string } | null;
   order: {
     orderNumber: string;
@@ -78,15 +81,7 @@ const noPending: never[] = [];
 export function useKdsTicketsWithPending(tickets: KotTicket[] | undefined) {
   const version = useSyncExternalStore(outbox.subscribe, () => outbox.all().length + ":" + outbox.all().map((i) => i.key).join(), () => "");
   return useMemo(() => {
-    const pending = new Map<string, { status?: KotStatusDto; isPriority?: boolean }>();
-    for (const i of version ? outbox.all() : noPending) {
-      if (i.meta?.kind === "kot-status") pending.set(i.meta.id, { ...pending.get(i.meta.id), status: i.meta.status as KotStatusDto });
-      if (i.meta?.kind === "kot-priority") pending.set(i.meta.id, { ...pending.get(i.meta.id), isPriority: i.meta.isPriority });
-    }
-    const list = (tickets ?? []).map((t) => {
-      const p = pending.get(t.id);
-      return p ? { ...t, ...(p.status ? { status: p.status } : {}), ...(p.isPriority !== undefined ? { isPriority: p.isPriority } : {}), savedOnPhone: true } : { ...t, savedOnPhone: false };
-    });
+    const list = applyPendingKds(tickets ?? [], version ? outbox.all() : noPending);
     // A ticket served offline is done: it leaves the board like it would online.
     return list.filter((t) => t.status !== "SERVED");
   }, [tickets, version]);
