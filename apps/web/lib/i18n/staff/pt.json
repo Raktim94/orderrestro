@@ -4329,5 +4329,19 @@
   "Disconnect and go back to my phone account": "Desconectar e voltar à minha conta do telefone",
   "Sign out of standalone mode": "Sair do modo autônomo",
   "Printing on": "Imprimindo em",
-  "{count} dishes": "{count} pratos"
+  "{count} dishes": "{count} pratos",
+  "Welcome": "Bem-vindo",
+  "Your order will appear here": "Seu pedido aparecerá aqui",
+  "Your order": "Seu pedido",
+  "Scan to pay": "Escaneie para pagar",
+  "Pay to {payee} with your {app} app": "Pague a {payee} com seu app {app}",
+  "Pay to {payee} with GPay, PhonePe, Paytm or any UPI app": "Pague a {payee} com GPay, PhonePe, Paytm ou qualquer app UPI",
+  "Pay with your {app} app": "Pague com seu app {app}",
+  "Pay with GPay, PhonePe, Paytm or any UPI app": "Pague com GPay, PhonePe, Paytm ou qualquer app UPI",
+  "Thank you!": "Obrigado!",
+  "{amount} paid": "{amount} pago",
+  "Tap anywhere to enable payment sound": "Toque na tela para ativar o som do pagamento",
+  "This screen is not set up": "Esta tela não está configurada",
+  "Open Settings > Customer screen in OrderRestro and copy this screen's link again.": "Abra Configurações > Tela do cliente no OrderRestro e copie o link desta tela de novo.",
+  "Reconnecting… showing the last picture": "Reconectando… mostrando a última imagem"
 }
