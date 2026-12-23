@@ -77,6 +77,24 @@ describe('KDS fast flow in updateKotStatus', () => {
     expect(result).toBeDefined();
   });
 
+  it('firing a held ticket straight to PREPARING records when it was fired', async () => {
+    const { svc, prisma, tx } = setup(true);
+    const held: unknown = await prisma.kot.findFirst();
+    prisma.kot.findFirst.mockResolvedValue({
+      ...(held as object),
+      status: 'HELD',
+    });
+    await svc.updateKotStatus('b1', 'kot1', 'PREPARING', 'u1');
+    expect(tx.kot.updateMany).toHaveBeenCalledWith({
+      where: { id: 'kot1', status: 'HELD' },
+      data: {
+        status: 'PREPARING',
+        acceptedAt: expect.any(Date) as Date,
+        acceptedById: 'u1',
+      },
+    });
+  });
+
   it('with the flag on, ACCEPTED -> READY is still refused (only the NEW skip)', async () => {
     const { svc, prisma } = setup(true);
     prisma.kot.findFirst.mockResolvedValue({
