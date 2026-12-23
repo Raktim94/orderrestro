@@ -42,6 +42,7 @@ import {
   type MenuCategory,
   type MenuItem,
 } from "@/hooks/use-menu";
+import { useConfirm } from "@/components/ui/confirm-dialog";
 import { useMenuPauseLabels } from "@/hooks/use-menu-pauses";
 import { useDisplaySettings } from "@/hooks/use-settings";
 import { useI18n } from "@/lib/i18n/context";
@@ -57,6 +58,7 @@ export default function MenuPage() {
 function BranchMenu({ branchId }: { branchId: string | null }) {
   const fmt = useStaffFormat();
   const { t } = useI18n();
+  const { confirm, dialog } = useConfirm();
   const { data: settings } = useDisplaySettings(branchId);
   const timezone = settings?.restaurant.timezone;
   const { data: me } = useCurrentUser();
@@ -116,16 +118,21 @@ function BranchMenu({ branchId }: { branchId: string | null }) {
   }
 
   const onDeleteCategory = (category: MenuCategory) => {
-    if (!confirm(t("Delete the \"{name}\" category? This cannot be undone.", { name: category.name }))) return;
-    deleteCategory.mutate(category.id, {
-      onSuccess: () => {
-        toast.success(t("\"{name}\" deleted", { name: category.name }));
-        if (selectedCategory?.id === category.id) setView("all");
-      },
-      onError: (err) =>
-        toast.error(
-          err instanceof ApiError ? err.message : t("Could not delete category — remove its items first"),
-        ),
+    confirm({
+      title: t("Delete the \"{name}\" category? This cannot be undone.", { name: category.name }),
+      destructive: true,
+      confirmLabel: t("Delete"),
+      onConfirm: () =>
+        deleteCategory.mutate(category.id, {
+          onSuccess: () => {
+            toast.success(t("\"{name}\" deleted", { name: category.name }));
+            if (selectedCategory?.id === category.id) setView("all");
+          },
+          onError: (err) =>
+            toast.error(
+              err instanceof ApiError ? err.message : t("Could not delete category — remove its items first"),
+            ),
+        }),
     });
   };
 
@@ -564,6 +571,7 @@ function BranchMenu({ branchId }: { branchId: string | null }) {
           onClose={() => setEditingItem(null)}
         />
       )}
+      {dialog}
     </div>
   );
 }
