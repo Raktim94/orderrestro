@@ -26,3 +26,15 @@ test("attendance starts on the local date, not the UTC date", async () => {
   const page = await readFile(new URL("../app/(dashboard)/attendance/page.tsx", import.meta.url), "utf8");
   assert.doesNotMatch(page, /toISOString\(\)\.slice\(0, 10\)/);
 });
+
+test("accounting uses the local calendar, not the UTC date", async () => {
+  for (const file of [
+    "../app/(dashboard)/accounting/page.tsx",
+    "../components/accounting/cash-movements-tab.tsx",
+    "../components/accounting/finance-tabs.tsx",
+    "../components/accounting/period-closing-tab.tsx",
+  ]) {
+    const source = await readFile(new URL(file, import.meta.url), "utf8");
+    assert.doesNotMatch(source, /toISOString\(\)\.slice|getUTC|Date\.UTC/, file);
+  }
+});
