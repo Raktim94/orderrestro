@@ -4192,5 +4192,16 @@
   "One less {name}": "Uno in meno di {name}",
   "One more {name}": "Uno in più di {name}",
   "{count} left": "Ne restano {count}",
-  "Let {who} pay {amount} later.": "Lascia che {who} paghi {amount} dopo."
+  "Let {who} pay {amount} later.": "Lascia che {who} paghi {amount} dopo.",
+  "Choose a printer": "Scegli una stampante",
+  "Bluetooth: switch the printer on and pair it once in the phone's Bluetooth settings, then pick it here.": "Bluetooth: accendi la stampante e abbinala una volta nelle impostazioni Bluetooth del telefono, poi sceglila qui.",
+  "Network printer (WiFi or cable)": "Stampante di rete (WiFi o cavo)",
+  "Open the cash drawer on cash sales": "Apri il cassetto di cassa sulle vendite in contanti",
+  "Bluetooth is off. Turn it on, then reopen this.": "Il Bluetooth è spento. Accendilo, poi riapri questa schermata.",
+  "No paired printers yet. Pair the printer in the phone's Bluetooth settings first.": "Nessuna stampante abbinata. Abbina prima la stampante nelle impostazioni Bluetooth del telefono.",
+  "Printing works in the OrderRestro app.": "La stampa funziona nell'app OrderRestro.",
+  "Sent to the printer": "Inviato alla stampante",
+  "Could not print": "Impossibile stampare",
+  "Print (Bluetooth)": "Stampa (Bluetooth)",
+  "Enter the printer address, for example 192.168.1.50": "Inserisci l'indirizzo della stampante, ad esempio 192.168.1.50"
 }
