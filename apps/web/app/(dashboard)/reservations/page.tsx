@@ -20,6 +20,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useBranch } from "@/hooks/use-branch";
 import { useReservations, useUpdateReservationStatus, type Reservation } from "@/hooks/use-reservations";
 import { useFloors } from "@/hooks/use-tables";
+import { ApiError } from "@/lib/api";
+import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 
 const STATUS_STYLES: Record<ReservationStatusDto, string> = {
@@ -48,6 +50,12 @@ export default function ReservationsPage() {
   const { data: floors } = useFloors(branchId);
   const tables = floors?.flatMap((f) => f.tables) ?? [];
   const updateStatus = useUpdateReservationStatus(branchId);
+  // Every row shares this mutation. mutate() callbacks only run for the latest call, so catching the promise
+  // makes sure a failure is shown even when another booking is changed straight after.
+  const changeStatus = (id: string, status: ReservationStatusDto) =>
+    void updateStatus.mutateAsync({ id, status }).catch((e: unknown) =>
+      toast.error(e instanceof ApiError ? e.message : t("Could not update the reservation. Check the connection and try again.")),
+    );
   const [selected, setSelected] = useState<Reservation | null>(null);
   const [channel, setChannel] = useState<"all" | "ONLINE" | "STAFF">("all");
   const visible = reservations?.filter((r) => channel === "all" || r.channel === channel);
@@ -138,7 +146,7 @@ export default function ReservationsPage() {
                       className="text-success hover:bg-success/10"
                       title={t("Accept reservation")}
                       aria-label={t("Accept reservation for {name}", { name: r.customerName })}
-                      onClick={() => updateStatus.mutate({ id: r.id, status: "CONFIRMED" })}
+                      onClick={() => changeStatus(r.id, "CONFIRMED")}
                     >
                       <Check className="h-4 w-4" />
                     </Button>
@@ -148,7 +156,7 @@ export default function ReservationsPage() {
                       className="text-destructive hover:bg-destructive/10"
                       title={t("Reject reservation")}
                       aria-label={t("Reject reservation for {name}", { name: r.customerName })}
-                      onClick={() => updateStatus.mutate({ id: r.id, status: "CANCELLED" })}
+                      onClick={() => changeStatus(r.id, "CANCELLED")}
                     >
                       <X className="h-4 w-4" />
                     </Button>
@@ -168,7 +176,7 @@ export default function ReservationsPage() {
                       <DropdownMenuItem
                         key={status}
                         disabled={status === r.status}
-                        onClick={() => updateStatus.mutate({ id: r.id, status })}
+                        onClick={() => changeStatus(r.id, status)}
                       >
                         {fmt.code(status)}
                       </DropdownMenuItem>

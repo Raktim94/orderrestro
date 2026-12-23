@@ -786,6 +786,7 @@
   "Could not update role": "Impossibile aggiornare il ruolo",
   "Could not update table": "Impossibile aggiornare il tavolo",
   "Could not update the kiosk": "Impossibile aggiornare il chiosco",
+  "Could not update the reservation. Check the connection and try again.": "Impossibile aggiornare la prenotazione. Controlla la connessione e riprova.",
   "Could not update the ticket. Check the connection and try again.": "Impossibile aggiornare la comanda. Controlla la connessione e riprova.",
   "Could not upload image": "Impossibile caricare l’immagine",
   "Could not upload logo": "Impossibile caricare il logo",

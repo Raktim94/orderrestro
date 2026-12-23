@@ -786,6 +786,7 @@
   "Could not update role": "Impossible de mettre à jour le rôle",
   "Could not update table": "Impossible de mettre à jour la table",
   "Could not update the kiosk": "Impossible de mettre à jour la borne",
+  "Could not update the reservation. Check the connection and try again.": "Impossible de mettre à jour la réservation. Vérifiez la connexion et réessayez.",
   "Could not update the ticket. Check the connection and try again.": "Impossible de mettre à jour le bon de cuisine. Vérifiez la connexion et réessayez.",
   "Could not upload image": "Impossible d’importer l’image",
   "Could not upload logo": "Impossible d’importer le logo",

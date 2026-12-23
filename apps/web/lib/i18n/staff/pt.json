@@ -786,6 +786,7 @@
   "Could not update role": "Não foi possível atualizar a função",
   "Could not update table": "Não foi possível atualizar a mesa",
   "Could not update the kiosk": "Não foi possível atualizar o totem",
+  "Could not update the reservation. Check the connection and try again.": "Não foi possível atualizar a reserva. Verifique a conexão e tente novamente.",
   "Could not update the ticket. Check the connection and try again.": "Não foi possível atualizar a comanda. Confira a conexão e tente novamente.",
   "Could not upload image": "Não foi possível enviar a imagem",
   "Could not upload logo": "Não foi possível enviar o logotipo",
