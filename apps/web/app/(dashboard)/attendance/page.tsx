@@ -10,6 +10,7 @@ import { hasPermission, useCurrentUser } from "@/hooks/use-auth";
 import { useAttendance, useClock, useMyShift } from "@/hooks/use-attendance";
 import { useBranch } from "@/hooks/use-branch";
 import { useHrActions, useMyLeave } from "@/hooks/use-hr";
+import { localDate } from "@/lib/report-dates";
 import { toast } from "@/lib/toast";
 import { ApiError } from "@/lib/api";
 
@@ -26,7 +27,7 @@ function LeaveRequestCard({ branchId }: { branchId: string | null }) {
   const { t } = useI18n();
   const { data: mine } = useMyLeave();
   const { requestLeave } = useHrActions(branchId);
-  const today = new Date().toISOString().slice(0, 10);
+  const today = localDate(new Date());
   const [f, setF] = useState({ type: "ANNUAL", startDate: today, endDate: today, reason: "" });
   return (
     <Card className="flex flex-col gap-3 p-5">
@@ -83,7 +84,7 @@ export default function AttendancePage() {
   const canManage = hasPermission(me?.user, "attendance.manage");
   const { data: shift, isLoading: shiftLoading } = useMyShift();
   const { clockIn, clockOut } = useClock(branchId);
-  const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [date, setDate] = useState(() => localDate(new Date()));
   const { data: records, isLoading } = useAttendance(branchId, date, canManage);
 
   return (

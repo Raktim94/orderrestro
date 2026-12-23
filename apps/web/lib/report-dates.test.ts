@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 import { monthToDate } from "./report-dates.ts";
 
@@ -18,3 +19,10 @@ for (const { zone, instant, from, to } of [
     }
   });
 }
+
+// toISOString() gives the UTC date, which is tomorrow during a New York evening
+// and yesterday just after midnight in India.
+test("attendance starts on the local date, not the UTC date", async () => {
+  const page = await readFile(new URL("../app/(dashboard)/attendance/page.tsx", import.meta.url), "utf8");
+  assert.doesNotMatch(page, /toISOString\(\)\.slice\(0, 10\)/);
+});
