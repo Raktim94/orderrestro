@@ -4203,5 +4203,20 @@
   "Sent to the printer": "Enviado para a impressora",
   "Could not print": "Não foi possível imprimir",
   "Print (Bluetooth)": "Imprimir (Bluetooth)",
-  "Enter the printer address, for example 192.168.1.50": "Digite o endereço da impressora, por exemplo 192.168.1.50"
+  "Enter the printer address, for example 192.168.1.50": "Digite o endereço da impressora, por exemplo 192.168.1.50",
+  "Cancel this order?": "Cancelar este pedido?",
+  "Staff mistake": "Erro da equipe",
+  "No KOT was printed. The order is kept as a record, not deleted.": "Nenhum KOT foi impresso. O pedido fica como registro, não é excluído.",
+  "Order cancelled": "Pedido cancelado",
+  "Owed": "Devido",
+  "Amount received": "Valor recebido",
+  "Retrying the same payment that was already queued. Its amount and method cannot be changed.": "Tentando de novo o mesmo pagamento já na fila. O valor e o método não podem ser alterados.",
+  "A payment for this bill is still being recorded.": "Um pagamento desta conta ainda está sendo registrado.",
+  "KOT {numbers} was already printed. Tell the kitchen to stop.": "O KOT {numbers} já foi impresso. Avise a cozinha para parar.",
+  "Cancel order {number}: the kitchen already has KOT {numbers}.": "Cancelar o pedido {number}: a cozinha já tem o KOT {numbers}.",
+  "Collect on {number}": "Receber {number}",
+  "{amount} received": "{amount} recebidos",
+  "give change {change}": "devolver {change} de troco",
+  "Still owed {amount}.": "Ainda deve {amount}.",
+  "Bill fully paid.": "Conta totalmente paga."
 }

@@ -4203,5 +4203,20 @@
   "Sent to the printer": "Envoyé à l'imprimante",
   "Could not print": "Impression impossible",
   "Print (Bluetooth)": "Imprimer (Bluetooth)",
-  "Enter the printer address, for example 192.168.1.50": "Saisissez l'adresse de l'imprimante, par exemple 192.168.1.50"
+  "Enter the printer address, for example 192.168.1.50": "Saisissez l'adresse de l'imprimante, par exemple 192.168.1.50",
+  "Cancel this order?": "Annuler cette commande ?",
+  "Staff mistake": "Erreur du personnel",
+  "No KOT was printed. The order is kept as a record, not deleted.": "Aucun KOT n’a été imprimé. La commande est gardée comme trace, pas supprimée.",
+  "Order cancelled": "Commande annulée",
+  "Owed": "Dû",
+  "Amount received": "Montant reçu",
+  "Retrying the same payment that was already queued. Its amount and method cannot be changed.": "Nouvelle tentative du même paiement déjà en file. Son montant et son moyen ne peuvent pas être changés.",
+  "A payment for this bill is still being recorded.": "Un paiement de cette addition est encore en cours d’enregistrement.",
+  "KOT {numbers} was already printed. Tell the kitchen to stop.": "Le KOT {numbers} a déjà été imprimé. Dites à la cuisine d’arrêter.",
+  "Cancel order {number}: the kitchen already has KOT {numbers}.": "Annuler la commande {number} : la cuisine a déjà le KOT {numbers}.",
+  "Collect on {number}": "Encaisser {number}",
+  "{amount} received": "{amount} reçus",
+  "give change {change}": "rendre {change}",
+  "Still owed {amount}.": "Reste dû {amount}.",
+  "Bill fully paid.": "Addition entièrement payée."
 }
