@@ -4332,5 +4332,7 @@
   "Sign out of standalone mode": "Salir del modo autónomo",
   "Printing on": "Imprimiendo en",
   "{count} dishes": "{count} platos",
-  "Could not update the reservation. Check the connection and try again.": "No se ha podido actualizar la reserva. Comprueba la conexión y vuelve a intentarlo."
+  "Could not update the reservation. Check the connection and try again.": "No se ha podido actualizar la reserva. Comprueba la conexión y vuelve a intentarlo.",
+  "Replace this PC's data?": "¿Reemplazar los datos de este PC?",
+  "This PC's current data will be replaced by the server's data, and you will be signed out. Sign in again with an account from the server.": "Los datos actuales de este PC se reemplazarán por los del servidor y se cerrará tu sesión. Inicia sesión de nuevo con una cuenta del servidor."
 }
