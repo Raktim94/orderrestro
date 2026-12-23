@@ -212,7 +212,7 @@ partially built, the note says what's missing.
 | Purchase orders | Shipped | Draft→sent→partially received→received/cancelled |
 | Purchase invoices | Shipped | Vendor invoices, linkable to a PO/GRN, own status lifecycle (2026-08-14) |
 | Goods received (GRN) | Shipped | Linked or unlinked to PO |
-| Purchase returns | Planned | |
+| Purchase returns | Shipped | |
 | Supplier payments/credits | Shipped | Partial payments, overpayment guard, auto UNPAID→PARTIALLY_PAID→PAID (2026-08-14) |
 | Supplier price history | Partial | Quotation history per supplier exists; no price-trend report yet |
 | Purchase history | Shipped | Via PO records |
@@ -259,7 +259,7 @@ partially built, the note says what's missing.
 |---|---|---|
 | Percentage / flat discount | Shipped | Order-level |
 | Item / category discount | Planned | |
-| Coupons / promo codes | Planned | |
+| Coupons / promo codes | Shipped | |
 | Buy 1 Get 1 / Buy 2 Get 1 | Planned | |
 | Happy hour / happy-day pricing | Planned | |
 | First-order / loyalty / employee / membership discount | Planned | |
