@@ -4334,5 +4334,8 @@
   "{count} dishes": "{count} plats",
   "Could not update the reservation. Check the connection and try again.": "Impossible de mettre à jour la réservation. Vérifiez la connexion et réessayez.",
   "Replace this PC's data?": "Remplacer les données de ce PC ?",
-  "This PC's current data will be replaced by the server's data, and you will be signed out. Sign in again with an account from the server.": "Les données actuelles de ce PC seront remplacées par celles du serveur, et vous serez déconnecté. Reconnectez-vous avec un compte du serveur."
+  "This PC's current data will be replaced by the server's data, and you will be signed out. Sign in again with an account from the server.": "Les données actuelles de ce PC seront remplacées par celles du serveur, et vous serez déconnecté. Reconnectez-vous avec un compte du serveur.",
+  "Could not remove this guest. Check the connection and try again.": "Impossible de retirer ce client. Vérifiez la connexion et réessayez.",
+  "Could not seat this guest. Check the connection and try again.": "Impossible d’installer ce client. Vérifiez la connexion et réessayez.",
+  "Could not update the table. Check the connection and try again.": "Impossible de mettre à jour la table. Vérifiez la connexion et réessayez."
 }
