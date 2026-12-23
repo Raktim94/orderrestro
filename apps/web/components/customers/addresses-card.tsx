@@ -7,6 +7,7 @@ import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { useConfirm } from "@/components/ui/confirm-dialog";
 import {
   Dialog,
   DialogContent,
@@ -47,6 +48,7 @@ export function AddressesCard({
 }) {
   const { t } = useI18n();
   const [editing, setEditing] = useState<CustomerAddress | "new" | null>(null);
+  const { confirm, dialog } = useConfirm();
   const update = useUpdateAddress(branchId, customerId);
   const remove = useDeleteAddress(branchId, customerId);
   const { note, clear, toast } = useNoteToast();
@@ -120,10 +122,15 @@ export function AddressesCard({
                   aria-label={t("Delete address")}
                   disabled={remove.isPending}
                   onClick={() => {
-                    if (!confirm(t("Delete this address? Past orders keep the address they were sent to."))) return;
-                    remove.mutate(a.id, {
-                      onSuccess: () => toast.success(t("Address deleted")),
-                      onError: fail,
+                    confirm({
+                      title: t("Delete this address? Past orders keep the address they were sent to."),
+                      destructive: true,
+                      confirmLabel: t("Delete"),
+                      onConfirm: () =>
+                        remove.mutate(a.id, {
+                          onSuccess: () => toast.success(t("Address deleted")),
+                          onError: fail,
+                        }),
                     });
                   }}
                 >
@@ -143,6 +150,7 @@ export function AddressesCard({
           onClose={() => setEditing(null)}
         />
       )}
+      {dialog}
     </Card>
   );
 }
