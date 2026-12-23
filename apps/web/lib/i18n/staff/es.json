@@ -4294,5 +4294,20 @@
   "Booked {time}": "Reservada {time}",
   "Free · {capacity} seats": "Libre · {capacity} plazas",
   "Remove section {name}": "Quitar la sección {name}",
-  "Remove table {label}": "Quitar la mesa {label}"
+  "Remove table {label}": "Quitar la mesa {label}",
+  "Cancel this order?": "¿Cancelar este pedido?",
+  "Staff mistake": "Error del personal",
+  "No KOT was printed. The order is kept as a record, not deleted.": "No se imprimió ningún KOT. El pedido se conserva como registro, no se elimina.",
+  "Order cancelled": "Pedido cancelado",
+  "Owed": "Adeudado",
+  "Amount received": "Importe recibido",
+  "Retrying the same payment that was already queued. Its amount and method cannot be changed.": "Reintentando el mismo pago que ya estaba en cola. No se pueden cambiar su importe ni su método.",
+  "A payment for this bill is still being recorded.": "Aún se está registrando un pago de esta cuenta.",
+  "KOT {numbers} was already printed. Tell the kitchen to stop.": "El KOT {numbers} ya se imprimió. Avisa a la cocina de que pare.",
+  "Cancel order {number}: the kitchen already has KOT {numbers}.": "Cancelar el pedido {number}: la cocina ya tiene el KOT {numbers}.",
+  "Collect on {number}": "Cobrar {number}",
+  "{amount} received": "{amount} recibidos",
+  "give change {change}": "devuelve {change} de cambio",
+  "Still owed {amount}.": "Aún se debe {amount}.",
+  "Bill fully paid.": "Cuenta pagada por completo."
 }

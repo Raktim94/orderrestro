@@ -431,9 +431,9 @@ function cancelOrderSheet() {
       await flushPersist();
       const o = S.orderId ? await orders.get(S.orderId) : null;
       const sentTo = o && (o.kotNumbers || []).length;
-      p.querySelector('#kw').textContent = sentTo ? `KOT ${o.kotNumbers.join(', ')} was already printed. Tell the kitchen to stop.` : 'No KOT was printed. The order is kept as a record, not deleted.';
+      p.querySelector('#kw').textContent = sentTo ? tr('KOT {numbers} was already printed. Tell the kitchen to stop.', { numbers: o.kotNumbers.join(', ') }) : 'No KOT was printed. The order is kept as a record, not deleted.';
       p.querySelector('#yes').onclick = async () => {
-        if (sentTo && !(await managerOK(`Cancel order ${o.number}: the kitchen already has KOT ${o.kotNumbers.join(', ')}.`))) return;
+        if (sentTo && !(await managerOK(tr('Cancel order {number}: the kitchen already has KOT {numbers}.', { number: o.number, numbers: o.kotNumbers.join(', ') })))) return;
         if (o) {
           o.status = 'VOID';
           o.voidReason = p.querySelector('#cr').value;
@@ -2419,7 +2419,7 @@ async function collectSheet(saleId, message, draft = {}) {
   const locked = !!draft.eventId; // a queued event already carries this payload
   const method = draft.method || 'CASH';
   openSheet(
-    `${head(`Collect on ${sale.localNumber}`)}
+    `${head(tr('Collect on {number}', { number: sale.localNumber }))}
      <div class="body">
        ${message ? `<div class="note bad" role="alert">${esc(message)}</div>` : ''}
        ${locked ? '<p class="note" role="status">Retrying the same payment that was already queued. Its amount and method cannot be changed.</p>' : ''}
@@ -2459,7 +2459,7 @@ async function collectSheet(saleId, message, draft = {}) {
           fresh.collections = [...(fresh.collections || []), c];
           await sales.put(fresh);
           booksDirty = true;
-          toast(`${billMoney(sale, c.amount)} received${c.change ? `, give change ${billMoney(sale, c.change)}` : ''}.${dueOf(fresh) > 0 ? ` Still owed ${billMoney(sale, dueOf(fresh))}.` : ' Bill fully paid.'}`, 4500);
+          toast(`${tr('{amount} received', { amount: billMoney(sale, c.amount) })}${c.change ? `, ${tr('give change {change}', { change: billMoney(sale, c.change) })}` : ''}. ${dueOf(fresh) > 0 ? tr('Still owed {amount}.', { amount: billMoney(sale, dueOf(fresh)) }) : tr('Bill fully paid.')}`, 4500);
           closeSheet();
           render();
           if (!S.snap.local) gatedSync({ refreshMenu: false });
@@ -2479,7 +2479,7 @@ async function collectSheet(saleId, message, draft = {}) {
 // account it all stays on the phone; on a server-linked phone refunds,
 // expenses, money collected later and the day's cash count are also sent to
 // the server (lib/journal.js, each safe to resend).
-const fmtDay = (key) => new Date(`${key}T12:00:00Z`).toLocaleDateString(undefined, { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short' });
+const fmtDay = (key) => new Date(`${key}T12:00:00Z`).toLocaleDateString(document.documentElement.lang || undefined, { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short' });
 const stamp = () => today(undefined, restaurantZone());
 const slug = () => String(S.snap.branch.name || 'orderrestro').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 30) || 'orderrestro';
 const head = (title, back) => `<header><h2>${esc(title)}</h2><button class="x" data-close aria-label="Close">&times;</button></header>`;
