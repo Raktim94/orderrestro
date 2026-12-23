@@ -688,6 +688,8 @@
   "Could not change this device": "Impossibile modificare questo dispositivo",
   "Could not check for incoming orders. They will show here once the connection is back.": "Impossibile controllare gli ordini in arrivo. Compariranno qui al ripristino della connessione.",
   "Could not check the gift card. Check the connection and try again.": "Impossibile verificare la carta regalo. Controlla la connessione e riprova.",
+  "Could not clock in. Check the connection and try again.": "Impossibile timbrare l’entrata. Controlla la connessione e riprova.",
+  "Could not clock out. Check the connection and try again.": "Impossibile timbrare l’uscita. Controlla la connessione e riprova.",
   "Could not close this entry.": "Impossibile chiudere questa registrazione.",
   "Could not complete that. Nothing was changed.": "Impossibile completare l’operazione. Nessuna modifica effettuata.",
   "Could not connect": "Impossibile connettersi",
