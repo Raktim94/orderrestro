@@ -4351,5 +4351,14 @@
   "Tap anywhere to enable payment sound": "Tocca lo schermo per attivare il suono del pagamento",
   "This screen is not set up": "Questo schermo non è configurato",
   "Open Settings > Customer screen in OrderRestro and copy this screen's link again.": "Apri Impostazioni > Schermo cliente in OrderRestro e copia di nuovo il link di questo schermo.",
-  "Reconnecting… showing the last picture": "Riconnessione… mostro l'ultima immagine"
+  "Reconnecting… showing the last picture": "Riconnessione… mostro l'ultima immagine",
+  "This bill link is not available": "Questo link del conto non è disponibile",
+  "Ask the restaurant staff to share the bill again.": "Chiedi allo staff del ristorante di condividere di nuovo il conto.",
+  "Order #{number}": "Ordine n. {number}",
+  "Loyalty": "Fedeltà",
+  "Grand total": "Totale complessivo",
+  "Pay {amount} via {label}": "Paga {amount} con {label}",
+  "Scan with your {app} app": "Scansiona con la tua app {app}",
+  "Copy Pix code": "Copia il codice Pix",
+  "Print / Save as PDF": "Stampa / salva come PDF"
 }
