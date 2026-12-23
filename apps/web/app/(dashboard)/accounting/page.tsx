@@ -30,21 +30,13 @@ import {
 } from "@/hooks/use-accounting";
 import { useBranch } from "@/hooks/use-branch";
 import { ApiError } from "@/lib/api";
+import { localDate, monthToDate } from "@/lib/report-dates";
 import { cn } from "@/lib/utils";
 import { BalanceSheetTab, BankTab, BudgetsTab } from "@/components/accounting/finance-tabs";
 
-const iso = (d: Date) => d.toISOString().slice(0, 10);
 const errMsg = (e: unknown, fallback: string) => (e instanceof ApiError ? e.message : fallback);
 const TABS = ["expenses", "petty cash", "cash close", "cash movements", "period closing", "profit & loss", "balance sheet", "budgets", "bank", "gst", "branches"] as const;
 type Tab = (typeof TABS)[number];
-
-function monthRange() {
-  const now = new Date();
-  return {
-    from: iso(new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1))),
-    to: iso(now),
-  };
-}
 
 function RangePicker({
   range,
@@ -81,13 +73,13 @@ function Expenses({ branchId }: { branchId: string | null }) {
   const { data: me } = useCurrentUser();
   const canManage = hasPermission(me?.user, "accounting.manage");
   const canApprove = hasPermission(me?.user, "expenses.approve");
-  const [range, setRange] = useState(monthRange);
+  const [range, setRange] = useState(() => monthToDate());
   const all = useExpenses(branchId, range.from, range.to);
   const mine = useMyExpenses(branchId);
   const pending = usePendingExpenses(branchId, canApprove);
   const { data, isLoading } = canManage ? all : mine;
   const { addExpense, deleteExpense, decideExpense } = useAccountingActions(branchId);
-  const [f, setF] = useState({ spentOn: iso(new Date()), category: "", amount: "", note: "", paidFromCash: false });
+  const [f, setF] = useState({ spentOn: localDate(new Date()), category: "", amount: "", note: "", paidFromCash: false });
   // One key per attempt, renewed after success: a double tap or retry never adds a second expense.
   const [key, setKey] = useState(() => uuid());
   const [rejecting, setRejecting] = useState<string | null>(null);
@@ -207,7 +199,7 @@ function Expenses({ branchId }: { branchId: string | null }) {
 function CashClose({ branchId }: { branchId: string | null }) {
   const fmt = useStaffFormat();
   const { t: translate } = useI18n();
-  const [date, setDate] = useState(() => iso(new Date()));
+  const [date, setDate] = useState(() => localDate(new Date()));
   const [floor, setFloor] = useState("0");
   const [counted, setCounted] = useState("");
   const [note, setNote] = useState("");
@@ -311,7 +303,7 @@ function CashClose({ branchId }: { branchId: string | null }) {
 function ProfitLossTab({ branchId }: { branchId: string | null }) {
   const fmt = useStaffFormat();
   const { t } = useI18n();
-  const [range, setRange] = useState(monthRange);
+  const [range, setRange] = useState(() => monthToDate());
   const { data } = useProfitLoss(branchId, range.from, range.to);
   return (
     <div className="flex flex-col gap-4">
@@ -340,7 +332,7 @@ function ProfitLossTab({ branchId }: { branchId: string | null }) {
 function GstTab({ branchId }: { branchId: string | null }) {
   const fmt = useStaffFormat();
   const { t } = useI18n();
-  const [range, setRange] = useState(monthRange);
+  const [range, setRange] = useState(() => monthToDate());
   const { data } = useGst(branchId, range.from, range.to);
   return (
     <div className="flex flex-col gap-4">
@@ -382,7 +374,7 @@ function GstTab({ branchId }: { branchId: string | null }) {
 function BranchesTab() {
   const fmt = useStaffFormat();
   const { t } = useI18n();
-  const [range, setRange] = useState(monthRange);
+  const [range, setRange] = useState(() => monthToDate());
   const { data } = useBranchOverview(range.from, range.to);
   return (
     <div className="flex flex-col gap-4">

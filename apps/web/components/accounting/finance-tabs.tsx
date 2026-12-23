@@ -11,10 +11,11 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { api, ApiError } from "@/lib/api";
+import { localDate } from "@/lib/report-dates";
 import { cn } from "@/lib/utils";
 
 const err = (e: unknown, fallback: string) => (e instanceof ApiError ? e.message : fallback);
-const thisMonth = () => new Date().toISOString().slice(0, 7);
+const thisMonth = () => localDate(new Date()).slice(0, 7);
 
 /* ----------------------------- Budgets ----------------------------- */
 
@@ -321,7 +322,7 @@ function Line({ label, amount, strong }: { label: string; amount: number; strong
 
 export function BalanceSheetTab({ branchId }: { branchId: string | null }) {
   const { t } = useI18n();
-  const [asOf, setAsOf] = useState(() => new Date().toISOString().slice(0, 10));
+  const [asOf, setAsOf] = useState(() => localDate(new Date()));
   const { data, isLoading } = useQuery({
     queryKey: ["acct", "balance", branchId, asOf],
     queryFn: () => api.get<BalanceSheet>(`/accounting/balance-sheet?branchId=${branchId}&asOf=${asOf}`),
