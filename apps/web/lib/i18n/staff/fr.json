@@ -4337,5 +4337,19 @@
   "This PC's current data will be replaced by the server's data, and you will be signed out. Sign in again with an account from the server.": "Les données actuelles de ce PC seront remplacées par celles du serveur, et vous serez déconnecté. Reconnectez-vous avec un compte du serveur.",
   "Could not remove this guest. Check the connection and try again.": "Impossible de retirer ce client. Vérifiez la connexion et réessayez.",
   "Could not seat this guest. Check the connection and try again.": "Impossible d’installer ce client. Vérifiez la connexion et réessayez.",
-  "Could not update the table. Check the connection and try again.": "Impossible de mettre à jour la table. Vérifiez la connexion et réessayez."
+  "Could not update the table. Check the connection and try again.": "Impossible de mettre à jour la table. Vérifiez la connexion et réessayez.",
+  "Welcome": "Bienvenue",
+  "Your order will appear here": "Votre commande apparaîtra ici",
+  "Your order": "Votre commande",
+  "Scan to pay": "Scannez pour payer",
+  "Pay to {payee} with your {app} app": "Payez à {payee} avec votre app {app}",
+  "Pay to {payee} with GPay, PhonePe, Paytm or any UPI app": "Payez à {payee} avec GPay, PhonePe, Paytm ou toute app UPI",
+  "Pay with your {app} app": "Payez avec votre app {app}",
+  "Pay with GPay, PhonePe, Paytm or any UPI app": "Payez avec GPay, PhonePe, Paytm ou toute app UPI",
+  "Thank you!": "Merci !",
+  "{amount} paid": "{amount} payé",
+  "Tap anywhere to enable payment sound": "Touchez l'écran pour activer le son du paiement",
+  "This screen is not set up": "Cet écran n'est pas configuré",
+  "Open Settings > Customer screen in OrderRestro and copy this screen's link again.": "Ouvrez Réglages > Écran client dans OrderRestro et copiez à nouveau le lien de cet écran.",
+  "Reconnecting… showing the last picture": "Reconnexion… affichage de la dernière image"
 }
