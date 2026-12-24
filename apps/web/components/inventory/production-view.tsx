@@ -28,6 +28,7 @@ import {
 import { ApiError } from "@/lib/api";
 import { toast } from "@/lib/toast";
 import { SearchSelect } from "@/components/ui/search-select";
+import { useConfirm } from "@/components/ui/confirm-dialog";
 
 const today = () => new Date().toISOString().slice(0, 10);
 const startOf = (d: string) => (d ? new Date(`${d}T00:00:00`).toISOString() : undefined);
@@ -36,6 +37,7 @@ const endOf = (d: string) => (d ? new Date(`${d}T23:59:59.999`).toISOString() : 
 const STATUS_LABEL = { DRAFT: "Draft", POSTED: "Posted", VOIDED: "Reversed" } as const;
 
 export function ProductionView({ embedded = false }: { embedded?: boolean }) {
+  const { confirm, dialog } = useConfirm();
   const { t } = useI18n();
   const fmt = useStaffFormat();
   const { branchId } = useBranch();
@@ -102,7 +104,7 @@ export function ProductionView({ embedded = false }: { embedded?: boolean }) {
       {canAdmin && mfg && (
         <Card className="flex flex-col gap-2 p-4 text-sm sm:flex-row sm:items-center sm:justify-between">
           <p><b>{t(mfg.enabled ? "Manufacturing costing is on." : "Manufacturing costing is off.")}</b> {t(mfg.enabled ? "Batches can record costs, cost per unit and a menu price change; the POS shows the Food Manufacturing Costs card." : "Turn it on to cost batches, see cost per unit and use the POS card. Turning it off later keeps every past batch and report.")}</p>
-          <Button variant="outline" disabled={setMfg.isPending} onClick={() => { if (!mfg.enabled || window.confirm(t("Turn off manufacturing costing? Past batches and reports are kept; new costed batches and the POS card are hidden."))) setMfg.mutate(!mfg.enabled, { onError: (e) => toast.error(e instanceof ApiError ? e.message : t("Could not change that")) }); }}>{t(mfg.enabled ? "Turn off" : "Turn on")}</Button>
+          <Button variant="outline" disabled={setMfg.isPending} onClick={() => { const apply = () => setMfg.mutate(!mfg.enabled, { onError: (e) => toast.error(e instanceof ApiError ? e.message : t("Could not change that")) }); if (mfg.enabled) confirm({ title: t("Turn off manufacturing costing? Past batches and reports are kept; new costed batches and the POS card are hidden."), confirmLabel: t("Turn off"), onConfirm: apply }); else apply(); }}>{t(mfg.enabled ? "Turn off" : "Turn on")}</Button>
         </Card>
       )}
 
@@ -210,6 +212,7 @@ export function ProductionView({ embedded = false }: { embedded?: boolean }) {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      {dialog}
     </div>
   );
 }

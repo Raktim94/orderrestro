@@ -13,6 +13,7 @@ import { selectClass } from "@/components/inventory/production-entry-dialog";
 import { useCreateIngredient, useDeleteIngredient, useUpdateIngredient, type Ingredient } from "@/hooks/use-inventory";
 import { ApiError } from "@/lib/api";
 import { STOCK_CATEGORIES, STORAGE_AREAS } from "@/lib/restaurant-stock";
+import { useConfirm } from "@/components/ui/confirm-dialog";
 
 const UNITS: IngredientUnit[] = ["KG", "G", "L", "ML", "PIECE", "DOZEN", "PACK", "BOX"];
 
@@ -20,6 +21,7 @@ interface Conv { unit: IngredientUnit; per: string }
 
 // Adds a stock item, or edits one when `ingredient` is given (with a delete button).
 export function AddIngredientDialog({ branchId, ingredient }: { branchId: string | null; ingredient?: Ingredient }) {
+  const { confirm, dialog } = useConfirm();
   const editing = !!ingredient;
   const fmt = useStaffFormat();
   const { t } = useI18n();
@@ -60,10 +62,15 @@ export function AddIngredientDialog({ branchId, ingredient }: { branchId: string
   };
 
   const onDelete = () => {
-    if (!ingredient || !window.confirm(t("Delete {name}? This cannot be undone.", { name: ingredient.name }))) return;
-    deleteIngredient.mutate(ingredient.id, {
-      onSuccess: () => { toast.success(t("{name} deleted", { name: ingredient.name })); setOpen(false); },
-      onError: (err) => setError(err instanceof ApiError ? err.message : t("Could not delete the item")),
+    if (!ingredient) return;
+    confirm({
+      title: t("Delete {name}? This cannot be undone.", { name: ingredient.name }),
+      destructive: true,
+      confirmLabel: t("Delete"),
+      onConfirm: () => deleteIngredient.mutate(ingredient.id, {
+        onSuccess: () => { toast.success(t("{name} deleted", { name: ingredient.name })); setOpen(false); },
+        onError: (err) => setError(err instanceof ApiError ? err.message : t("Could not delete the item")),
+      }),
     });
   };
 
@@ -212,6 +219,7 @@ export function AddIngredientDialog({ branchId, ingredient }: { branchId: string
             <Button type="submit" disabled={saving}>{editing ? (saving ? t("Saving…") : t("Save changes")) : (saving ? t("Adding…") : t("Add item"))}</Button>
           </DialogFooter>
         </form>
+        {dialog}
       </DialogContent>
     </Dialog>
   );

@@ -29,6 +29,7 @@ import {
 import { ApiError } from "@/lib/api";
 import { countryOptions } from "@/lib/countries";
 import { fromMinorUnits } from "@/lib/money-units";
+import { useConfirm } from "@/components/ui/confirm-dialog";
 
 const LIVE_PHRASE = "ENABLE LIVE PAYMENTS";
 const when = (t: Translate, fmt: StaffFormat, s: string | null) => (s ? new Date(s).toLocaleString(fmt.localeTag) : t("Never"));
@@ -74,6 +75,7 @@ function StatusLine({ p }: { p: GatewayProvider }) {
 }
 
 function CredentialsForm({ p, country, mode }: { p: GatewayProvider; country: string; mode: GatewayMode }) {
+  const { confirm, dialog } = useConfirm();
   const fmt = useStaffFormat();
   const { t } = useI18n();
   const { save, removeCredentials, test } = useGatewayActions();
@@ -175,9 +177,7 @@ function CredentialsForm({ p, country, mode }: { p: GatewayProvider; country: st
               className="text-destructive"
               disabled={removeCredentials.isPending}
               onClick={() => {
-                if (window.confirm(t("Delete the saved {value} credentials for {name}?", { value: mode === "TEST" ? t("Test") : t("Live"), name: p.name }))) {
-                  removeCredentials.mutate({ provider: p.key, mode }, { onSuccess: () => toast.success(t("Credentials deleted")), onError: fail });
-                }
+                confirm({ title: t("Delete the saved {value} credentials for {name}?", { value: mode === "TEST" ? t("Test") : t("Live"), name: p.name }), destructive: true, confirmLabel: t("Delete"), onConfirm: () => removeCredentials.mutate({ provider: p.key, mode }, { onSuccess: () => toast.success(t("Credentials deleted")), onError: fail }) });
               }}
             >
               {t("Delete credentials")}
@@ -189,6 +189,7 @@ function CredentialsForm({ p, country, mode }: { p: GatewayProvider; country: st
         <p className="text-xs text-muted-foreground">{t("Last check: {when} —", { when: when(t, fmt, c.lastTestedAt) })} {c.lastTestOk ? t("accepted") : (c.lastError ?? t("failed"))}
         </p>
       )}
+      {dialog}
     </form>
   );
 }
@@ -235,6 +236,7 @@ function LiveDialog({ p, open, onClose }: { p: GatewayProvider; open: boolean; o
 }
 
 function ProviderSetup({ p, country, open, onToggle }: { p: GatewayProvider; country: string; open: boolean; onToggle: () => void }) {
+  const { confirm, dialog } = useConfirm();
   const fmt = useStaffFormat();
   const { t } = useI18n();
   const { setEnabled, setMode, removeConnection, removeCustom } = useGatewayActions();
@@ -328,7 +330,7 @@ function ProviderSetup({ p, country, open, onToggle }: { p: GatewayProvider; cou
         </a>
         {c && (
           <Button size="sm" variant="ghost" className="text-destructive" disabled={removeConnection.isPending}
-            onClick={() => window.confirm(t("Remove {name} and delete all its saved credentials?", { name: p.name })) && removeConnection.mutate(p.key, { onError: fail })}>
+            onClick={() => confirm({ title: t("Remove {name} and delete all its saved credentials?", { name: p.name }), destructive: true, confirmLabel: t("Remove"), onConfirm: () => removeConnection.mutate(p.key, { onError: fail }) })}>
             {t("Remove gateway")}
           </Button>
         )}
@@ -339,6 +341,7 @@ function ProviderSetup({ p, country, open, onToggle }: { p: GatewayProvider; cou
         )}
       </div>
       )}
+      {dialog}
     </Card>
   );
 }
