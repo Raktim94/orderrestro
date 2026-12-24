@@ -4393,5 +4393,8 @@
   "Yes, cancel": "Oui, annuler",
   "Keep my reservation": "Garder ma réservation",
   "Cancel this reservation": "Annuler cette réservation",
-  "This reservation can no longer be changed online. Please contact the restaurant.": "Cette réservation ne peut plus être changée en ligne. Contactez le restaurant."
+  "This reservation can no longer be changed online. Please contact the restaurant.": "Cette réservation ne peut plus être changée en ligne. Contactez le restaurant.",
+  "Open order": "Ouvrir la commande",
+  "Reason for the change": "Motif de la modification",
+  "Items and totals cannot be changed on a paid bill. Use a refund to correct money.": "Les articles et les totaux d’une addition payée ne peuvent pas être modifiés. Utilisez un remboursement pour corriger les montants."
 }

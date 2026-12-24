@@ -80,6 +80,7 @@ export default function ReportsPage() {
   const [find, setFind] = useState("");
   const [viewBill, setViewBill] = useState<string | null>(null);
   const canTakeOrders = hasPermission(me?.user, "orders.create");
+  const isAdmin = me?.user.roleName === "OWNER" || me?.user.roleName === "ADMINISTRATOR";
   const [range, setRange] = useState(() => ({
     from: daysAgo(6),
     to: daysAgo(0),
@@ -209,7 +210,7 @@ export default function ReportsPage() {
                     const dayDrill = key === "sales-daily" && typeof r[0] === "string";
                     const go = () => {
                       if (orderId) {
-                        if (canTakeOrders) openEntity("Order", orderId);
+                        if (canTakeOrders && !isAdmin) openEntity("Order", orderId);
                         else setViewBill(orderId);
                       }
                       else if (dayDrill) {
@@ -259,7 +260,12 @@ export default function ReportsPage() {
             )}
           </Card>
 
-          <BillViewDialog branchId={branchId} orderId={viewBill} onClose={() => setViewBill(null)} />
+          <BillViewDialog
+            branchId={branchId}
+            orderId={viewBill}
+            onClose={() => setViewBill(null)}
+            onOpenOrder={canTakeOrders ? (id) => { setViewBill(null); openEntity("Order", id); } : undefined}
+          />
 
           {canExport && (
             <SchedulesPanel
