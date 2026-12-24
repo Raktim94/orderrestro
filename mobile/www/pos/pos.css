@@ -28,7 +28,7 @@ h1,h2{margin:0}
 #welcome .btn{flex-direction:column;gap:.2rem;text-align:center;padding:.8rem 1.1rem}#welcome .btn br{display:none}#welcome .btn small{font-weight:500;font-size:.85rem;opacity:.9}
 .chips{display:flex;gap:.5rem;overflow-x:auto;padding:.1rem 0 .7rem;scrollbar-width:none}
 .chips::-webkit-scrollbar{display:none}
-.chip{flex:none;border:1.5px solid var(--line);background:var(--card);border-radius:999px;padding:.45rem .95rem;min-height:44px;font-weight:600;color:var(--ink)}
+.chip{flex:none;border:1.5px solid var(--line);background:var(--card);border-radius:999px;padding:.45rem .95rem;min-height:48px;font-weight:600;color:var(--ink)}
 .chip[aria-pressed=true]{background:var(--brand);border-color:var(--brand);color:#fff}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}
 @media(min-width:640px){.grid{grid-template-columns:repeat(3,1fr)}}
@@ -49,7 +49,7 @@ h1,h2{margin:0}
 .panel>header{display:flex;align-items:center;gap:.5rem;padding:1rem 1rem .5rem}.panel>header h2{flex:1;font-size:1.15rem}
 .panel>.body{overflow-y:auto;padding:0 1rem 1rem}
 .panel>footer{padding:.75rem 1rem;border-top:1px solid var(--line);background:var(--card)}
-.x{border:0;background:var(--chip);width:44px;height:44px;border-radius:50%;font-size:1.3rem;line-height:1}
+.x{flex:none;border:0;background:var(--chip);width:48px;height:48px;border-radius:50%;font-size:1.3rem;line-height:1}
 .row{display:flex;align-items:center;gap:.6rem;padding:.65rem 0;border-bottom:1px solid var(--line)}
 .row .grow{flex:1;min-width:0}.row small{color:var(--mute)}
 .qty{display:flex;align-items:center;gap:.4rem}.qty button{width:48px;height:48px;border-radius:50%;border:1.5px solid var(--line);background:var(--card);font-size:1.2rem}
@@ -158,7 +158,7 @@ details>summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
 .mini-setup{display:flex;align-items:center;padding:0 .2rem 0 .9rem}
 .setup-line{flex:1;display:flex;justify-content:space-between;align-items:center;min-height:48px;background:none;border:0;text-align:left;font-weight:600;color:var(--ink)}
 .lnote{padding:0 0 .5rem;border-bottom:1px solid var(--line)}
-.lnote .notebtn{border:0;background:none;color:var(--brand);font-weight:600;min-height:44px;padding:0 .1rem;text-align:left;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lnote .notebtn{border:0;background:none;color:var(--brand);font-weight:600;min-height:48px;padding:0 .1rem;text-align:left;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .row+.allergen-note{margin-top:-.2rem}
 @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
 .row:has(+ .lnote){border-bottom:0;padding-bottom:.1rem}
@@ -204,3 +204,6 @@ input[type=checkbox]{min-width:1.3rem;height:1.3rem}
   .chips{padding-bottom:.4rem}.search,.searchrow{margin-bottom:.35rem}
 }
 @media (min-width:640px) and (max-height:500px){.dishes{grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}}
+/* Large text: the amount and the +/- buttons move under the dish name instead of covering it. */
+.row:has(.qty){flex-wrap:wrap}.row:has(.qty) .grow{min-width:6rem}.row:has(.qty)>b{margin-left:auto}
+@media (prefers-color-scheme:dark){.lnote .notebtn,.nav button[aria-current=page]{color:#fb7185}#void{color:#fca5a5!important}}

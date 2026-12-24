@@ -17,24 +17,38 @@ export function priceLine({ price, quantity, taxRate, taxMode }) {
   return { lineTotal, tax };
 }
 
+/** The largest discount allowed, in percent. Unset means 100; 0 means none. */
+export const discountLimit = (max) => (max == null || max === '' || !Number.isFinite(Number(max)) ? 100 : Math.min(Math.max(Number(max), 0), 100));
+
+/**
+ * How much of a flat discount still applies. It was agreed on a bill of `base`, so a smaller bill gets the same
+ * share rather than the same amount, and the percent and flat discounts together stay inside the limit.
+ */
+function allowedFlat(subtotal, percentAmount, { flat, base, max }) {
+  const scaled = base > subtotal ? (flat * subtotal) / base : flat;
+  const room = Math.floor(subtotal * discountLimit(max)) / 100 - percentAmount;
+  return round2(Math.max(0, Math.min(scaled, room)));
+}
+
 /**
  * cart: [{ price, quantity, taxRate }]
  * serviceChargePct: a VOLUNTARY service charge the guest agreed to, worked out on the bill after discount. It is never
  * added by default (India's CCPA guidelines, 2022, forbid a compulsory one), is not taxed here, and reaches the server
  * as a tip. 0 = none.
  */
-export function computeBill(cart, { taxMode = 'INCLUSIVE', discountPercent = 0, discountFlat = 0, serviceChargePct = 0 } = {}) {
+export function computeBill(cart, { taxMode = 'INCLUSIVE', discountPercent = 0, discountFlat = 0, discountFlatBase = 0, maxDiscountPercent, serviceChargePct = 0 } = {}) {
   const lines = cart.map((c) => priceLine({ ...c, taxMode }));
   const subtotal = round2(lines.reduce((s, l) => s + l.lineTotal, 0));
   const rawTax = round2(lines.reduce((s, l) => s + l.tax, 0));
-  const percentDiscount = round2((subtotal * discountPercent) / 100);
-  const discountAmount = round2(Math.min(percentDiscount + discountFlat, subtotal));
+  const percentDiscount = round2((subtotal * Math.min(discountPercent, discountLimit(maxDiscountPercent))) / 100);
+  const flat = allowedFlat(subtotal, percentDiscount, { flat: discountFlat, base: discountFlatBase, max: maxDiscountPercent });
+  const discountAmount = round2(Math.min(percentDiscount + flat, subtotal));
   const afterDiscount = round2(subtotal - discountAmount);
   const pct = Math.min(Math.max(Number(serviceChargePct) || 0, 0), 25);
   const serviceCharge = round2((afterDiscount * pct) / 100);
   const total = round2(afterDiscount + serviceCharge);
   const tax = subtotal > 0 ? round2((rawTax * afterDiscount) / subtotal) : 0;
-  return { lines, subtotal, discountAmount, serviceCharge, tax, total };
+  return { lines, subtotal, discountAmount, discountFlat: flat, serviceCharge, tax, total };
 }
 
 /**
