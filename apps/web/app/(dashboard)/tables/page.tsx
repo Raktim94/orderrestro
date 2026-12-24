@@ -11,7 +11,7 @@ import { EditableTableTile } from "@/components/tables/editable-table-tile";
 import { RenameFloorDialog } from "@/components/tables/rename-floor-dialog";
 import { TableEditorDialog } from "@/components/tables/table-editor-dialog";
 import { TableTile } from "@/components/tables/table-tile";
-import { FLOOR_SCALE, STATUS_ICONS } from "@/components/tables/table-visual";
+import { FLOOR_SCALE, STATUS_COLOR } from "@/components/tables/table-visual";
 import { WaitlistPanel } from "@/components/tables/waitlist-panel";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -205,10 +205,10 @@ export default function TablesPage() {
             </Card>
 
             <div className="flex flex-wrap gap-4 text-xs text-muted-foreground">
-              <Legend color="text-success" icon={STATUS_ICONS.AVAILABLE} label={translate("Available")} />
-              <Legend color="text-primary" icon={STATUS_ICONS.OCCUPIED} label={translate("Occupied")} />
-              <Legend color="text-warning" icon={STATUS_ICONS.RESERVED} label={translate("Reserved")} />
-              <Legend color="text-muted-foreground" icon={STATUS_ICONS.CLEANING} label={translate("Cleaning / out of service")} />
+              <Legend color={STATUS_COLOR.AVAILABLE} label={translate("Available")} />
+              <Legend color={STATUS_COLOR.OCCUPIED} label={translate("Occupied")} />
+              <Legend color={STATUS_COLOR.RESERVED} label={translate("Reserved")} />
+              <Legend color={STATUS_COLOR.CLEANING} label={translate("Cleaning / out of service")} />
             </div>
           </div>
 
@@ -239,10 +239,10 @@ export default function TablesPage() {
   );
 }
 
-function Legend({ color, icon: Icon, label }: { color: string; icon: React.ElementType; label: string }) {
+function Legend({ color, label }: { color: string; label: string }) {
   return (
     <div className="flex items-center gap-1.5">
-      <Icon className={`h-3.5 w-3.5 ${color}`} aria-hidden />
+      <span className={`h-2.5 w-2.5 rounded-full bg-current ${color}`} aria-hidden />
       {label}
     </div>
   );

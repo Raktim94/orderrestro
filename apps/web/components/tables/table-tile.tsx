@@ -22,15 +22,7 @@ import { BillTableDialog } from "./bill-table-dialog";
 import { MergeTableDialog } from "./merge-table-dialog";
 import { TableQrDialog } from "./table-qr-dialog";
 import { TableHistoryDialog } from "./table-history-dialog";
-import { TableVisual } from "./table-visual";
-
-const STATUS_LABEL: Record<TableStatusDto, string> = {
-  AVAILABLE: "Available",
-  OCCUPIED: "Occupied",
-  RESERVED: "Reserved",
-  CLEANING: "Cleaning",
-  OUT_OF_SERVICE: "Out of service",
-};
+import { STATUS_LABEL, TableVisual } from "./table-visual";
 
 export function TableTile({
   table,
@@ -81,7 +73,6 @@ export function TableTile({
           )}
         >
           <TableVisual table={table} />
-          <span className="sr-only">{fmt.label(STATUS_LABEL[table.status])}</span>
           {paymentRequest && (
             <span className="absolute -right-1.5 -top-1.5 z-10 flex h-5 items-center gap-1 rounded-full border border-border bg-primary px-1.5 text-[10px] font-semibold text-primary-foreground shadow-sm">
               <Receipt className="h-3 w-3" aria-hidden />
