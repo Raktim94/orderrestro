@@ -196,7 +196,11 @@ export function SyncPeersCard() {
                       title: t("Stop this PC from syncing? Changes it has not sent stay on that PC."),
                       destructive: true,
                       confirmLabel: t("Confirm"),
-                      onConfirm: () => setRevoked.mutate({ deviceId: p.deviceId, revoked: true }),
+                      onConfirm: () =>
+                        setRevoked.mutate(
+                          { deviceId: p.deviceId, revoked: true },
+                          { onError: (e) => toast.error(errMsg(e, t("Could not change this device"))) },
+                        ),
                     });
                     return;
                   }

@@ -47,8 +47,8 @@ export default function StaffPage() {
       confirmLabel: t("Confirm"),
       onConfirm: () =>
         api.post(`/auth/2fa/reset/${member.id}`).then(
-          () => toast.success(t("Two-factor authentication reset for {name}", { name: member.name })),
-          (err) => toast.error(err instanceof ApiError ? err.message : t("Could not reset")),
+          () => { toast.success(t("Two-factor authentication reset for {name}", { name: member.name })); },
+          (err) => { toast.error(err instanceof ApiError ? err.message : t("Could not reset")); },
         ),
     });
   };
