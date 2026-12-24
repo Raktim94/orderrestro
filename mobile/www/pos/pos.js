@@ -18,7 +18,7 @@ import { DRAWER_KICK } from './lib/receipt.js';
 import { agingBuckets, backupJson, buildCollection, buildExpense, buildRefund, closeDay, dayBooks, dueOf, dueSales, expensesCsv, parseBackup, rangeBooks, refundableLines, refundedTotal, salesCsv, phoneOk } from './lib/books.js';
 import { isLocked, lockBackup, unlockBackup } from './lib/backup-crypto.js';
 import { rememberBackupKey, restoreLocalAccount, saveLocalProfile } from './lib/local.js';
-import { planTables } from './lib/tables.js';
+import { planTables, TABLE_SHAPES, tableIcon } from './lib/tables.js';
 import { pushKey } from './lib/scanburst.js';
 import { buildChoice, defaultPicks, findByCode, lineKey, needsChoice } from './lib/options.js';
 import { reorderLines } from './lib/reorder.js';
@@ -2096,6 +2096,8 @@ function bindSeg() {
   document.querySelectorAll('[data-seg]').forEach((b) => (b.onclick = () => ((S.tablesTab = b.dataset.seg), viewTables())));
 }
 
+const shapeField = (id) => `<label for="${id}">Table type</label><select id="${id}">${TABLE_SHAPES.map(([v, name]) => `<option value="${v}">${name}</option>`).join('')}</select>`;
+
 async function viewTables() {
   if (S.tablesTab === 'bookings') return viewBookings();
   const os = await orders.all();
@@ -2118,7 +2120,7 @@ async function viewTables() {
         const o = taken.get(t.label);
         const hb = !o && held.get(t.label);
         return `<button class="tbl ${o ? 'busy' : ''}" data-tbl="${esc(t.label)}" aria-label="${esc(t.label)}, ${o ? esc(tr('occupied, {total}, {minutes} minutes', { total: money(orderBill(o).total), minutes: minutesSince(o.createdAt, now) })) : hb ? esc(tr('booked for {name} at {time}', { name: hb.customerName, time: whenText(hb.reservedAt) })) : esc(tr('free, seats {capacity}', { capacity: t.capacity }))}">
-          <b>${esc(t.label)}</b><small>${o ? `${money(orderBill(o).total)} &middot; ${tr('{minutes} min', { minutes: minutesSince(o.createdAt, now) })}` : hb ? tr('Booked {time}', { time: new Date(hb.reservedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) }) : tr('Free · {capacity} seats', { capacity: t.capacity })}</small>
+          ${tableIcon(t.shape)}<b>${esc(t.label)}</b><small>${o ? `${money(orderBill(o).total)} &middot; ${tr('{minutes} min', { minutes: minutesSince(o.createdAt, now) })}` : hb ? tr('Booked {time}', { time: new Date(hb.reservedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) }) : tr('Free · {capacity} seats', { capacity: t.capacity })}</small>
           ${S.editTables && local ? `<span class="mini" data-deltbl="${esc(t.id)}" role="button" aria-label="${esc(tr('Remove table {label}', { label: t.label }))}">&times;</span>` : ''}</button>`;
       }).join('') || '<p class="mute">No tables in this section.</p>'}
         ${local ? `<button class="tbl add" data-addtbl="${esc(f.id)}"><b>+ Table</b></button><button class="tbl add" data-addmany="${esc(f.id)}"><b>+ Several</b></button>` : ''}</div>`).join('')
@@ -2159,10 +2161,10 @@ async function viewTables() {
   document.querySelectorAll('[data-addtbl]').forEach(
     (b) =>
       (b.onclick = () =>
-        openSheet(`<header><h2>Add a table</h2><button class="x" data-close aria-label="Close">&times;</button></header><div class="body"><label for="tn">Table name or number</label><input id="tn" placeholder="T1"><label for="tc">Seats</label><input id="tc" type="number" inputmode="numeric" value="4"></div><footer><button class="btn" id="ok">Add</button></footer>`, (p) => {
+        openSheet(`<header><h2>Add a table</h2><button class="x" data-close aria-label="Close">&times;</button></header><div class="body"><label for="tn">Table name or number</label><input id="tn" placeholder="T1"><label for="tc">Seats</label><input id="tc" type="number" inputmode="numeric" value="4">${shapeField('tsh')}</div><footer><button class="btn" id="ok">Add</button></footer>`, (p) => {
           p.querySelector('#ok').onclick = async () => {
             try {
-              S.snap = await addTable(S.snap, b.dataset.addtbl, { label: p.querySelector('#tn').value, capacity: p.querySelector('#tc').value });
+              S.snap = await addTable(S.snap, b.dataset.addtbl, { label: p.querySelector('#tn').value, capacity: p.querySelector('#tc').value, shape: p.querySelector('#tsh').value });
               S.note = null;
               closeSheet();
               viewTables();
@@ -2181,6 +2183,7 @@ async function viewTables() {
           <label for="mf">Start at number</label><input id="mf" type="number" inputmode="numeric" value="1" min="0">
           <label for="mc">How many tables</label><input id="mc" type="number" inputmode="numeric" value="10" min="1" max="100">
           <label for="ms">Seats on each</label><input id="ms" type="number" inputmode="numeric" value="4" min="1" max="50">
+          ${shapeField('msh')}
           <p class="note" id="mpre" role="status"></p></div><footer><button class="btn" id="ok">Add tables</button></footer>`, (p) => {
           const pre = () => {
             try {
@@ -2197,7 +2200,7 @@ async function viewTables() {
           p.querySelector('#ok').onclick = async () => {
             if (!pre()) return;
             try {
-              S.snap = await addTables(S.snap, b.dataset.addmany, { prefix: p.querySelector('#mp').value, from: p.querySelector('#mf').value, count: p.querySelector('#mc').value, capacity: p.querySelector('#ms').value });
+              S.snap = await addTables(S.snap, b.dataset.addmany, { prefix: p.querySelector('#mp').value, from: p.querySelector('#mf').value, count: p.querySelector('#mc').value, capacity: p.querySelector('#ms').value, shape: p.querySelector('#msh').value });
               S.note = null;
               closeSheet();
               viewTables();

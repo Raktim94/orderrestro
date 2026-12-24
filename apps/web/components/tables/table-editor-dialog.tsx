@@ -27,7 +27,7 @@ import {
   useUpdateTable,
   type RestaurantTable,
 } from "@/hooks/use-tables";
-import { tableSideFor } from "./table-visual";
+import { tableSizeFor } from "./table-visual";
 import { ApiError } from "@/lib/api";
 
 export function TableEditorDialog({
@@ -83,7 +83,7 @@ export function TableEditorDialog({
         return;
       }
       bulkCreateTables.mutate(
-        { floorId, numbers: bulkNumbers, capacity: Number(capacity) || 1, shape, width: tableSideFor(Number(capacity) || 1), height: tableSideFor(Number(capacity) || 1) },
+        { floorId, numbers: bulkNumbers, capacity: Number(capacity) || 1, shape, ...tableSizeFor(shape, Number(capacity) || 1) },
         {
           onSuccess: () => {
             toast.success(t("{count} tables added", { count: bulkNumbers.length }));
@@ -120,7 +120,7 @@ export function TableEditorDialog({
 
     createTable.mutate(
       // The server moves it to the first free spot on the floor.
-      { floorId, ...dto, posX: 20, posY: 20, width: tableSideFor(dto.capacity), height: tableSideFor(dto.capacity), rotation: 0 },
+      { floorId, ...dto, posX: 20, posY: 20, ...tableSizeFor(shape, dto.capacity), rotation: 0 },
       {
         onSuccess: () => {
           toast.success(t("Table {number} added", { number }));

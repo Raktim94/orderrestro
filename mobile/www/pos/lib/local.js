@@ -4,7 +4,7 @@
 // server's dishes by name and sent (see remapSalesToServer).
 import { currencyCode, supportsUpi } from './money.js';
 import { menuMatchFailure, menuMismatchReason } from './menu-match-i18n.js';
-import { planTables } from './tables.js';
+import { planTables, tableShape } from './tables.js';
 import { makeBackupKey } from './backup-crypto.js';
 import { expenses, kv, kots, newId, orders, refunds, replaceEverything, sales, shifts } from './store.js';
 
@@ -355,7 +355,7 @@ export async function addSection(snap, name) {
   return saveSnap(snap);
 }
 
-export async function addTable(snap, floorId, { label, capacity }) {
+export async function addTable(snap, floorId, { label, capacity, shape }) {
   label = String(label || '').trim();
   capacity = Number(capacity || 4);
   if (!label) throw new Error('Enter a table name or number.');
@@ -363,18 +363,18 @@ export async function addTable(snap, floorId, { label, capacity }) {
   if (allTables(snap).some((t) => t.label.toLowerCase() === label.toLowerCase())) throw new Error('A table with that name already exists.');
   const floor = snap.floors.find((f) => f.id === floorId);
   if (!floor) throw new Error('Choose a section first.');
-  floor.tables.push({ id: `loc-${newId()}`, label, capacity });
+  floor.tables.push({ id: `loc-${newId()}`, label, capacity, shape: tableShape(shape) });
   return saveSnap(snap);
 }
 
 /** Several tables at once (T1..T10). Checks every name first, so either all are added or none. */
-export async function addTables(snap, floorId, { prefix, from, count, capacity }) {
+export async function addTables(snap, floorId, { prefix, from, count, capacity, shape }) {
   capacity = Number(capacity || 4);
   if (!Number.isInteger(capacity) || capacity < 1 || capacity > 50) throw new Error('Seats must be a whole number from 1 to 50.');
   const floor = snap.floors.find((f) => f.id === floorId);
   if (!floor) throw new Error('Choose a section first.');
   const labels = planTables({ existing: allTables(snap).map((t) => t.label), prefix, from, count });
-  for (const label of labels) floor.tables.push({ id: `loc-${newId()}`, label, capacity });
+  for (const label of labels) floor.tables.push({ id: `loc-${newId()}`, label, capacity, shape: tableShape(shape) });
   return saveSnap(snap);
 }
 

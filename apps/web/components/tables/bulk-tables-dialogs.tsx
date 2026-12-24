@@ -11,15 +11,11 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { type RestaurantTable, useBulkCreateTables, useBulkDeleteTables, useBulkUpdateTables } from "@/hooks/use-tables";
 import { ApiError } from "@/lib/api";
-import { tableSideFor } from "./table-visual";
+import { tableSizeFor } from "./table-visual";
 import { toast } from "@/lib/toast";
 
 export const SHAPE_LABEL: Record<TableShape, string> = {
   square: "Square", round: "Round", rect: "Rectangle", booth: "Booth", counter: "Counter / bar seat", other: "Other",
-};
-
-const SIZE: Record<TableShape, [number, number]> = {
-  square: [80, 80], round: [80, 80], rect: [120, 70], booth: [140, 70], counter: [60, 40], other: [80, 80],
 };
 
 /** Create several tables at once: numbering pattern, seats, shape, size, a grid, and a preview before saving. */
@@ -40,8 +36,7 @@ export function CreateTablesDialog({ branchId, floorId, floorName, existing }: {
   const n = Math.min(100, Math.max(0, Number(count) || 0));
   const numbers = n > 0 ? generateTableNumbers(prefix, Number(start) || 0, n, Number(pad) || 0) : [];
   const clashes = numbers.filter((x) => existing.includes(x));
-  const side = tableSideFor(Number(seats) || 2);
-  const [w, h] = shape === "square" || shape === "round" || shape === "other" ? [side, side] : SIZE[shape];
+  const { width: w, height: h } = tableSizeFor(shape, Number(seats) || 2);
 
   const save = () => {
     setError(null);
