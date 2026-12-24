@@ -1,26 +1,14 @@
+import { tableRectsOverlap, type TableRect } from '@nodedr-restaurant/types';
+
 // Where a new table goes on a floor plan so it never lands on top of one that
 // is already there. Cells follow the same 20px-gutter grid the bulk creator uses.
-export interface Rect {
-  posX: number;
-  posY: number;
-  width: number;
-  height: number;
-}
+export type Rect = TableRect;
 
 const GUTTER = 20;
 
-function overlaps(a: Rect, b: Rect): boolean {
-  return (
-    a.posX < b.posX + b.width &&
-    b.posX < a.posX + a.width &&
-    a.posY < b.posY + b.height &&
-    b.posY < a.posY + a.height
-  );
-}
-
 /** True when `rect` sits on top of any of `others`. */
 export function overlapsAny(rect: Rect, others: Rect[]): boolean {
-  return others.some((o) => overlaps(rect, o));
+  return others.some((o) => tableRectsOverlap(rect, o));
 }
 
 /**

@@ -1,7 +1,7 @@
 "use client";
 
 import { useI18n } from "@/lib/i18n/context";
-import { Pencil, Trash2, Users } from "lucide-react";
+import { Pencil, Trash2 } from "lucide-react";
 import { useRef, useState } from "react";
 import { toast } from "@/lib/toast";
 import { Button } from "@/components/ui/button";
@@ -12,14 +12,19 @@ import {
 } from "@/hooks/use-tables";
 import { ApiError } from "@/lib/api";
 import { cn } from "@/lib/utils";
-import { TableShapeIcon } from "./table-shape-icon";
+import { tableRectsOverlap } from "@nodedr-restaurant/types";
+import { FLOOR_SCALE, TableVisual } from "./table-visual";
+
+const NUDGE: Record<string, [number, number]> = { ArrowLeft: [-10, 0], ArrowRight: [10, 0], ArrowUp: [0, -10], ArrowDown: [0, 10] };
 
 export function EditableTableTile({
   table,
+  others,
   branchId,
   onEdit,
 }: {
   table: RestaurantTable;
+  others: RestaurantTable[];
   branchId: string | null;
   onEdit: () => void;
 }) {
@@ -33,42 +38,59 @@ export function EditableTableTile({
 
   const posX = dragPos?.x ?? table.posX;
   const posY = dragPos?.y ?? table.posY;
+  const overlapping = others.some((o) => tableRectsOverlap({ ...table, posX, posY }, o));
+  const label = table.name ?? t("Table {number}", { number: table.number });
+
+  // The dragged position stays on screen until the server has answered, so the table does not jump back and forth.
+  const save = (x: number, y: number) => {
+    if (others.some((o) => tableRectsOverlap({ ...table, posX: x, posY: y }, o))) {
+      toast.error(t("Tables cannot overlap. Move it to a free space."));
+      setDragPos(null);
+      return;
+    }
+    setDragPos({ x, y });
+    void updateLayout
+      .mutateAsync([{ id: table.id, posX: x, posY: y, width: table.width, height: table.height, rotation: table.rotation }])
+      .catch((err: unknown) => toast.error(err instanceof ApiError ? err.message : t("Could not save position")))
+      .finally(() => setDragPos(null));
+  };
 
   const onPointerDown = (e: React.PointerEvent) => {
-    if ((e.target as HTMLElement).closest("button")) return;
+    if ((e.target as HTMLElement).closest("button") || updateLayout.isPending) return;
     e.currentTarget.setPointerCapture(e.pointerId);
     dragStart.current = { pointerX: e.clientX, pointerY: e.clientY, posX: table.posX, posY: table.posY };
   };
 
-  const onPointerMove = (e: React.PointerEvent) => {
-    if (!dragStart.current) return;
-    const { pointerX, pointerY, posX: startX, posY: startY } = dragStart.current;
-    setDragPos({
-      x: Math.max(0, startX + (e.clientX - pointerX)),
-      y: Math.max(0, startY + (e.clientY - pointerY)),
-    });
+  const dragged = (e: React.PointerEvent) => {
+    const start = dragStart.current!;
+    return {
+      x: Math.max(0, Math.round(start.posX + (e.clientX - start.pointerX) / FLOOR_SCALE)),
+      y: Math.max(0, Math.round(start.posY + (e.clientY - start.pointerY) / FLOOR_SCALE)),
+    };
   };
 
-  const onPointerUp = () => {
-    if (!dragStart.current || !dragPos) {
-      dragStart.current = null;
-      return;
-    }
+  const onPointerMove = (e: React.PointerEvent) => {
+    if (dragStart.current) setDragPos(dragged(e));
+  };
+
+  const onPointerUp = (e: React.PointerEvent) => {
+    if (!dragStart.current) return;
+    const { x, y } = dragged(e);
     dragStart.current = null;
-    updateLayout.mutate(
-      [
-        {
-          id: table.id,
-          posX: dragPos.x,
-          posY: dragPos.y,
-          width: table.width,
-          height: table.height,
-          rotation: table.rotation,
-        },
-      ],
-      { onError: (err) => toast.error(err instanceof ApiError ? err.message : t("Could not save position")) },
-    );
+    if (x !== table.posX || y !== table.posY) save(x, y);
+    else setDragPos(null);
+  };
+
+  const onPointerCancel = () => {
+    dragStart.current = null;
     setDragPos(null);
+  };
+
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    const step = NUDGE[e.key];
+    if (!step || e.target !== e.currentTarget) return;
+    e.preventDefault();
+    if (!updateLayout.isPending) save(Math.max(0, posX + step[0]), Math.max(0, posY + step[1]));
   };
 
   const handleDelete = (e: React.MouseEvent) => {
@@ -84,17 +106,19 @@ export function EditableTableTile({
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
+      onPointerCancel={onPointerCancel}
+      onKeyDown={onKeyDown}
+      tabIndex={0}
+      role="group"
+      aria-label={t("Edit table {name}", { name: label })}
+      data-overlap={overlapping || undefined}
       className={cn(
-        "absolute flex cursor-grab touch-none flex-col items-center justify-center gap-1 rounded-2xl border-2 border-dashed border-primary/40 bg-primary/5 text-xs font-medium text-foreground shadow-sm active:cursor-grabbing",
+        "absolute cursor-grab touch-none select-none rounded-2xl outline-1 outline-dashed outline-border focus-visible:outline-2 focus-visible:outline-primary active:z-10 active:cursor-grabbing",
+        overlapping && "bg-destructive/10 outline-2 outline-destructive",
       )}
-      style={{ left: posX, top: posY, width: table.width, height: table.height }}
+      style={{ left: posX * FLOOR_SCALE, top: posY * FLOOR_SCALE, width: table.width * FLOOR_SCALE, height: table.height * FLOOR_SCALE }}
     >
-      <TableShapeIcon shape={table.shape} capacity={table.capacity} className="h-6 w-6" />
-      <span className="text-sm font-semibold">{table.name ?? `T${table.number}`}</span>
-      <span className="flex items-center gap-1 text-[11px] opacity-80">
-        <Users className="h-3 w-3" />
-        {table.capacity}
-      </span>
+      <TableVisual table={table} />
       <div className="absolute -top-3 right-1 flex gap-1">
         <Button
           variant="secondary"

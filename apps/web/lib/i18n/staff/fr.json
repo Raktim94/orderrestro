@@ -770,6 +770,7 @@
   "Could not save": "Impossible d’enregistrer",
   "Could not save combo components": "Impossible d’enregistrer les articles de la formule",
   "Could not save inventory tracking": "Impossible d’enregistrer le paramétrage du suivi des stocks",
+  "Tables cannot overlap. Move it to a free space.": "Les tables ne peuvent pas se chevaucher. Déplacez-la vers un espace libre.",
   "Could not save position": "Impossible d’enregistrer la position",
   "Could not save printer settings": "Impossible d’enregistrer les paramètres de l’imprimante",
   "Could not save the address": "Impossible d’enregistrer l’adresse",

@@ -11,6 +11,7 @@ import { EditableTableTile } from "@/components/tables/editable-table-tile";
 import { RenameFloorDialog } from "@/components/tables/rename-floor-dialog";
 import { TableEditorDialog } from "@/components/tables/table-editor-dialog";
 import { TableTile } from "@/components/tables/table-tile";
+import { FLOOR_SCALE, STATUS_ICONS } from "@/components/tables/table-visual";
 import { WaitlistPanel } from "@/components/tables/waitlist-panel";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -66,18 +67,19 @@ export default function TablesPage() {
   const allTables = floors?.flatMap((f) => f.tables) ?? [];
   const availableTables = allTables.filter((t) => t.status === "AVAILABLE");
 
-  const canvasWidth = activeFloor
-    ? Math.max(600, ...activeFloor.tables.map((t) => t.posX + t.width + 40))
-    : 600;
-  const canvasHeight = activeFloor
-    ? Math.max(320, ...activeFloor.tables.map((t) => t.posY + t.height + 40))
-    : 320;
+  // The editor keeps spare room to the right and below so a table can be dragged into free space.
+  const margin = editMode ? 240 : 24;
+  const extent = (size: "width" | "height", pos: "posX" | "posY") =>
+    Math.max(0, ...(activeFloor?.tables.map((t) => (t[pos] + t[size]) * FLOOR_SCALE) ?? []));
+  const canvasWidth = Math.max(600, extent("width", "posX") + margin);
+  const canvasHeight = Math.max(320, extent("height", "posY") + margin);
 
-  const contentWidth = activeFloor
-    ? Math.max(1, ...activeFloor.tables.map((t) => t.posX + t.width + 16))
-    : canvasWidth;
+  // Phones shrink the plan to fit, but never so far that labels stop being readable; past that it scrolls.
+  const contentWidth = Math.max(1, extent("width", "posX") + 16);
   const fitScale =
-    !editMode && availableWidth > 0 && availableWidth < contentWidth ? availableWidth / contentWidth : 1;
+    !editMode && availableWidth > 0 && availableWidth < contentWidth
+      ? Math.max(0.75, availableWidth / contentWidth)
+      : 1;
 
   const openAddTable = () => {
     setEditorTable(null);
@@ -122,8 +124,8 @@ export default function TablesPage() {
       ) : !branchId ? (
         <BranchNotice />
       ) : floors && floors.length > 0 ? (
-        <div className="grid grid-cols-1 gap-6 xl:grid-cols-[1fr_320px]">
-          <div className="flex flex-col gap-4">
+        <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
+          <div className="flex min-w-0 flex-col gap-4">
             <div className="flex min-w-0 flex-wrap items-center gap-2 [&_button]:max-sm:min-h-10">
               {(floors.length > 1 || editMode) && (
                 <ResponsiveTabs
@@ -161,7 +163,7 @@ export default function TablesPage() {
                 className="relative"
                 style={
                   fitScale < 1
-                    ? { width: availableWidth, height: (canvasHeight - 40) * fitScale + 24 }
+                    ? { width: contentWidth * fitScale, height: canvasHeight * fitScale }
                     : { width: canvasWidth, height: canvasHeight, minWidth: "100%" }
                 }
               >
@@ -174,6 +176,7 @@ export default function TablesPage() {
                     <EditableTableTile
                       key={table.id}
                       table={table}
+                      others={activeFloor.tables.filter((o) => o.id !== table.id)}
                       branchId={branchId}
                       onEdit={() => openEditTable(table)}
                     />
@@ -184,10 +187,10 @@ export default function TablesPage() {
                       allTables={allTables}
                       branchId={branchId}
                       style={{
-                        left: table.posX,
-                        top: table.posY,
-                        width: table.width,
-                        height: table.height,
+                        left: table.posX * FLOOR_SCALE,
+                        top: table.posY * FLOOR_SCALE,
+                        width: table.width * FLOOR_SCALE,
+                        height: table.height * FLOOR_SCALE,
                       }}
                     />
                   ),
@@ -202,10 +205,10 @@ export default function TablesPage() {
             </Card>
 
             <div className="flex flex-wrap gap-4 text-xs text-muted-foreground">
-              <Legend color="bg-success" label={translate("Available")} />
-              <Legend color="bg-primary" label={translate("Occupied")} />
-              <Legend color="bg-warning" label={translate("Reserved")} />
-              <Legend color="bg-muted-foreground" label={translate("Cleaning / out of service")} />
+              <Legend color="text-success" icon={STATUS_ICONS.AVAILABLE} label={translate("Available")} />
+              <Legend color="text-primary" icon={STATUS_ICONS.OCCUPIED} label={translate("Occupied")} />
+              <Legend color="text-warning" icon={STATUS_ICONS.RESERVED} label={translate("Reserved")} />
+              <Legend color="text-muted-foreground" icon={STATUS_ICONS.CLEANING} label={translate("Cleaning / out of service")} />
             </div>
           </div>
 
@@ -236,10 +239,10 @@ export default function TablesPage() {
   );
 }
 
-function Legend({ color, label }: { color: string; label: string }) {
+function Legend({ color, icon: Icon, label }: { color: string; icon: React.ElementType; label: string }) {
   return (
     <div className="flex items-center gap-1.5">
-      <span className={`h-2.5 w-2.5 rounded-full ${color}`} />
+      <Icon className={`h-3.5 w-3.5 ${color}`} aria-hidden />
       {label}
     </div>
   );

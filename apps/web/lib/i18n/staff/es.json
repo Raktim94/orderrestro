@@ -769,6 +769,7 @@
   "Could not save": "No se ha podido guardar",
   "Could not save combo components": "No se ha podido guardar los artículos del menú combinado",
   "Could not save inventory tracking": "No se ha podido guardar la configuración del inventario",
+  "Tables cannot overlap. Move it to a free space.": "Las mesas no pueden superponerse. Muévala a un espacio libre.",
   "Could not save position": "No se ha podido guardar la posición",
   "Could not save printer settings": "No se ha podido guardar los ajustes de la impresora",
   "Could not save the address": "No se ha podido guardar la dirección",

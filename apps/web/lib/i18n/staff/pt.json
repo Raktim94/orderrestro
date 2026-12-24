@@ -770,6 +770,7 @@
   "Could not save": "Não foi possível salvar",
   "Could not save combo components": "Não foi possível salvar os itens do combo",
   "Could not save inventory tracking": "Não foi possível salvar a configuração de controle de estoque",
+  "Tables cannot overlap. Move it to a free space.": "As mesas não podem se sobrepor. Mova para um espaço livre.",
   "Could not save position": "Não foi possível salvar a posição",
   "Could not save printer settings": "Não foi possível salvar as configurações da impressora",
   "Could not save the address": "Não foi possível salvar o endereço",

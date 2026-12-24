@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { type RestaurantTable, useBulkCreateTables, useBulkDeleteTables, useBulkUpdateTables } from "@/hooks/use-tables";
 import { ApiError } from "@/lib/api";
+import { tableSideFor } from "./table-visual";
 import { toast } from "@/lib/toast";
 
 export const SHAPE_LABEL: Record<TableShape, string> = {
@@ -39,7 +40,8 @@ export function CreateTablesDialog({ branchId, floorId, floorName, existing }: {
   const n = Math.min(100, Math.max(0, Number(count) || 0));
   const numbers = n > 0 ? generateTableNumbers(prefix, Number(start) || 0, n, Number(pad) || 0) : [];
   const clashes = numbers.filter((x) => existing.includes(x));
-  const [w, h] = SIZE[shape];
+  const side = tableSideFor(Number(seats) || 2);
+  const [w, h] = shape === "square" || shape === "round" || shape === "other" ? [side, side] : SIZE[shape];
 
   const save = () => {
     setError(null);
