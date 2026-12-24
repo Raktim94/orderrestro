@@ -14,6 +14,7 @@ import { ApiError } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { tableRectsOverlap } from "@nodedr-restaurant/types";
 import { FLOOR_SCALE, TableVisual } from "./table-visual";
+import { useConfirm } from "@/components/ui/confirm-dialog";
 
 const NUDGE: Record<string, [number, number]> = { ArrowLeft: [-10, 0], ArrowRight: [10, 0], ArrowUp: [0, -10], ArrowDown: [0, 10] };
 
@@ -28,6 +29,7 @@ export function EditableTableTile({
   branchId: string | null;
   onEdit: () => void;
 }) {
+  const { confirm, dialog } = useConfirm();
   const { t } = useI18n();
   const updateLayout = useUpdateTableLayout(branchId);
   const deleteTable = useDeleteTable(branchId);
@@ -95,13 +97,19 @@ export function EditableTableTile({
 
   const handleDelete = (e: React.MouseEvent) => {
     e.stopPropagation();
-    if (!confirm(t("Delete {value}?", { value: table.name ?? t("Table {number}", { number: table.number }) }))) return;
-    deleteTable.mutate(table.id, {
-      onError: (err) => toast.error(err instanceof ApiError ? err.message : t("Could not delete table")),
+    confirm({
+      title: t("Delete {value}?", { value: table.name ?? t("Table {number}", { number: table.number }) }),
+      destructive: true,
+      confirmLabel: t("Delete"),
+      onConfirm: () => deleteTable.mutate(table.id, {
+        onError: (err) => toast.error(err instanceof ApiError ? err.message : t("Could not delete table")),
+      }),
     });
   };
 
   return (
+    <>
+    {dialog}
     <div
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
@@ -143,5 +151,6 @@ export function EditableTableTile({
         </Button>
       </div>
     </div>
+    </>
   );
 }

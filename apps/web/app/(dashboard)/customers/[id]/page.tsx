@@ -19,8 +19,10 @@ import { QueryError } from "@/components/ui/query-error";
 import { useBranch } from "@/hooks/use-branch";
 import { useCustomer, useDeleteCustomer } from "@/hooks/use-customers";
 import { ApiError } from "@/lib/api";
+import { useConfirm } from "@/components/ui/confirm-dialog";
 
 export default function CustomerDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  const { confirm, dialog } = useConfirm();
   const fmt = useStaffFormat();
   const { t } = useI18n();
   const { id } = use(params);
@@ -39,14 +41,20 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ id: s
   }
 
   const onDelete = () => {
-    if (!confirm(t("Delete {value}? This cannot be undone.", { value: customer.name ?? t("this customer") }))) return;
-    deleteCustomer.mutate(customer.id, {
-      onSuccess: () => {
-        toast.success(t("{value} deleted", { value: customer.name ?? t("Customer") }));
-        router.replace("/customers");
+    confirm({
+      title: t("Delete {value}? This cannot be undone.", { value: customer.name ?? t("this customer") }),
+      destructive: true,
+      confirmLabel: t("Delete"),
+      onConfirm: () => {
+        deleteCustomer.mutate(customer.id, {
+          onSuccess: () => {
+            toast.success(t("{value} deleted", { value: customer.name ?? t("Customer") }));
+            router.replace("/customers");
+          },
+          onError: (err) =>
+            toast.error(err instanceof ApiError ? err.message : t("Could not delete customer")),
+        });
       },
-      onError: (err) =>
-        toast.error(err instanceof ApiError ? err.message : t("Could not delete customer")),
     });
   };
 
@@ -192,6 +200,7 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ id: s
           onClose={() => setIsMerging(false)}
         />
       )}
+      {dialog}
     </div>
   );
 }

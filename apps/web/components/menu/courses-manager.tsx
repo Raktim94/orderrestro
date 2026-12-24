@@ -9,11 +9,13 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useCourses, useCreateCourse, useDeleteCourse, useUpdateCourse } from "@/hooks/use-menu";
+import { useConfirm } from "@/components/ui/confirm-dialog";
 
 // Courses (Starters, Mains, Desserts...) for course pacing: kitchen
 // tickets for later courses start on hold until fired. Managed here;
 // assigned per item (default course) or per cart line at the till.
 export function CoursesManagerDialog({ branchId }: { branchId: string | null }) {
+  const { confirm, dialog } = useConfirm();
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
@@ -69,10 +71,14 @@ export function CoursesManagerDialog({ branchId }: { branchId: string | null }) 
                   size="sm"
                   className="text-destructive hover:bg-destructive/10"
                   onClick={() => {
-                    if (!confirm(t("Delete the \"{name}\" course? This cannot be undone.", { name: c.name }))) return;
-                    deleteCourse.mutate(c.id, {
+                    confirm({
+                    title: t("Delete the \"{name}\" course? This cannot be undone.", { name: c.name }),
+                    destructive: true,
+                    confirmLabel: t("Delete"),
+                    onConfirm: () => deleteCourse.mutate(c.id, {
                       onSuccess: () => toast.success(t("\"{name}\" deleted", { name: c.name })),
                       onError: (e) => onError(e, t("Could not delete the course")),
+                    }),
                     });
                   }}
                 >
@@ -125,6 +131,7 @@ export function CoursesManagerDialog({ branchId }: { branchId: string | null }) 
             {t("Add course")}
           </Button>
         </form>
+        {dialog}
       </DialogContent>
     </Dialog>
   );
