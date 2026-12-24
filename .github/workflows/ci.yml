@@ -270,6 +270,7 @@ jobs:
           node mobile/test/menu-pause.chrome.cjs
           node mobile/test/allergens.chrome.cjs
           node mobile/test/regional.chrome.cjs
+          node mobile/test/staff-money.chrome.cjs
 
   # The one status to require in branch protection. It passes when every job succeeded, or when the heavy jobs
   # were skipped on purpose (documentation-only pull request). A failure, a cancellation, or a failed change

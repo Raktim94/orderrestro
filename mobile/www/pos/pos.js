@@ -2,7 +2,7 @@ import { offlineAllergens, allergenMessages } from './lib/allergens.js';
 // OrderRestro standalone POS. Opens with no connection, sells from the menu
 // saved on this phone, prints, and sends the sales to the restaurant server
 // whenever it can. Plain DOM + modules: nothing here needs a build step.
-import { computeBill, round2, settle, upiLink } from './lib/bill.js';
+import { computeBill, round2, settle, upiLink, discountLimit } from './lib/bill.js';
 import { dayOf, daysAgo, storedZone, today } from './lib/calendar.js';
 import { currencyCode, formatMoney, saleCurrency, supportsUpi } from './lib/money.js';
 import { setupLanguage, setupText } from './lib/setup-language.js';
@@ -219,7 +219,7 @@ const qtyOf = (itemId) => [...S.cart.values()].filter((l) => l.item.id === itemI
 const billOf = (extra = {}) =>
   computeBill(
     cartLines().map((l) => ({ price: l.item.price, quantity: l.qty, taxRate: l.item.taxRate })),
-    { taxMode: S.snap.branch.taxMode, discountPercent: S.discountPercent, discountFlat: S.discountFlat || 0, serviceChargePct: S.serviceCharge && can('offlineOptions') ? S.scPct : 0, ...extra },
+    { taxMode: S.snap.branch.taxMode, discountPercent: S.discountPercent, discountFlat: S.discountFlat || 0, discountFlatBase: S.discountFlatBase || 0, maxDiscountPercent: S.snap.restaurant.maxManualDiscountPercent, serviceChargePct: S.serviceCharge && can('offlineOptions') ? S.scPct : 0, ...extra },
   );
 const cartCount = () => cartLines().reduce((n, l) => n + l.qty, 0);
 
@@ -249,8 +249,8 @@ function saleFrom(localNumber, bill, payments, change, currency = S.snap.restaur
     ...(S.customer.phone || S.customer.name ? { customer: { name: S.customer.name.trim(), phone: S.customer.phone.trim() } } : {}),
     ...(S.who ? { staffId: S.who.id, staffName: S.who.name, ...(S.who.serverId ? { staffServerId: S.who.serverId } : {}) } : {}),
     discountPercent: S.discountPercent || 0,
-    ...(S.discountFlat > 0 ? { discountFlat: S.discountFlat } : {}),
-    discountReason: S.discountPercent > 0 || S.discountFlat > 0 ? S.discountReason.trim() : '',
+    ...(bill.discountFlat > 0 ? { discountFlat: bill.discountFlat } : {}),
+    discountReason: S.discountPercent > 0 || bill.discountFlat > 0 ? S.discountReason.trim() : '',
     taxMode: S.snap.branch.taxMode || 'INCLUSIVE',
     bill: { subtotal: bill.subtotal, discountAmount: bill.discountAmount, serviceCharge: bill.serviceCharge || 0, tax: bill.tax, total: bill.total },
     payments,
@@ -291,6 +291,7 @@ async function persistOrder() {
   o.tableLabel = S.type === 'DINE_IN' ? S.table || '' : '';
   o.discountPercent = S.discountPercent || 0;
   o.discountFlat = S.discountFlat || 0;
+  o.discountFlatBase = S.discountFlatBase || 0;
   o.discountReason = S.discountReason || '';
   o.serviceCharge = !!S.serviceCharge;
   o.customer = S.customer.name || S.customer.phone ? { ...S.customer } : undefined;
@@ -304,6 +305,7 @@ function resetCart() {
   S.orderId = null;
   S.discountPercent = 0;
   S.discountFlat = 0;
+  S.discountFlatBase = 0;
   S.discountReason = '';
   S.table = '';
   S.type = 'TAKEAWAY';
@@ -326,6 +328,7 @@ function loadOrder(o) {
   S.table = o.tableLabel || '';
   S.discountPercent = o.discountPercent || 0;
   S.discountFlat = o.discountFlat || 0;
+  S.discountFlatBase = o.discountFlatBase || 0;
   S.discountReason = o.discountReason || '';
   kv.set('currentOrderId', o.id);
 }
@@ -339,7 +342,7 @@ async function restoreCurrent() {
 const orderBill = (o) =>
   computeBill(
     o.items.filter((l) => l.qty > 0).map((l) => ({ price: l.price, quantity: l.qty, taxRate: l.taxRate })),
-    { taxMode: S.snap.branch.taxMode, discountPercent: o.discountPercent || 0, discountFlat: o.discountFlat || 0, serviceChargePct: o.serviceCharge && can('offlineOptions') ? S.scPct : 0 },
+    { taxMode: S.snap.branch.taxMode, discountPercent: o.discountPercent || 0, discountFlat: o.discountFlat || 0, discountFlatBase: o.discountFlatBase || 0, maxDiscountPercent: S.snap.restaurant.maxManualDiscountPercent, serviceChargePct: o.serviceCharge && can('offlineOptions') ? S.scPct : 0 },
   );
 
 /** Move to another order (or a fresh one), keeping the current one saved. */
@@ -415,7 +418,8 @@ async function reprintLastKot(mode = 'bt') {
   const k = mine[0];
   if (!k) return toast('There is no KOT for this order yet.');
   if (mode === 'bt' && !savedPrinter()) await choosePrinter();
-  k.print = mode === 'pdf' ? await printKotPdf(k, { reprint: true }) : await printKot(k, { reprint: true });
+  const reprint = k.print === 'printed' || k.print === 'pdf'; // a ticket the kitchen never got is not a reprint
+  k.print = mode === 'pdf' ? await printKotPdf(k, { reprint }) : await printKot(k, { reprint });
   await kots.put(k);
   toast(k.print === 'failed' ? 'It did not print. Check the printer.' : `KOT ${k.number} sent to print again`);
 }
@@ -709,6 +713,7 @@ function renderUnlock(message) {
   </form>`;
   $('forgot').onclick = async (e) => {
     e.preventDefault();
+    if (!(await managerOK('Erase this phone: the account, the menu and every sale on it.'))) return;
     const n = await sales.count();
     const t = prompt(`This erases the account, the menu and ${n} sale${n === 1 ? '' : 's'} on this phone, because the password cannot be recovered. Type ERASE to continue.`);
     if (t === null || t.trim().toUpperCase() !== 'ERASE') return;
@@ -1122,6 +1127,7 @@ function renderPinLock(message) {
 async function switchUser() {
   await flushPersist();
   S.who = null;
+  S.ownerUnlock = false; // the owner-password bypass ends with that person
   S.cart = new Map();
   S.orderId = null;
   S.restored = false;
@@ -1581,7 +1587,7 @@ function openCart() {
           )
           .join('')}</div>
         <label for="dp">Discount %</label><input id="dp" type="number" inputmode="decimal" min="0" max="${esc(S.snap.restaurant.maxManualDiscountPercent)}" value="${esc(S.discountPercent || '')}" placeholder="0">
-        <label for="df">Discount amount${currencyLabel()}</label><input id="df" type="number" inputmode="decimal" min="0" value="${esc(S.discountFlat || '')}" placeholder="0">
+        <label for="df">Discount amount${currencyLabel()}</label><input id="df" type="number" inputmode="decimal" min="0" value="${esc(bill.discountFlat || '')}" placeholder="0">
         ${S.discountPercent > 0 || S.discountFlat > 0 ? `<label for="dr">Reason for the discount${S.snap.restaurant.requireDiscountReason ? '' : ' (optional)'}</label><input id="dr" maxlength="200" value="${esc(S.discountReason)}" ${S.snap.restaurant.requireDiscountReason ? 'required' : ''} autocomplete="off" enterkeyhint="done">` : ''}
         ${S.scPct > 0 && can('offlineOptions') ? `<label class="chk mt"><input type="checkbox" id="sc" ${S.serviceCharge ? 'checked' : ''}> Service charge ${esc(S.scPct)}% <small class="mute">(only if the guest agrees)</small></label>` : ''}
         <div class="mt">
@@ -1667,7 +1673,7 @@ function openCart() {
     const sc = root.querySelector('#sc');
     if (sc) sc.onchange = () => ((S.serviceCharge = sc.checked), draw());
     root.querySelector('#dp').onchange = async (e) => {
-      const max = Number(S.snap.restaurant.maxManualDiscountPercent) || 100;
+      const max = discountLimit(S.snap.restaurant.maxManualDiscountPercent);
       const want = Math.min(Math.max(Number(e.target.value) || 0, 0), max);
       if (want > (S.discountPercent || 0) && !(await managerOK(tr('Give a {percent}% discount.', { percent: want })))) {
         e.target.value = S.discountPercent || '';
@@ -1678,14 +1684,17 @@ function openCart() {
     };
     root.querySelector('#df').onchange = async (e) => {
       // A flat amount may not go past the percentage limit either.
-      const max = Number(S.snap.restaurant.maxManualDiscountPercent) || 100;
-      const cap = Math.floor(billOf({ discountPercent: 0, discountFlat: 0 }).subtotal * max) / 100;
+      const max = discountLimit(S.snap.restaurant.maxManualDiscountPercent);
+      const { subtotal } = billOf();
+      const cap = Math.max(0, Math.floor(subtotal * max) / 100 - (subtotal * (S.discountPercent || 0)) / 100);
+      const applied = billOf().discountFlat; // what is on the bill now, which may be less than was once approved
       const want = Math.round(Math.min(Math.max(Number(e.target.value) || 0, 0), cap) * 100) / 100;
-      if (want > (S.discountFlat || 0) && !(await managerOK(`Take ${money(want)} off.`))) {
-        e.target.value = S.discountFlat || '';
+      if (want > applied && !(await managerOK(`Take ${money(want)} off.`))) {
+        e.target.value = applied || '';
         return;
       }
       S.discountFlat = want;
+      S.discountFlatBase = subtotal;
       draw();
     };
     const dr = root.querySelector('#dr');
@@ -1923,6 +1932,7 @@ async function openPay() {
           staffName: draft.staffName,
           staffServerId: draft.staffServerId,
           discountPercent: draft.discountPercent,
+          discountFlat: draft.discountFlat,
           discountReason: draft.discountReason,
         };
         if (payLater) updated.payLater = true;
