@@ -1031,7 +1031,7 @@ function PosPageInner() {
             {activeOrder && (
               <div
                 role="status"
-                className="mb-3 flex flex-col gap-2 rounded-xl border border-success/30 bg-success/10 p-3"
+                className="mb-3 flex flex-col gap-2 rounded-xl border border-success/30 bg-success/10 p-3 lg:[@media(max-height:860px)]:mb-2 lg:[@media(max-height:860px)]:gap-1 lg:[@media(max-height:860px)]:p-2"
               >
                 <p className="text-sm font-medium text-foreground">
                   {justSent ? translate("Order #{orderNumber} sent to kitchen", { orderNumber: activeOrder.orderNumber }) : translate("Bill #{orderNumber}", { orderNumber: activeOrder.orderNumber })}
@@ -1041,13 +1041,13 @@ function PosPageInner() {
                 </p>
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                   {orderType === "DINE_IN" && tableId && (
-                    <Button type="button" variant="outline" className="h-11" onClick={backToTable}>
+                    <Button type="button" variant="outline" className="h-11 lg:[@media(max-height:860px)]:h-9" onClick={backToTable}>
                       {translate("Back to this table")}
                     </Button>
                   )}
                   <Button
                     type="button"
-                    className={cn("h-11", !(orderType === "DINE_IN" && tableId) && "sm:col-span-2")}
+                    className={cn("h-11 lg:[@media(max-height:860px)]:h-9", !(orderType === "DINE_IN" && tableId) && "sm:col-span-2")}
                     onClick={resetForNewOrder}
                   >
                     {translate("Back to POS menu")}

@@ -54,7 +54,7 @@ interface PublicBillResponse {
 // is the only credential and resolves to one order (see PublicBillService).
 export default function PublicBillPage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = use(params);
-  const { locale } = useI18n();
+  const { locale, t } = useI18n();
   const localeTag = LOCALE_TAGS[locale];
 
   const { data, isLoading, error } = useQuery({
@@ -67,11 +67,11 @@ export default function PublicBillPage({ params }: { params: Promise<{ token: st
     return (
       <div className="flex min-h-screen flex-col items-center justify-center gap-2 bg-background px-6 text-center">
         <ReceiptText className="h-10 w-10 text-muted-foreground" />
-        <p className="text-lg font-medium text-foreground">This bill link is not available</p>
+        <p className="text-lg font-medium text-foreground">{t("This bill link is not available")}</p>
         <p className="text-sm text-muted-foreground">
           {error instanceof ApiError
             ? error.message
-            : "Ask the restaurant staff to share the bill again."}
+            : t("Ask the restaurant staff to share the bill again.")}
         </p>
       </div>
     );
@@ -121,7 +121,7 @@ export default function PublicBillPage({ params }: { params: Promise<{ token: st
           <div className="flex flex-col gap-6">
             <div className="flex items-center justify-between rounded-2xl border border-border p-4">
               <div>
-                <p className="text-sm font-medium text-foreground">Order #{order.orderNumber}</p>
+                <p className="text-sm font-medium text-foreground">{t("Order #{number}", { number: order.orderNumber })}</p>
                 <p className="text-xs text-muted-foreground">
                   {new Date(order.createdAt).toLocaleString(localeTag, { timeZone: data?.timezone })}
                   {order.table ? ` · ${order.table.label}` : ""}
@@ -134,7 +134,7 @@ export default function PublicBillPage({ params }: { params: Promise<{ token: st
                     : "rounded-full bg-success/10 px-3 py-1 text-xs font-medium text-success"
                 }
               >
-                {order.isProvisional ? "Payment pending" : "Paid"}
+                {order.isProvisional ? t("Payment pending") : t("Paid")}
               </span>
             </div>
 
@@ -142,9 +142,9 @@ export default function PublicBillPage({ params }: { params: Promise<{ token: st
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-border text-xs uppercase text-muted-foreground">
-                    <th className="px-4 py-2 text-left">Item</th>
-                    <th className="px-4 py-2 text-right">Qty</th>
-                    <th className="px-4 py-2 text-right">Amount</th>
+                    <th className="px-4 py-2 text-left">{t("Item")}</th>
+                    <th className="px-4 py-2 text-right">{t("Qty")}</th>
+                    <th className="px-4 py-2 text-right">{t("Amount")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -176,42 +176,42 @@ export default function PublicBillPage({ params }: { params: Promise<{ token: st
             </div>
 
             <div className="flex flex-col gap-1.5 rounded-2xl border border-border p-4 text-sm">
-              <Row label="Subtotal" value={money(order.subtotal)} />
+              <Row label={t("Subtotal")} value={money(order.subtotal)} />
               {order.discountAmount > 0 && (
-                <Row label="Discount" value={`- ${money(order.discountAmount)}`} />
+                <Row label={t("Discount")} value={`- ${money(order.discountAmount)}`} />
               )}
               {order.loyaltyDiscountAmount > 0 && (
                 <Row
-                  label="Loyalty"
+                  label={t("Loyalty")}
                   value={`- ${money(order.loyaltyDiscountAmount)}`}
                 />
               )}
               {order.taxAmount > 0 && (
-                <Row label="Tax" value={money(order.taxAmount)} />
+                <Row label={t("Tax")} value={money(order.taxAmount)} />
               )}
               {order.tipAmount > 0 && (
-                <Row label="Tip" value={money(order.tipAmount)} />
+                <Row label={t("Tip")} value={money(order.tipAmount)} />
               )}
               {order.deliveryAddress && (
                 <Row
-                  label="Delivery address"
+                  label={t("Delivery address")}
                   value={[order.deliveryAddress, order.deliveryPincode].filter(Boolean).join(" · ")}
                 />
               )}
               {(order.serviceChargeAmount ?? 0) > 0 && (
-                <Row label="Service charge" value={money(order.serviceChargeAmount ?? 0)} />
+                <Row label={t("Service charge")} value={money(order.serviceChargeAmount ?? 0)} />
               )}
               <div className="my-1 border-t border-border" />
               <Row
-                label={order.isProvisional ? "Total due" : "Grand total"}
+                label={order.isProvisional ? t("Total due") : t("Grand total")}
                 value={money(order.totalAmount)}
                 strong
               />
               {order.amountPaid > 0 && (
                 <>
-                  <Row label="Paid" value={money(order.amountPaid)} />
+                  <Row label={t("Paid")} value={money(order.amountPaid)} />
                   <Row
-                    label="Balance due"
+                    label={t("Balance due")}
                     value={money(order.balanceDue)}
                     strong
                   />
@@ -225,7 +225,7 @@ export default function PublicBillPage({ params }: { params: Promise<{ token: st
                 className="flex items-center justify-center gap-2 rounded-2xl bg-primary px-4 py-3 text-sm font-medium text-primary-foreground print:hidden"
               >
                 <Receipt className="h-4 w-4" />
-                Pay {money(order.balanceDue)} via {data?.qr?.label ?? "UPI"}
+                {t("Pay {amount} via {label}", { amount: money(order.balanceDue), label: data?.qr?.label ?? "UPI" })}
               </a>
             )}
             {upiUri && !upiUri.startsWith("upi:") && (
@@ -233,18 +233,18 @@ export default function PublicBillPage({ params }: { params: Promise<{ token: st
               <div className="flex flex-col items-center gap-2 rounded-2xl border border-border bg-white p-4 print:hidden">
                 <QRCodeSVG value={upiUri} size={176} level="M" marginSize={1} />
                 <p className="text-xs font-medium text-[#17251d]">
-                  Scan with your {data?.qr?.label} app · {money(order.balanceDue)}
+                  {t("Scan with your {app} app", { app: data?.qr?.label ?? "" })} · {money(order.balanceDue)}
                 </p>
                 {data?.qr?.label === "Pix" && (
                   <Button variant="outline" size="sm" onClick={() => void navigator.clipboard?.writeText(upiUri)}>
-                    Copy Pix code
+                    {t("Copy Pix code")}
                   </Button>
                 )}
               </div>
             )}
 
             <Button variant="outline" className="h-11 print:hidden" onClick={() => window.print()}>
-              Print / Save as PDF
+              {t("Print / Save as PDF")}
             </Button>
           </div>
         )}

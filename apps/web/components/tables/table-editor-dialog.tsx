@@ -27,6 +27,7 @@ import {
   useUpdateTable,
   type RestaurantTable,
 } from "@/hooks/use-tables";
+import { tableSideFor } from "./table-visual";
 import { ApiError } from "@/lib/api";
 
 export function TableEditorDialog({
@@ -82,7 +83,7 @@ export function TableEditorDialog({
         return;
       }
       bulkCreateTables.mutate(
-        { floorId, numbers: bulkNumbers, capacity: Number(capacity) || 1, shape },
+        { floorId, numbers: bulkNumbers, capacity: Number(capacity) || 1, shape, width: tableSideFor(Number(capacity) || 1), height: tableSideFor(Number(capacity) || 1) },
         {
           onSuccess: () => {
             toast.success(t("{count} tables added", { count: bulkNumbers.length }));
@@ -97,7 +98,8 @@ export function TableEditorDialog({
 
     const dto = {
       number,
-      name: name || undefined,
+      // null clears a label that was set before.
+      name: name.trim() || (isEdit ? null : undefined),
       capacity: Number(capacity) || 1,
       shape,
     };
@@ -117,7 +119,8 @@ export function TableEditorDialog({
     }
 
     createTable.mutate(
-      { floorId, ...dto, posX: 20, posY: 20, width: 80, height: 80, rotation: 0 },
+      // The server moves it to the first free spot on the floor.
+      { floorId, ...dto, posX: 20, posY: 20, width: tableSideFor(dto.capacity), height: tableSideFor(dto.capacity), rotation: 0 },
       {
         onSuccess: () => {
           toast.success(t("Table {number} added", { number }));
@@ -202,6 +205,7 @@ export function TableEditorDialog({
                     id="table-capacity"
                     type="number"
                     min="1"
+                    max="100"
                     value={capacity}
                     onChange={(e) => setCapacity(e.target.value)}
                     required
@@ -217,6 +221,7 @@ export function TableEditorDialog({
                   id="table-capacity-bulk"
                   type="number"
                   min="1"
+                  max="100"
                   value={capacity}
                   onChange={(e) => setCapacity(e.target.value)}
                   required

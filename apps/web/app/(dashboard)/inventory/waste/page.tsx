@@ -17,10 +17,11 @@ import { hasPermission, useCurrentUser } from "@/hooks/use-auth";
 import { useBranch } from "@/hooks/use-branch";
 import { csvUrl, useStockItems, useWasteAction, useWasteEntries, useWasteReport, type WasteEntry } from "@/hooks/use-stock-journal";
 import { ApiError } from "@/lib/api";
+import { addDays, localDate } from "@/lib/report-dates";
 import { toast } from "@/lib/toast";
 
 const STATUS: Record<WasteEntry["status"], string> = { POSTED: "Recorded", PENDING_APPROVAL: "Needs review", REJECTED: "Rejected", REVERSED: "Reversed" };
-const days = (n: number) => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10);
+const days = (n: number) => addDays(localDate(new Date()), -n);
 
 export default function WastePage() {
   const fmt = useStaffFormat();

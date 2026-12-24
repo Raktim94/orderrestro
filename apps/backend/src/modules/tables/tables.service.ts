@@ -17,6 +17,7 @@ import type {
   TableStatusDto,
   TableUpdateDto,
 } from '@nodedr-restaurant/types';
+import type { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { RealtimeGateway } from '../../realtime/realtime.gateway';
 
@@ -252,21 +253,38 @@ export class TablesService {
 
   async createTable(branchId: string, dto: TableDto) {
     await this.assertFloorInBranch(branchId, dto.floorId);
-    // A new table must not land on one that is already there (the editor sends
-    // the same default corner every time): move it to the first free spot.
-    const placed = await this.prisma.table.findMany({
-      where: { floorId: dto.floorId, hidden: false },
-      select: { posX: true, posY: true, width: true, height: true },
+    const table = await this.prisma.$transaction(async (tx) => {
+      // A new table must not land on one that is already there (the editor sends
+      // the same default corner every time): move it to the first free spot.
+      const placed = await this.lockedTables(tx, dto.floorId);
+      const data = { ...dto };
+      if (overlapsAny(data, placed)) {
+        const [slot] = freeSlots(placed, data, 1, 5);
+        data.posX = slot.posX;
+        data.posY = slot.posY;
+      }
+      return tx.table.create({ data });
     });
-    const data = { ...dto };
-    if (overlapsAny(data, placed)) {
-      const [slot] = freeSlots(placed, data, 1, 8);
-      data.posX = slot.posX;
-      data.posY = slot.posY;
-    }
-    const table = await this.prisma.table.create({ data });
     this.realtime.emitToBranch(branchId, 'table.updated', table);
     return table;
+  }
+
+  /**
+   * Every table on the floor, hidden ones included (the editor draws them too),
+   * after locking the floor so placements on it happen one at a time.
+   */
+  private async lockedTables(tx: Prisma.TransactionClient, floorId: string) {
+    await tx.$queryRaw`SELECT id FROM "floors" WHERE id = ${floorId} FOR UPDATE`;
+    return tx.table.findMany({
+      where: { floorId },
+      select: {
+        id: true,
+        posX: true,
+        posY: true,
+        width: true,
+        height: true,
+      },
+    });
   }
 
   async createTables(branchId: string, dto: BulkTableCreateDto) {
@@ -295,33 +313,34 @@ export class TablesService {
 
     const width = dto.width ?? 80;
     const height = dto.height ?? 80;
-    const placed = await this.prisma.table.findMany({
-      where: { floorId: dto.floorId, hidden: false },
-      select: { posX: true, posY: true, width: true, height: true },
+    const tables = await this.prisma.$transaction(async (tx) => {
+      const placed = await this.lockedTables(tx, dto.floorId);
+      const slots = freeSlots(
+        placed,
+        { width, height },
+        numbers.length,
+        dto.columns,
+      );
+      const created: Awaited<ReturnType<typeof tx.table.create>>[] = [];
+      for (const [index, number] of numbers.entries()) {
+        created.push(
+          await tx.table.create({
+            data: {
+              floorId: dto.floorId,
+              number,
+              capacity: dto.capacity,
+              shape: dto.shape,
+              color: dto.color,
+              width,
+              height,
+              posX: slots[index].posX,
+              posY: slots[index].posY,
+            },
+          }),
+        );
+      }
+      return created;
     });
-    const slots = freeSlots(
-      placed,
-      { width, height },
-      numbers.length,
-      dto.columns,
-    );
-    const tables = await this.prisma.$transaction(
-      numbers.map((number, index) =>
-        this.prisma.table.create({
-          data: {
-            floorId: dto.floorId,
-            number,
-            capacity: dto.capacity,
-            shape: dto.shape,
-            color: dto.color,
-            width: dto.width ?? 80,
-            height: dto.height ?? 80,
-            posX: slots[index].posX,
-            posY: slots[index].posY,
-          },
-        }),
-      ),
-    );
     tables.forEach((table) =>
       this.realtime.emitToBranch(branchId, 'table.updated', table),
     );
@@ -338,7 +357,7 @@ export class TablesService {
   async updateTableLayout(branchId: string, updates: TableLayoutUpdateDto[]) {
     const owned = await this.prisma.table.findMany({
       where: { id: { in: updates.map((u) => u.id) }, floor: { branchId } },
-      select: { id: true },
+      select: { id: true, floorId: true },
     });
     if (owned.length !== updates.length) {
       throw new BadRequestException(
@@ -346,11 +365,42 @@ export class TablesService {
       );
     }
 
-    const results = await this.prisma.$transaction(
-      updates.map(({ id, ...rest }) =>
-        this.prisma.table.update({ where: { id }, data: rest }),
-      ),
-    );
+    const results = await this.prisma.$transaction(async (tx) => {
+      const floorIds = [...new Set(owned.map((t) => t.floorId))].sort();
+      for (const floorId of floorIds) {
+        const current = await this.lockedTables(tx, floorId);
+        const next = current.map((t) => ({
+          ...t,
+          ...updates.find((u) => u.id === t.id),
+        }));
+        // Only tables that actually move or grow are checked, so floors saved
+        // with overlaps by older versions can still be untangled one at a time.
+        const clash = next.some((t, i) => {
+          const before = current[i];
+          const changed =
+            t.posX !== before.posX ||
+            t.posY !== before.posY ||
+            t.width !== before.width ||
+            t.height !== before.height;
+          return (
+            changed &&
+            overlapsAny(
+              t,
+              next.filter((o) => o.id !== t.id),
+            )
+          );
+        });
+        if (clash)
+          throw new ConflictException(
+            'Tables cannot overlap. Move it to a free space.',
+          );
+      }
+      const saved: Awaited<ReturnType<typeof tx.table.update>>[] = [];
+      for (const { id, ...rest } of updates) {
+        saved.push(await tx.table.update({ where: { id }, data: rest }));
+      }
+      return saved;
+    });
     this.realtime.emitToBranch(branchId, 'table.layout.updated', results);
     return results;
   }
@@ -361,7 +411,7 @@ export class TablesService {
     status: TableStatusDto,
     assignedWaiterId?: string | null,
   ) {
-    await this.assertTableInBranch(branchId, id);
+    const current = await this.assertTableInBranch(branchId, id);
     // The waiter is shown (with their name) on this branch's floor view, so it
     // must be someone who actually works here -- never a user id from another
     // restaurant. null clears it.
@@ -389,13 +439,21 @@ export class TablesService {
         );
       }
     }
-    if (status === 'AVAILABLE') {
+    // Guests must not keep ordering at a table that is free, being cleaned or closed.
+    if (
+      status === 'AVAILABLE' ||
+      status === 'CLEANING' ||
+      status === 'OUT_OF_SERVICE'
+    ) {
       await this.prisma.tableSession.updateMany({
         where: { tableId: id, status: 'ACTIVE' },
         data: {
           status: 'CLOSED',
           closedAt: new Date(),
-          closedReason: 'Table set free',
+          closedReason:
+            status === 'AVAILABLE'
+              ? 'Table set free'
+              : 'Table taken out of use',
         },
       });
     }
@@ -403,7 +461,8 @@ export class TablesService {
       where: { id },
       data: {
         status,
-        statusSince: new Date(),
+        // A repeated tap must not restart the elapsed timer.
+        ...(status !== current.status ? { statusSince: new Date() } : {}),
         // undefined leaves it alone; null clears it.
         ...(assignedWaiterId !== undefined ? { assignedWaiterId } : {}),
       },
@@ -512,6 +571,7 @@ export class TablesService {
       where: { id: tableId, floor: { branchId } },
     });
     if (!table) throw new NotFoundException('Table not found');
+    return table;
   }
 
   /** Open guest requests (call waiter / bring bill) for a branch. */

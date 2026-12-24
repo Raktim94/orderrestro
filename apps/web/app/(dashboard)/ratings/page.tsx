@@ -9,15 +9,14 @@ import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useBranch } from "@/hooks/use-branch";
 import { useRatings } from "@/hooks/use-table-sessions";
-
-const day = (d: Date) => d.toISOString().slice(0, 10);
+import { addDays, localDate } from "@/lib/report-dates";
 
 export default function RatingsPage() {
   const fmt = useStaffFormat();
   const { t } = useI18n();
   const { branchId } = useBranch();
-  const [from, setFrom] = useState(() => day(new Date(Date.now() - 29 * 864e5)));
-  const [to, setTo] = useState(() => day(new Date()));
+  const [from, setFrom] = useState(() => addDays(localDate(new Date()), -29));
+  const [to, setTo] = useState(() => localDate(new Date()));
   const { data, isLoading, isError } = useRatings(branchId, new Date(`${from}T00:00:00`).toISOString(), new Date(`${to}T23:59:59.999`).toISOString());
   const max = Math.max(1, ...(data?.distribution ?? []).map((d) => d.count));
   return (
