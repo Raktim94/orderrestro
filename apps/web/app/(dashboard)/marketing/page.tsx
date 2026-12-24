@@ -6,6 +6,7 @@ import { Download } from "lucide-react";
 import { useState } from "react";
 import { toast } from "@/lib/toast";
 import { Button } from "@/components/ui/button";
+import { useConfirm } from "@/components/ui/confirm-dialog";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -29,6 +30,7 @@ const discountText = (fmt: StaffFormat, kind: string, value: string) =>
 
 function Coupons({ branchId }: { branchId: string | null }) {
   const fmt = useStaffFormat();
+  const { confirm, dialog } = useConfirm();
   const { t } = useI18n();
   const { data, isLoading } = useCoupons(branchId);
   const { createCoupon, couponActive, deleteCoupon } = useMarketingActions(branchId);
@@ -84,7 +86,14 @@ function Coupons({ branchId }: { branchId: string | null }) {
                 <Button size="sm" variant="outline" onClick={() => couponActive.mutate({ id: c.id, isActive: !c.isActive })}>
                   {c.isActive ? t("Disable") : t("Enable")}
                 </Button>
-                <Button size="sm" variant="outline" onClick={() => confirm(t("Delete coupon {code}?", { code: c.code })) && deleteCoupon.mutate(c.id)}>
+                <Button size="sm" variant="outline" onClick={() =>
+                  confirm({
+                    title: t("Delete coupon {code}?", { code: c.code }),
+                    destructive: true,
+                    confirmLabel: t("Delete"),
+                    onConfirm: () => deleteCoupon.mutate(c.id),
+                  })
+                }>
                   {t("Delete")}
                 </Button>
               </div>
@@ -97,12 +106,14 @@ function Coupons({ branchId }: { branchId: string | null }) {
       <p className="text-xs text-muted-foreground">
         {t("Cashiers enter a code at checkout. A coupon never stacks with a happy-hour discount — the bigger one applies.")}
       </p>
+      {dialog}
     </div>
   );
 }
 
 function HappyHour({ branchId }: { branchId: string | null }) {
   const fmt = useStaffFormat();
+  const { confirm, dialog } = useConfirm();
   const { t } = useI18n();
   const { data, isLoading } = usePromotions(branchId);
   const { createPromotion, promotionActive, deletePromotion } = useMarketingActions(branchId);
@@ -156,7 +167,14 @@ function HappyHour({ branchId }: { branchId: string | null }) {
                 <Button size="sm" variant="outline" onClick={() => promotionActive.mutate({ id: p.id, isActive: !p.isActive })}>
                   {p.isActive ? t("Pause") : t("Resume")}
                 </Button>
-                <Button size="sm" variant="outline" onClick={() => confirm(t("Delete {name}?", { name: p.name })) && deletePromotion.mutate(p.id)}>
+                <Button size="sm" variant="outline" onClick={() =>
+                  confirm({
+                    title: t("Delete {name}?", { name: p.name }),
+                    destructive: true,
+                    confirmLabel: t("Delete"),
+                    onConfirm: () => deletePromotion.mutate(p.id),
+                  })
+                }>
                   {t("Delete")}
                 </Button>
               </div>
@@ -167,6 +185,7 @@ function HappyHour({ branchId }: { branchId: string | null }) {
         )}
       </Card>
       <p className="text-xs text-muted-foreground">{t("Applied automatically at checkout during the window, in the restaurant’s timezone.")}</p>
+      {dialog}
     </div>
   );
 }
@@ -179,6 +198,7 @@ function AudienceCount({ branchId, id }: { branchId: string | null; id: string }
 
 function Campaigns({ branchId }: { branchId: string | null }) {
   const fmt = useStaffFormat();
+  const { confirm, dialog } = useConfirm();
   const { t } = useI18n();
   const { data, isLoading } = useCampaigns(branchId);
   const { createCampaign, deleteCampaign, sendCampaign } = useMarketingActions(branchId);
@@ -245,16 +265,27 @@ function Campaigns({ branchId }: { branchId: string | null }) {
                   size="sm"
                   disabled={sendCampaign.isPending}
                   onClick={() =>
-                    confirm(t("Send \"{name}\" now to everyone in this audience?", { name: c.name })) &&
-                    sendCampaign.mutate(c.id, {
-                      onSuccess: (r) => toast.success(t("Sent to {sent}{value}", { sent: r.sent, value: r.failed ? t(", {failed} failed", { failed: r.failed }) : "" })),
-                      onError: (e) => toast.error(errMsg(e, t("Something went wrong"))),
+                    confirm({
+                      title: t("Send \"{name}\" now to everyone in this audience?", { name: c.name }),
+                      confirmLabel: t("Send now"),
+                      onConfirm: () =>
+                        sendCampaign.mutate(c.id, {
+                          onSuccess: (r) => toast.success(t("Sent to {sent}{value}", { sent: r.sent, value: r.failed ? t(", {failed} failed", { failed: r.failed }) : "" })),
+                          onError: (e) => toast.error(errMsg(e, t("Something went wrong"))),
+                        }),
                     })
                   }
                 >
                   {t("Send now")}
                 </Button>
-                <Button size="sm" variant="outline" onClick={() => confirm(t("Delete {name}?", { name: c.name })) && deleteCampaign.mutate(c.id)}>{t("Delete")}</Button>
+                <Button size="sm" variant="outline" onClick={() =>
+                  confirm({
+                    title: t("Delete {name}?", { name: c.name }),
+                    destructive: true,
+                    confirmLabel: t("Delete"),
+                    onConfirm: () => deleteCampaign.mutate(c.id),
+                  })
+                }>{t("Delete")}</Button>
               </div>
             </div>
           ))
@@ -265,6 +296,7 @@ function Campaigns({ branchId }: { branchId: string | null }) {
       <p className="text-xs text-muted-foreground">
         {t("Email is sent through your SMTP server (set")} <code>SMTP_URL</code> {t("and")} <code>SMTP_FROM</code> {t("on the server). SMS and WhatsApp are handed to a webhook subscribed to")} <code>campaign.message</code> {t("(Settings > Webhooks) for your messaging service to deliver. Customers marked “do not send marketing” are always excluded.")}
       </p>
+      {dialog}
     </div>
   );
 }
