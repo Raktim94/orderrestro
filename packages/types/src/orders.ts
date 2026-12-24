@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { updateSchemaOf } from "./partial";
 
 export const orderTypeSchema = z.enum([
   "DINE_IN",
@@ -118,7 +119,7 @@ export const deliveryZoneSchema = z.object({
   isActive: z.boolean().default(true),
 });
 export type DeliveryZoneDto = z.infer<typeof deliveryZoneSchema>;
-export const deliveryZoneUpdateSchema = deliveryZoneSchema.partial();
+export const deliveryZoneUpdateSchema = updateSchemaOf(deliveryZoneSchema);
 export type DeliveryZoneUpdateDto = z.infer<typeof deliveryZoneUpdateSchema>;
 
 export const assignDriverSchema = z.object({ driverId: z.string().min(1), reason: z.string().max(200).optional() });

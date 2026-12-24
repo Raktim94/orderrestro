@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { updateSchemaOf } from "./partial";
 
 export const discountKindSchema = z.enum(["PERCENT", "FLAT"]);
 
@@ -80,7 +81,7 @@ export const documentSchema = z.object({
   body: z.string().min(1).max(50_000),
 });
 export type DocumentDto = z.infer<typeof documentSchema>;
-export const documentUpdateSchema = documentSchema.partial();
+export const documentUpdateSchema = updateSchemaOf(documentSchema);
 
 // checkout may carry a coupon code
 export const couponCodeSchema = z.string().trim().min(3).max(24);
