@@ -14,6 +14,7 @@ import { useDocument, useDocuments, useEquipment, useOpsActions } from "@/hooks/
 import { ApiError } from "@/lib/api";
 import { localDate } from "@/lib/report-dates";
 import { cn } from "@/lib/utils";
+import { useConfirm } from "@/components/ui/confirm-dialog";
 
 const errMsg = (e: unknown, fallback: string) => (e instanceof ApiError ? e.message : fallback);
 const today = () => localDate(new Date());
@@ -22,6 +23,7 @@ const CATEGORIES = ["SOP", "CONTRACT", "RECIPE", "PURCHASE", "OTHER"] as const;
 function EquipmentTab({ branchId }: { branchId: string | null }) {
   const fmt = useStaffFormat();
   const { t } = useI18n();
+  const { confirm, dialog } = useConfirm();
   const { data, isLoading } = useEquipment(branchId);
   const { createEquipment, retireEquipment, logService } = useOpsActions(branchId);
   const [f, setF] = useState({ name: "", location: "", serviceIntervalDays: "", lastServicedAt: "" });
@@ -71,7 +73,7 @@ function EquipmentTab({ branchId }: { branchId: string | null }) {
                 <Button size="sm" onClick={() => logService.mutate({ id: e.id, servicedAt: today() }, { onSuccess: () => toast.success(t("Service logged")), onError: (err) => toast.error(errMsg(err, t("Something went wrong"))) })}>
                   {t("Serviced today")}
                 </Button>
-                <Button size="sm" variant="outline" onClick={() => confirm(t("Retire {name}?", { name: e.name })) && retireEquipment.mutate(e.id)}>
+                <Button size="sm" variant="outline" onClick={() => confirm({ title: t("Retire {name}?", { name: e.name }), destructive: true, confirmLabel: t("Retire"), onConfirm: () => retireEquipment.mutate(e.id) })}>
                   {t("Retire")}
                 </Button>
               </div>
@@ -81,6 +83,7 @@ function EquipmentTab({ branchId }: { branchId: string | null }) {
           <p className="p-6 text-center text-sm text-muted-foreground">{t("No equipment tracked yet.")}</p>
         )}
       </Card>
+      {dialog}
     </div>
   );
 }
@@ -88,6 +91,7 @@ function EquipmentTab({ branchId }: { branchId: string | null }) {
 function DocumentsTab({ branchId }: { branchId: string | null }) {
   const fmt = useStaffFormat();
   const { t } = useI18n();
+  const { confirm, dialog } = useConfirm();
   const { data, isLoading } = useDocuments(branchId);
   const { createDocument, updateDocument, deleteDocument } = useOpsActions(branchId);
   const [openId, setOpenId] = useState<string | null>(null);
@@ -137,7 +141,7 @@ function DocumentsTab({ branchId }: { branchId: string | null }) {
               </div>
               <div className="flex gap-2">
                 <Button size="sm" variant="outline" onClick={startEdit}>{t("Edit")}</Button>
-                <Button size="sm" variant="outline" onClick={() => confirm(t("Delete \"{title}\"?", { title: doc.title })) && deleteDocument.mutate(doc.id, { onSuccess: () => setOpenId(null) })}>{t("Delete")}</Button>
+                <Button size="sm" variant="outline" onClick={() => confirm({ title: t("Delete \"{title}\"?", { title: doc.title }), destructive: true, confirmLabel: t("Delete"), onConfirm: () => deleteDocument.mutate(doc.id, { onSuccess: () => setOpenId(null) }) })}>{t("Delete")}</Button>
               </div>
             </div>
             <pre className="whitespace-pre-wrap font-sans text-sm text-foreground">{doc.body}</pre>
@@ -147,6 +151,7 @@ function DocumentsTab({ branchId }: { branchId: string | null }) {
           <p className="py-16 text-center text-sm text-muted-foreground">{t("Select a document, or create one — SOPs, contracts, recipes, purchase paperwork.")}</p>
         )}
       </Card>
+      {dialog}
     </div>
   );
 }

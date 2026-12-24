@@ -11,6 +11,7 @@ import { SettingsTabs } from "@/components/settings/settings-tabs";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { useConfirm } from "@/components/ui/confirm-dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Table,
@@ -26,17 +27,23 @@ import { ApiError } from "@/lib/api";
 export default function RolesPage() {
   const fmt = useStaffFormat();
   const { t } = useI18n();
+  const { confirm, dialog } = useConfirm();
   const { data: roles, isLoading } = useRoles();
   const deleteRole = useDeleteRole();
   const [createOpen, setCreateOpen] = useState(false);
   const [editingRole, setEditingRole] = useState<RoleWithPermissions | null>(null);
 
   const onDelete = (role: RoleWithPermissions) => {
-    if (!confirm(t("Delete the \"{label}\" role? This cannot be undone.", { label: role.label }))) return;
-    deleteRole.mutate(role.id, {
-      onSuccess: () => toast.success(t("{label} deleted", { label: role.label })),
-      onError: (err) =>
-        toast.error(err instanceof ApiError ? err.message : t("Could not delete role")),
+    confirm({
+      title: t("Delete the \"{label}\" role? This cannot be undone.", { label: role.label }),
+      destructive: true,
+      confirmLabel: t("Delete"),
+      onConfirm: () =>
+        deleteRole.mutate(role.id, {
+          onSuccess: () => toast.success(t("{label} deleted", { label: role.label })),
+          onError: (err) =>
+            toast.error(err instanceof ApiError ? err.message : t("Could not delete role")),
+        }),
     });
   };
 
@@ -131,6 +138,7 @@ export default function RolesPage() {
           onClose={() => setEditingRole(null)}
         />
       ) : null}
+      {dialog}
     </div>
   );
 }
