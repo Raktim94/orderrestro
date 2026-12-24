@@ -50,7 +50,84 @@ async function open(browser, { staff = false, dark = false, cap = 100 } = {}) {
 
 const total = (page) => page.locator('#sheet .tot.big').first().innerText().then((t) => t.replace(/[^\d.]/g, ''));
 
+const kots = (page) => page.evaluate(async () => (await (await import('./lib/store.js')).kots.all()).sort((a, b) => a.number - b.number));
+const rows = (page, name) => page.evaluate(async (n) => (await (await import('./lib/store.js'))[n].all()), name);
+
 const tests = {
+  async 'an emptied order is kept as a removed record'(browser) {
+    const t = await open(browser);
+    await t.unlock();
+    await t.add(2);
+    await t.page.waitForTimeout(400);
+    for (let i = 0; i < 2; i++) { await t.page.locator('#sheet [data-dec]').click(); await t.page.waitForTimeout(400); }
+    const [o] = await rows(t.page, 'orders');
+    assert.deepEqual([o?.status, o?.items[0].qty], ['VOID', 2]);
+    await t.close();
+  },
+  async 'a dish added after the KOT reaches the kitchen when the bill is paid'(browser) {
+    const t = await open(browser);
+    await t.unlock();
+    await t.add(1);
+    await t.page.click('#kot');
+    await t.page.locator('#sheet [data-inc]').click();
+    await t.page.click('#charge');
+    await t.page.click('#done');
+    await t.page.waitForSelector('#newsale');
+    assert.deepEqual((await kots(t.page)).map((k) => k.add[0].qty), [1, 1]);
+    await t.close();
+  },
+  async 'cancelling after a KOT makes a cancel ticket'(browser) {
+    const t = await open(browser);
+    await t.unlock();
+    await t.add(1);
+    await t.page.click('#kot');
+    await t.page.click('#void');
+    await t.page.click('#yes');
+    await t.page.waitForTimeout(600);
+    assert.deepEqual((await kots(t.page)).map((k) => k.cancel.length), [0, 1]);
+    await t.close();
+  },
+  async 'a cashier needs a manager to record an expense'(browser) {
+    const t = await open(browser, { staff: true });
+    await t.page.fill('#pin', '7391');
+    await t.page.click('#pl button[type=submit]');
+    await t.page.click('[data-tab=sales]');
+    await t.page.click('#books');
+    await t.page.locator('#sheet button', { hasText: /expense/i }).first().click();
+    await t.page.fill('#ea', '900');
+    await t.page.fill('#en', 'gas');
+    await t.page.click('#add');
+    await t.page.waitForSelector('.pinlayer', { timeout: 3000 });
+    assert.equal(await t.count('expenses'), 0);
+    await t.page.fill('#pin-in', '4826');
+    await t.page.click('.pinlayer button[type=submit]');
+    await t.page.waitForTimeout(500);
+    assert.equal(await t.count('expenses'), 1);
+    await t.close();
+  },
+  async 'closing the day again keeps the first count'(browser) {
+    const t = await open(browser);
+    await t.unlock();
+    for (const counted of ['40', '100']) {
+      await t.page.click('[data-tab=sales]');
+      await t.page.click('#books');
+      await t.page.locator('#sheet button', { hasText: /close/i }).first().click();
+      await t.page.fill('#cc', counted);
+      await t.page.click('#close');
+      await t.page.waitForTimeout(600);
+      await t.page.locator('#sheet [data-close]').click();
+    }
+    const [day] = await rows(t.page, 'shifts');
+    assert.deepEqual([day.countedCash, day.history?.map((h) => h.countedCash)], [100, [40]]);
+    await t.close();
+  },
+  async 'signing in to a server from the lock screen needs a manager'(browser) {
+    const t = await open(browser, { staff: true });
+    await t.page.click('#owner');
+    await t.page.click('#srv');
+    await t.page.waitForSelector('.pinlayer', { timeout: 3000 });
+    await t.close();
+  },
   async 'switching user after an owner unlock asks for a PIN'(browser) {
     const t = await open(browser, { staff: true });
     await t.unlock();

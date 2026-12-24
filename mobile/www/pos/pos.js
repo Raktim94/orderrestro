@@ -278,8 +278,11 @@ async function persistOrder() {
   const lines = [...S.cart.values()].filter((l) => l.qty > 0 || (l.sent || 0) > 0);
   let o = S.orderId ? await orders.get(S.orderId) : null;
   if (!lines.length) {
-    if (o && !(o.kotNumbers || []).length) await orders.del(o.id);
-    if (o && !(o.kotNumbers || []).length) S.orderId = null;
+    if (o && o.status === 'OPEN' && !(o.kotNumbers || []).length) {
+      // Never deleted: a bill shown to a guest must not be able to vanish. The day's figures count it as cancelled.
+      await orders.put({ ...o, items: o.peakItems || o.items, status: 'VOID', voidReason: 'Removed', voidedAt: new Date().toISOString(), ...(S.who ? { voidedBy: S.who.name } : {}) });
+      S.orderId = null;
+    }
     if (!S.orderId) await kv.del('currentOrderId');
     return;
   }
@@ -297,6 +300,8 @@ async function persistOrder() {
   o.customer = S.customer.name || S.customer.phone ? { ...S.customer } : undefined;
   o.updatedAt = new Date().toISOString();
   o.items = lines.map((l) => ({ key: keyOf({ ...l, menuItemId: l.item.id }), menuItemId: l.item.id, name: l.item.name, baseName: l.baseName || l.item.name, price: l.item.price, taxRate: l.item.taxRate, qty: l.qty, sent: l.sent || 0, note: l.note || '', ...(l.portion ? { portion: l.portion } : {}), ...(l.mods && l.mods.length ? { mods: l.mods } : {}) }));
+  const worth = (items) => items.reduce((n, l) => n + l.price * l.qty, 0);
+  if (!o.peakItems || worth(o.items) >= worth(o.peakItems)) o.peakItems = o.items.map((l) => ({ ...l }));
   await orders.put(o);
   await kv.set('currentOrderId', o.id);
 }
@@ -390,6 +395,22 @@ async function printKotPdf(kot, { reprint = false } = {}) {
   return 'pdf';
 }
 
+/** Save a ticket for `change` and mark the order as told. One transaction: the ticket and "sent" are saved together. */
+async function makeKot(o, change) {
+  const number = await nextKotNumber();
+  const kot = { id: newId(), number, orderId: o.id, orderNumber: o.number, at: new Date().toISOString(), type: o.type, tableLabel: o.tableLabel, add: change.add, cancel: change.cancel, status: 'NEW', print: 'none' };
+  markSent(o, number);
+  await saveKotWithOrder(kot, o);
+  return kot;
+}
+
+/** Print a ticket nobody asked for by hand, without holding up the till. */
+async function printLater(kot) {
+  kot.print = await printKot(kot);
+  await kots.put(kot);
+  if (kot.print === 'failed') toast(`KOT ${kot.number} did not print. It is under Sales, Kitchen tickets today.`, 6000);
+}
+
 /** Make the KOT for what is new on this order, then print it (Bluetooth) or open it as a PDF. */
 async function sendToKitchen(mode = 'bt') {
   await flushPersist();
@@ -401,13 +422,11 @@ async function sendToKitchen(mode = 'bt') {
   if (d.empty) return toast('Everything on this order is already on a KOT. Use Reprint to print the last one again.');
   const tables = S.snap.floors.flatMap((f) => f.tables);
   if (o.type === 'DINE_IN' && tables.length && !o.tableLabel) return toast('Choose the table first.');
-  const number = await nextKotNumber();
-  const kot = { id: newId(), number, orderId: o.id, orderNumber: o.number, at: new Date().toISOString(), type: o.type, tableLabel: o.tableLabel, add: d.add, cancel: d.cancel, status: 'NEW', print: 'none' };
-  markSent(o, number);
-  await saveKotWithOrder(kot, o); // one transaction: the ticket and "sent" are saved together
+  const kot = await makeKot(o, d);
   for (const l of S.cart.values()) l.sent = l.qty;
   kot.print = mode === 'pdf' ? await printKotPdf(kot) : await printKot(kot);
   await kots.put(kot);
+  const { number } = kot;
   toast(kot.print === 'printed' ? `KOT ${number} printed` : kot.print === 'pdf' ? `KOT ${number} ready to print or save` : kot.print === 'failed' ? `KOT ${number} saved, but it did not print. Tap Reprint last KOT.` : `KOT ${number} saved. No printer chosen: pick one in Sync, or use KOT PDF.`, 4200);
 }
 
@@ -444,6 +463,8 @@ function cancelOrderSheet() {
           o.voidedAt = new Date().toISOString();
           await orders.put(o);
           for (const k of await kots.all()) if (k.orderId === o.id && k.status !== 'SERVED' && k.status !== 'CANCELLED') await kots.put({ ...k, status: 'CANCELLED' });
+          const stop = o.items.filter((l) => l.sent > 0).map((l) => ({ menuItemId: l.menuItemId, name: l.name, qty: l.sent, note: l.note || '' }));
+          if (sentTo && stop.length) printLater(await makeKot(o, { add: [], cancel: stop }));
         }
         resetCart();
         closeSheet();
@@ -732,7 +753,10 @@ function renderUnlock(message) {
     S.unlocked = false;
     renderSetup();
   };
-  $('srv').onclick = (e) => (e.preventDefault(), renderLogin());
+  $('srv').onclick = async (e) => {
+    e.preventDefault();
+    if (await managerOK('Sign this phone in to a server: it replaces the menu on this phone.')) renderLogin();
+  };
   $('uf').onsubmit = async (ev) => {
     ev.preventDefault();
     if (!(await checkLocalPassword($('p').value))) return renderUnlock('That password is not right.');
@@ -1548,7 +1572,8 @@ function renderBar() {
     const [key, by] = [b.dataset.side.slice(1), b.dataset.side[0] === '+' ? 1 : -1];
     const l = S.cart.get(key);
     if (!l) return;
-    if (by > 0 && l.item.stock != null && qtyOf(l.item.id) >= l.item.stock) return toast(`Only ${l.item.stock} left in stock`);
+    const stock = S.snap.items.find((i) => i.id === l.item.id)?.stock; // a reopened order's line has no stock of its own
+    if (by > 0 && stock != null && qtyOf(l.item.id) >= stock) return toast(`Only ${stock} left in stock`);
     if (by < 0 && l.sent && l.qty <= l.sent && !(await managerOK(tr('Cancel 1 × {name}: the kitchen already has it.', { name: l.item.name })))) return;
     l.qty += by;
     viewSell();
@@ -1958,6 +1983,10 @@ async function openPay() {
         ]);
         pendingStock = true; // the marker committed in the same transaction as the new stock levels
       }
+      // A kitchen that already has part of this order is told what changed since, without being asked.
+      const open = S.orderId ? await orders.get(S.orderId) : null;
+      const change = open && (open.kotNumbers || []).length ? kotDelta(open) : null;
+      const lateKot = change && !change.empty ? await makeKot(open, change) : null;
       // Mark the order PAID and remove the resume marker in ONE transaction.
       // A crash between the two used to leave a stale marker that made the
       // next identical cart reuse this already-paid sale.
@@ -1967,6 +1996,7 @@ async function openPay() {
       if (drawerOn() && sale.payments.some((p) => p.method === 'CASH')) printBytes(DRAWER_KICK, { quiet: true });
       finished = true;
       openDone(sale);
+      if (lateKot) printLater(lateKot);
       gatedSync({ refreshMenu: false });
     } catch (e) {
       if (savedSale) draw();
@@ -2355,8 +2385,8 @@ async function viewSales() {
 
 /** Today's kitchen tickets, with how each one printed, so a lost ticket can be found after the bill is settled. */
 async function ticketsSheet() {
-  const day = new Date().toDateString();
-  const list = (await kots.all()).filter((k) => new Date(k.at).toDateString() === day).sort((a, b) => (a.at < b.at ? 1 : -1));
+  const day = stamp();
+  const list = (await kots.all()).filter((k) => dayOf(k.at, restaurantZone()) === day).sort((a, b) => (a.at < b.at ? 1 : -1));
   const state = { printed: 'Printed', pdf: 'Opened as PDF', failed: 'Did not print', none: 'Not printed' };
   openSheet(
     `${head('Kitchen tickets today')}
@@ -2687,6 +2717,12 @@ async function expensesSheet(message, draft = {}) {
         const submitted = { ...grab(), eventId: draft.eventId };
         try {
           const e = buildExpense({ id: newId(), ...submitted });
+          if (!submitted.eventId && !(await managerOK(`Record an expense of ${money(e.amount)}.`))) {
+            releaseMoneyGuard(guardKey);
+            const b = p.querySelector('#add');
+            if (b) b.disabled = false;
+            return;
+          }
           if (S.who) e.by = S.who.name;
           if (!S.snap.local && !submitted.eventId) {
             const ev = await queueEvent('expense', { spentOn: dayOf(e.at, restaurantZone()), note: e.note, category: e.category || undefined, amount: e.amount, paidFromCash: e.method === 'CASH' }, { userId: S.snap.user.id, deviceId: await kv.get('deviceId') });
@@ -2757,7 +2793,7 @@ async function closeDaySheet(message, draft = {}) {
        <label for="cc">Cash you counted${currencyLabel()}</label><input id="cc" type="number" inputmode="decimal" min="0" step="0.01" value="${esc(draft.counted ?? (done ? done.countedCash : ''))}">
        ${done ? `<div class="note warn">This day was closed at ${esc(new Date(done.closedAt).toLocaleTimeString(undefined, { timeZone }))}. Closing again replaces that count.</div>` : ''}
        <button class="btn block mt" id="close">${done ? 'Close again' : 'Close the day'}</button>
-       ${past.length ? `<h3 style="margin:1.2rem 0 .3rem">Recent days</h3>${past.map((d) => `<div class="row"><div class="grow"><b>${esc(fmtDay(d.day))}</b><br><small>Net ${money(d.net)} &middot; counted ${money(d.countedCash)}</small></div><b style="color:${d.difference < 0 ? 'var(--bad)' : d.difference > 0 ? 'var(--warn)' : 'var(--ok)'}">${d.difference === 0 ? 'Matches' : `${d.difference > 0 ? '+' : '&minus;'}${money(Math.abs(d.difference))}`}</b></div>`).join('')}` : ''}
+       ${past.length ? `<h3 style="margin:1.2rem 0 .3rem">Recent days</h3>${past.map((d) => `<div class="row"><div class="grow"><b>${esc(fmtDay(d.day))}</b><br><small>Net ${money(d.net)} &middot; counted ${money(d.countedCash)}</small>${(d.history || []).map((h) => `<br><small>Counted before: ${money(h.countedCash)}${h.by ? ` by ${esc(h.by)}` : ''}</small>`).join('')}</div><b style="color:${d.difference < 0 ? 'var(--bad)' : d.difference > 0 ? 'var(--warn)' : 'var(--ok)'}">${d.difference === 0 ? 'Matches' : `${d.difference > 0 ? '+' : '&minus;'}${money(Math.abs(d.difference))}`}</b></div>`).join('')}` : ''}
      </div>`,
     (p) => {
       p.querySelector('#fl').onchange = async () => {
@@ -2775,6 +2811,8 @@ async function closeDaySheet(message, draft = {}) {
             // This phone's own drawer, kept on the server per phone and day (a later count replaces it).
             await queueEvent('tillclose', { deviceId: await kv.get('deviceId'), deviceName: (await kv.get('deviceName')) || 'Phone', businessDate: day, openingFloat: Number($('fl').value) || 0, cashSales: bk.cashIn, cashRefunds: bk.refundCash, cashExpenses: bk.expenseCash, expectedCash: bk.expectedCash, countedCash: rec.countedCash, netSales: bk.net, closedByName: rec.by, closedAt: rec.closedAt }, { userId: S.snap.user.id, deviceId: await kv.get('deviceId') });
           }
+          const before = await shifts.get(day);
+          if (before) rec.history = [...(before.history || []), { countedCash: before.countedCash, difference: before.difference, closedAt: before.closedAt, by: before.by }];
           await shifts.put(rec);
           booksDirty = true;
           const word = rec.difference === 0 ? 'The cash matches.' : rec.difference < 0 ? `Cash is short by ${money(-rec.difference)}.` : `Cash is over by ${money(rec.difference)}.`;
