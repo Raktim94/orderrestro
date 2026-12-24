@@ -7,6 +7,7 @@ import { SettingsTabs } from "@/components/settings/settings-tabs";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { useConfirm } from "@/components/ui/confirm-dialog";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useBranch } from "@/hooks/use-branch";
@@ -18,6 +19,7 @@ import { toast } from "@/lib/toast";
 
 export default function BuzzersPage() {
   const { t: translate } = useI18n();
+  const { confirm, dialog } = useConfirm();
   const fail = (e: unknown) => toast.error(e instanceof ApiError ? e.message : translate("Could not do that"));
   const { branchId } = useBranch();
   const { data: buzzers, isLoading } = useBuzzers(branchId);
@@ -85,7 +87,7 @@ export default function BuzzersPage() {
                 </select>
                 <Button size="sm" variant="outline" onClick={() => act.test.mutate(b.id, { onSuccess: (r) => toast.success(r.call.state === "FAILED" ? translate("Could not reach it: {error}", { error: (r.call.error) ?? "" }) : r.deviceOnline === false ? translate("Call queued, but the device is offline") : translate("Test call sent")), onError: fail })}>{translate("Test call")}</Button>
                 <Button size="sm" variant="outline" onClick={() => act.update.mutate({ id: b.id, data: { isActive: !b.isActive } }, { onError: fail })}>{b.isActive ? translate("Switch off") : translate("Switch on")}</Button>
-                <Button size="sm" variant="destructive" onClick={() => window.confirm(translate("Delete {name}?", { name: b.name })) && act.remove.mutate(b.id, { onError: fail })}>{translate("Delete")}</Button>
+                <Button size="sm" variant="destructive" onClick={() => confirm({ title: translate("Delete {name}?", { name: b.name }), destructive: true, confirmLabel: translate("Delete"), onConfirm: () => act.remove.mutate(b.id, { onError: fail }) })}>{translate("Delete")}</Button>
               </div>
               {b.driver === "SIMULATED" && <p className="text-xs text-muted-foreground">{translate("Device token (keep private):")} <code className="select-all">{b.deviceToken}</code></p>}
               {b.driver === "WEBHOOK" && <p className="truncate text-xs text-muted-foreground">{translate("Calls go to {webhookUrl}", { webhookUrl: b.webhookUrl ?? "" })}{b.hasSecret ? translate(" (signed)") : translate(" (not signed)")}</p>}
@@ -93,6 +95,7 @@ export default function BuzzersPage() {
           ))}
         </div>
       ) : <Card className="py-10 text-center text-sm text-muted-foreground">{translate("No buzzers yet.")}</Card>}
+      {dialog}
     </div>
   );
 }

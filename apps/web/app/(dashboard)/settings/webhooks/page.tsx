@@ -2,6 +2,7 @@
 
 import { useStaffFormat } from "@/hooks/use-staff-format";
 import { useI18n } from "@/lib/i18n/context";
+import { useConfirm } from "@/components/ui/confirm-dialog";
 import { useState } from "react";
 import { toast } from "@/lib/toast";
 import { SettingsTabs } from "@/components/settings/settings-tabs";
@@ -42,6 +43,7 @@ function Deliveries({ id }: { id: string }) {
 
 export default function WebhooksPage() {
   const { t } = useI18n();
+  const { confirm, dialog } = useConfirm();
   const { data: hooks, isLoading } = useWebhooks();
   const { data: allEvents } = useWebhookEvents();
   const { create, setActive, remove, test } = useWebhookActions();
@@ -155,7 +157,7 @@ export default function WebhooksPage() {
                   <Button size="sm" variant="outline" onClick={() => setActive.mutate({ id: h.id, isActive: !h.isActive })}>
                     {h.isActive ? t("Pause") : t("Resume")}
                   </Button>
-                  <Button size="sm" variant="outline" onClick={() => confirm(t("Delete this webhook?")) && remove.mutate(h.id)}>{t("Delete")}</Button>
+                  <Button size="sm" variant="outline" onClick={() => confirm({ title: t("Delete this webhook?"), destructive: true, confirmLabel: t("Delete"), onConfirm: () => remove.mutate(h.id) })}>{t("Delete")}</Button>
                 </div>
               </div>
               {open === h.id && <Deliveries id={h.id} />}
@@ -172,6 +174,7 @@ export default function WebhooksPage() {
           {t("Each request has an")} <code>X-OrderRestro-Signature</code> {t("header:")} <code>t=&lt;unix time&gt;,v1=&lt;hex&gt;</code>{t(", where")} <code>v1</code> {t("is the HMAC-SHA256 of")} <code>{"{t}.{raw body}"}</code> {t("with your signing secret. Reject anything older than five minutes. Failed deliveries are retried up to 6 times (1 min, 5 min, 30 min, 2 h, 12 h). Respond with any 2xx to accept.")}
         </p>
       </Card>
+      {dialog}
     </div>
   );
 }

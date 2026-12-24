@@ -19,6 +19,7 @@ import {
   type DeliveryOrder,
   type DeliveryStatus,
 } from "@/hooks/use-delivery";
+import { useConfirm } from "@/components/ui/confirm-dialog";
 import { ApiError } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
@@ -173,6 +174,7 @@ function DeliveryCard({ order, branchId }: { order: DeliveryOrder; branchId: str
 function ZonesTab({ branchId }: { branchId: string | null }) {
   const fmt = useStaffFormat();
   const { t } = useI18n();
+  const { confirm, dialog } = useConfirm();
   const { data: zones, isLoading } = useZones(branchId);
   const { create, remove, update } = useZoneActions(branchId);
   const [form, setForm] = useState({ name: "", fee: "40", minOrderAmount: "0", etaMinutes: "45", pincodes: "" });
@@ -235,7 +237,14 @@ function ZonesTab({ branchId }: { branchId: string | null }) {
                 <Button
                   size="sm"
                   variant="outline"
-                  onClick={() => confirm(t("Delete zone {name}?", { name: z.name })) && remove.mutate(z.id)}
+                  onClick={() =>
+                    confirm({
+                      title: t("Delete zone {name}?", { name: z.name }),
+                      destructive: true,
+                      confirmLabel: t("Delete"),
+                      onConfirm: () => remove.mutate(z.id),
+                    })
+                  }
                 >
                   {t("Delete")}
                 </Button>
@@ -246,6 +255,7 @@ function ZonesTab({ branchId }: { branchId: string | null }) {
           <p className="p-6 text-center text-sm text-muted-foreground">{t("No delivery zones yet.")}</p>
         )}
       </Card>
+      {dialog}
     </div>
   );
 }

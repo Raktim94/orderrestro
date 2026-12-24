@@ -2,6 +2,7 @@
 
 import { useStaffFormat } from "@/hooks/use-staff-format";
 import { useI18n } from "@/lib/i18n/context";
+import { useConfirm } from "@/components/ui/confirm-dialog";
 import { Trash2 } from "lucide-react";
 import { toast } from "@/lib/toast";
 import { DepartmentsCard } from "@/components/settings/departments-card";
@@ -36,22 +37,33 @@ export default function StaffPage() {
   const { data: departments } = useDepartments();
   const [dept, setDept] = useState<string>("all");
   const visible = staff?.filter((m) => dept === "all" || (dept === "none" ? !m.departmentId : m.departmentId === dept));
+  const { confirm, dialog } = useConfirm();
   const canEditAccess = currentUser?.user.permissions.includes("roles.manage") ?? false;
 
   const onResetTwoFactor = (member: StaffMember) => {
-    if (!confirm(t("Turn off two-factor authentication for {name}? They will sign in with just their password until they set it up again.", { name: member.name }))) return;
-    api.post(`/auth/2fa/reset/${member.id}`).then(
-      () => toast.success(t("Two-factor authentication reset for {name}", { name: member.name })),
-      (err) => toast.error(err instanceof ApiError ? err.message : t("Could not reset")),
-    );
+    confirm({
+      title: t("Turn off two-factor authentication for {name}? They will sign in with just their password until they set it up again.", { name: member.name }),
+      destructive: true,
+      confirmLabel: t("Confirm"),
+      onConfirm: () =>
+        api.post(`/auth/2fa/reset/${member.id}`).then(
+          () => toast.success(t("Two-factor authentication reset for {name}", { name: member.name })),
+          (err) => toast.error(err instanceof ApiError ? err.message : t("Could not reset")),
+        ),
+    });
   };
 
   const onDelete = (member: StaffMember) => {
-    if (!confirm(t("Delete {name}? This cannot be undone.", { name: member.name }))) return;
-    deleteStaff.mutate(member.id, {
-      onSuccess: () => toast.success(t("{name} deleted", { name: member.name })),
-      onError: (err) =>
-        toast.error(err instanceof ApiError ? err.message : t("Could not delete staff account")),
+    confirm({
+      title: t("Delete {name}? This cannot be undone.", { name: member.name }),
+      destructive: true,
+      confirmLabel: t("Delete"),
+      onConfirm: () =>
+        deleteStaff.mutate(member.id, {
+          onSuccess: () => toast.success(t("{name} deleted", { name: member.name })),
+          onError: (err) =>
+            toast.error(err instanceof ApiError ? err.message : t("Could not delete staff account")),
+        }),
     });
   };
 
@@ -179,6 +191,7 @@ export default function StaffPage() {
       </Card>
 
       <DepartmentsCard />
+      {dialog}
     </div>
   );
 }

@@ -5,6 +5,7 @@ import { Check, Pencil, Trash2, X } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { useConfirm } from "@/components/ui/confirm-dialog";
 import { Input } from "@/components/ui/input";
 import { useDepartmentActions, useDepartments } from "@/hooks/use-staff";
 import { ApiError } from "@/lib/api";
@@ -14,6 +15,7 @@ const msg = (e: unknown, fallback: string) => (e instanceof ApiError ? e.message
 
 export function DepartmentsCard() {
   const { t } = useI18n();
+  const { confirm, dialog } = useConfirm();
   const { data: departments, isLoading } = useDepartments();
   const { create, rename, remove } = useDepartmentActions();
   const [name, setName] = useState("");
@@ -97,8 +99,12 @@ export function DepartmentsCard() {
                     className="h-8 w-8 text-muted-foreground hover:text-destructive"
                     aria-label={t("Delete {name}", { name: d.name })}
                     onClick={() => {
-                      if (!confirm(t("Delete the {name} department? Its {users} staff will be kept, just unassigned.", { name: d.name, users: d._count.users }))) return;
-                      remove.mutate(d.id, { onError: (err) => toast.error(msg(err, t("Something went wrong"))) });
+                      confirm({
+                        title: t("Delete the {name} department? Its {users} staff will be kept, just unassigned.", { name: d.name, users: d._count.users }),
+                        destructive: true,
+                        confirmLabel: t("Delete"),
+                        onConfirm: () => remove.mutate(d.id, { onError: (err) => toast.error(msg(err, t("Something went wrong"))) }),
+                      });
                     }}
                   >
                     <Trash2 className="h-3.5 w-3.5" />
@@ -111,6 +117,7 @@ export function DepartmentsCard() {
       ) : (
         <p className="text-sm text-muted-foreground">{t("No departments yet. Add your first one above.")}</p>
       )}
+      {dialog}
     </Card>
   );
 }
