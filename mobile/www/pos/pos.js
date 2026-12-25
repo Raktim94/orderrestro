@@ -730,13 +730,17 @@ function renderUnlock(message) {
   $('srv').onclick = (e) => (e.preventDefault(), renderLogin());
   $('uf').onsubmit = async (ev) => {
     ev.preventDefault();
-    if (!(await checkLocalPassword($('p').value))) return renderUnlock('That password is not right.');
-    S.unlocked = true;
-    // The owner password opens the phone as the owner: a manager for approvals.
-    if (staffOn()) S.who = { id: 'owner', name: (S.snap && S.snap.user && S.snap.user.name) || 'Owner', manager: true };
-    S.snap = await kv.get('snapshot');
-    if (!S.snap) return renderLogin();
-    render();
+    try {
+      if (!(await checkLocalPassword($('p').value))) return renderUnlock('That password is not right.');
+      S.unlocked = true;
+      // The owner password opens the phone as the owner: a manager for approvals.
+      if (staffOn()) S.who = { id: 'owner', name: (S.snap && S.snap.user && S.snap.user.name) || 'Owner', manager: true };
+      S.snap = await kv.get('snapshot');
+      if (!S.snap) return renderLogin();
+      render();
+    } catch (e) {
+      renderUnlock(e.message || 'Could not unlock.');
+    }
   };
 }
 
@@ -823,12 +827,16 @@ function dishSheet(item, message) {
       const del = p.querySelector('#dd');
       if (del)
         del.onclick = async () => {
-          if (!confirm(tr('Delete {name} from the menu? Past sales keep it.', { name: item.name }))) return;
-          if (!(await managerOK(tr('Delete {name} from the menu.', { name: item.name })))) return;
-          S.snap = await removeDish(S.snap, item.id);
-          for (const [k, l] of S.cart) if (l.item.id === item.id) S.cart.delete(k);
-          closeSheet();
-          render();
+          try {
+            if (!confirm(tr('Delete {name} from the menu? Past sales keep it.', { name: item.name }))) return;
+            if (!(await managerOK(tr('Delete {name} from the menu.', { name: item.name })))) return;
+            S.snap = await removeDish(S.snap, item.id);
+            for (const [k, l] of S.cart) if (l.item.id === item.id) S.cart.delete(k);
+            closeSheet();
+            render();
+          } catch (e) {
+            dishSheet(item, e.message);
+          }
         };
     },
   );
@@ -1063,16 +1071,21 @@ function pinPrompt({ title, hint = '', managerOnly = false }) {
     setTimeout(() => input.focus(), 30);
     box.querySelector('form').onsubmit = async (ev) => {
       ev.preventDefault();
-      const lock = lockState(await kv.get('pinTries'));
-      const say = (t) => ((err.textContent = t), (err.hidden = false), (input.value = ''), input.focus());
-      if (lock.locked) return say(`Too many wrong PINs. Try again in ${lock.waitSeconds} s.`);
-      const who = await whoHasPin(S.staff, input.value);
-      if (!who || (managerOnly && !who.manager)) {
-        await kv.set('pinTries', afterWrong(await kv.get('pinTries')));
-        return say(who ? `${who.name} is not a manager. A manager has to enter their PIN.` : 'That PIN is not right.');
+      try {
+        const lock = lockState(await kv.get('pinTries'));
+        const say = (t) => ((err.textContent = t), (err.hidden = false), (input.value = ''), input.focus());
+        if (lock.locked) return say(`Too many wrong PINs. Try again in ${lock.waitSeconds} s.`);
+        const who = await whoHasPin(S.staff, input.value);
+        if (!who || (managerOnly && !who.manager)) {
+          await kv.set('pinTries', afterWrong(await kv.get('pinTries')));
+          return say(who ? `${who.name} is not a manager. A manager has to enter their PIN.` : 'That PIN is not right.');
+        }
+        await kv.set('pinTries', afterRight());
+        done(who);
+      } catch (e) {
+        const say = (t) => ((err.textContent = t), (err.hidden = false), (input.value = ''), input.focus());
+        say(e.message || 'PIN check failed.');
       }
-      await kv.set('pinTries', afterRight());
-      done(who);
     };
   });
 }
