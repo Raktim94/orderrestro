@@ -8,6 +8,7 @@ import { CloudOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { flushOutbox, outbox } from "@/lib/outbox";
 import { isNativeApp } from "@/lib/native";
+import { toast } from "@/lib/toast";
 import { BranchNotice } from "@/components/layout/branch-notice";
 import { PerformanceWidget } from "@/components/kds/performance-widget";
 import { IncomingOrderCard } from "@/components/kds/incoming-order-card";
@@ -133,7 +134,7 @@ export default function KdsPage() {
             type="button"
             variant="outline"
             className="h-9"
-            onClick={() => void flushOutbox().then(() => tickets.refetch())}
+            onClick={() => void flushOutbox().then(() => tickets.refetch()).catch((err) => toast.error(err instanceof Error ? err.message : translate("Could not send changes")))}
           >
             {translate("Send now")}
           </Button>

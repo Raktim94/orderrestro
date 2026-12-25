@@ -1132,7 +1132,7 @@ async function switchUser() {
 // Idle lock: with staff set up and an auto-lock time chosen, the phone asks for a PIN again after that long untouched.
 S.lastTouch = Date.now();
 ['pointerdown', 'keydown'].forEach((t) => document.addEventListener(t, () => (S.lastTouch = Date.now()), { capture: true, passive: true }));
-setInterval(() => {
+let autoLockTimer = setInterval(() => {
   if (S.who && staffOn() && S.autoLockMin > 0 && Date.now() - S.lastTouch > S.autoLockMin * 60000 && !document.querySelector('.pinlayer')) switchUser();
 }, 20000);
 
@@ -3056,7 +3056,7 @@ async function autoBackup(force = false) {
     return false;
   }
 }
-setInterval(() => autoBackup(), 60 * 60000);
+let autoBackupTimer = setInterval(() => autoBackup(), 60 * 60000);
 
 // -------------------------------------------------------------------- sync ---
 // About, help and share. Links go to the maker's site; the Play listing is the one place a rating can be left.
@@ -4011,9 +4011,23 @@ try {
 
 // Quietly try again when the phone is back online or the app is reopened.
 window.addEventListener('online', () => gatedSync());
-document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && S.snap && gatedSync());
-setInterval(() => document.visibilityState === 'visible' && S.view === 'sell' && refreshLinkedPauses(), 15000);
-setInterval(() => S.snap && document.visibilityState === 'visible' && $('sheet').hidden && gatedSync({ refreshMenu: false }), 60000);
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && S.snap) gatedSync();
+  if (document.visibilityState === 'hidden') {
+    clearInterval(autoBackupTimer);
+    clearInterval(autoLockTimer);
+    clearInterval(pauseRefreshTimer);
+    clearInterval(gatedSyncTimer);
+  }
+});
+window.addEventListener('pagehide', () => {
+  clearInterval(autoBackupTimer);
+  clearInterval(autoLockTimer);
+  clearInterval(pauseRefreshTimer);
+  clearInterval(gatedSyncTimer);
+});
+let pauseRefreshTimer = setInterval(() => document.visibilityState === 'visible' && S.view === 'sell' && refreshLinkedPauses(), 15000);
+let gatedSyncTimer = setInterval(() => S.snap && document.visibilityState === 'visible' && $('sheet').hidden && gatedSync({ refreshMenu: false }), 60000);
 
 
 startTranslating();

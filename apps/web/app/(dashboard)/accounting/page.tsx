@@ -147,7 +147,7 @@ function Expenses({ branchId }: { branchId: string | null }) {
         confirmLabel={t("Reject expense")}
         keepLabel={t("Go back")}
         onSubmit={(reason) =>
-          decideExpense.mutateAsync({ id: rejecting as string, approve: false, note: reason }).then(() => setRejecting(null))
+          decideExpense.mutateAsync({ id: rejecting as string, approve: false, note: reason }).then(() => setRejecting(null)).catch((err) => toast.error(err instanceof Error ? err.message : t("Could not reject expense")))
         }
       />
       <form onSubmit={submit} className="grid gap-3 rounded-xl bg-card p-4 ring-1 ring-foreground/10 sm:grid-cols-2 lg:grid-cols-5">
