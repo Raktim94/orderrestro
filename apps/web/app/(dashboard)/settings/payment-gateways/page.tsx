@@ -48,7 +48,7 @@ function CopyButton({ text, label }: { text: string; label: string }) {
         void navigator.clipboard?.writeText(text).then(() => {
           setDone(true);
           setTimeout(() => setDone(false), 1500);
-        });
+        }).catch(() => toast.error(t("Could not copy")));
       }}
     >
       <Copy className="mr-1.5 h-3.5 w-3.5" aria-hidden />

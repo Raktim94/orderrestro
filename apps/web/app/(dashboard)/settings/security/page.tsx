@@ -57,7 +57,7 @@ export default function SecurityPage() {
               ))}
             </div>
             <div className="flex gap-2">
-              <Button variant="outline" size="sm" onClick={() => navigator.clipboard.writeText(recoveryCodes.join("\n")).then(() => toast.success(t("Copied")))}>
+              <Button variant="outline" size="sm" onClick={() => navigator.clipboard.writeText(recoveryCodes.join("\n")).then(() => toast.success(t("Copied"))).catch(() => toast.error(t("Could not copy")))}>
                 {t("Copy")}
               </Button>
               <Button size="sm" onClick={() => setRecoveryCodes(null)}>{t("I’ve saved them")}</Button>

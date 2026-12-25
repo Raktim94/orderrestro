@@ -97,7 +97,7 @@ export default function CustomerScreenSettings() {
               <div className="flex flex-col gap-2">
                 <Label htmlFor={`l-${t.id}`}>{translate("Open this link on the customer screen")}</Label>
                 <div className="flex gap-2"><Input id={`l-${t.id}`} readOnly value={link(t)} onFocus={(e) => e.currentTarget.select()} />
-                  <Button variant="outline" onClick={() => { void navigator.clipboard?.writeText(link(t)); toast.success(translate("Copied")); }}>{translate("Copy")}</Button></div>
+                  <Button variant="outline" onClick={() => { void navigator.clipboard?.writeText(link(t)).then(() => toast.success(translate("Copied"))).catch(() => toast.error(translate("Could not copy"))); }}>{translate("Copy")}</Button></div>
                 <div className="grid grid-cols-3 gap-2">
                   <label className="flex flex-col gap-1 text-xs text-muted-foreground">{translate("Back to adverts after (s)")}<Input inputMode="numeric" defaultValue={t.idleSeconds} onBlur={(e) => Number(e.target.value) !== t.idleSeconds && act.updateTerminal.mutate({ id: t.id, data: { idleSeconds: Number(e.target.value) } }, { onError: fail })} /></label>
                   <label className="flex flex-col gap-1 text-xs text-muted-foreground">{translate("Advert each (s)")}<Input inputMode="numeric" defaultValue={t.adSlideSeconds} onBlur={(e) => Number(e.target.value) !== t.adSlideSeconds && act.updateTerminal.mutate({ id: t.id, data: { adSlideSeconds: Number(e.target.value) } }, { onError: fail })} /></label>

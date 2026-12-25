@@ -50,7 +50,7 @@ export default function TableCardsPage() {
                       <p className="text-sm">{translate("Scan or tap to order")}</p>
                       <div className="flex w-full items-center gap-1 print:hidden">
                         <input readOnly value={url} onFocus={(e) => e.currentTarget.select()} aria-label={translate("Link for table {number}", { number: t.number })} className="min-w-0 flex-1 rounded-lg border border-input bg-transparent px-2 py-1 text-xs" />
-                        <Button size="xs" variant="outline" onClick={() => { void navigator.clipboard?.writeText(url); toast.success(translate("Link copied")); }}>{translate("Copy")}</Button>
+                        <Button size="xs" variant="outline" onClick={() => { void navigator.clipboard?.writeText(url).then(() => toast.success(translate("Link copied"))).catch(() => toast.error(translate("Could not copy"))); }}>{translate("Copy")}</Button>
                       </div>
                     </>
                   ) : <p className="text-xs text-destructive">{translate("No QR code yet. Open the table in the editor and create one.")}</p>}

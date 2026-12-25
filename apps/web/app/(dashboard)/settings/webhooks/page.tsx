@@ -74,7 +74,7 @@ export default function WebhooksPage() {
             <p className="font-medium text-foreground">{t("Signing secret — copy it now, it won’t be shown again")}</p>
             <p className="mt-1 select-all break-all font-mono text-xs">{secret}</p>
             <div className="mt-2 flex gap-2">
-              <Button size="sm" variant="outline" onClick={() => navigator.clipboard.writeText(secret).then(() => toast.success(t("Copied")))}>
+              <Button size="sm" variant="outline" onClick={() => navigator.clipboard.writeText(secret).then(() => toast.success(t("Copied"))).catch(() => toast.error(t("Could not copy")))}>
                 {t("Copy")}
               </Button>
               <Button size="sm" onClick={() => setSecret(null)}>{t("Done")}</Button>

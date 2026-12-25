@@ -46,7 +46,7 @@ function Copy({ label, value }: { label: string; value: string }) {
       <Label className="text-xs">{label}</Label>
       <div className="flex gap-2">
         <input readOnly value={value} onFocus={(e) => e.currentTarget.select()} className="h-11 min-w-0 flex-1 rounded-lg border border-input bg-transparent px-2 font-mono text-xs" aria-label={label} />
-        <Button type="button" variant="outline" className="h-11" onClick={() => { void navigator.clipboard?.writeText(value); toast.success(t("Copied")); }}>{t("Copy")}</Button>
+        <Button type="button" variant="outline" className="h-11" onClick={() => { void navigator.clipboard?.writeText(value).then(() => toast.success(t("Copied"))).catch(() => toast.error(t("Could not copy"))); }}>{t("Copy")}</Button>
       </div>
     </div>
   );

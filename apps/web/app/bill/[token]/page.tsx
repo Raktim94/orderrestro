@@ -236,9 +236,7 @@ export default function PublicBillPage({ params }: { params: Promise<{ token: st
                   Scan with your {data?.qr?.label} app · {money(order.balanceDue)}
                 </p>
                 {data?.qr?.label === "Pix" && (
-                  <Button variant="outline" size="sm" onClick={() => void navigator.clipboard?.writeText(upiUri)}>
-                    Copy Pix code
-                  </Button>
+                  <Button variant="outline" size="sm" onClick={() => { void navigator.clipboard?.writeText(upiUri).then(() => toast.success(t("Copied"))).catch(() => toast.error(t("Could not copy"))); }}>Copy Pix code</Button>
                 )}
               </div>
             )}
