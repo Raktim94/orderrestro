@@ -4,6 +4,7 @@ import { Receipt, ReceiptText } from "lucide-react";
 import { use } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import { useQuery } from "@tanstack/react-query";
+import { copyText } from "@/lib/copy";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { api, ApiError } from "@/lib/api";
@@ -11,6 +12,7 @@ import { useI18n } from "@/lib/i18n/context";
 import { LOCALE_TAGS } from "@/lib/i18n/locales";
 import { formatCurrency } from "@/lib/format";
 import { buildUpiUri } from "@/lib/upi";
+import { toast } from "@/lib/toast";
 
 interface PublicBillResponse {
   restaurantName: string;
@@ -236,7 +238,7 @@ export default function PublicBillPage({ params }: { params: Promise<{ token: st
                   {t("Scan with your {app} app", { app: data?.qr?.label ?? "" })} · {money(order.balanceDue)}
                 </p>
                 {data?.qr?.label === "Pix" && (
-                  <Button variant="outline" size="sm" onClick={() => void navigator.clipboard?.writeText(upiUri)}>
+                  <Button variant="outline" size="sm" onClick={() => { void copyText(upiUri).catch(() => toast.error(t("Could not copy"))); }}>
                     {t("Copy Pix code")}
                   </Button>
                 )}

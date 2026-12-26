@@ -1,5 +1,6 @@
 "use client";
 
+import { copyText } from "@/lib/copy";
 import { useStaffFormat, type StaffFormat } from "@/hooks/use-staff-format";
 import { type Translate, useI18n } from "@/lib/i18n/context";
 import { useConfirm } from "@/components/ui/confirm-dialog";
@@ -24,6 +25,7 @@ import {
   type IntegrationStatus,
 } from "@/hooks/use-integration-hub";
 import { ApiError } from "@/lib/api";
+import { toast } from "@/lib/toast";
 
 // Status is always words plus an icon, never colour alone.
 const STATUS: Record<IntegrationStatus, { label: string; Icon: typeof CheckCircle2; tone: string }> = {
@@ -67,10 +69,10 @@ function CopyButton({ text, label }: { text: string; label: string }) {
       variant="outline"
       aria-label={t("Copy {label}", { label })}
       onClick={() => {
-        void navigator.clipboard?.writeText(text).then(() => {
+        void copyText(text).then(() => {
           setDone(true);
           setTimeout(() => setDone(false), 1500);
-        });
+        }).catch(() => toast.error(t("Could not copy")));
       }}
     >
       <Copy className="mr-1.5 h-3.5 w-3.5" aria-hidden />
