@@ -1,5 +1,6 @@
 "use client";
 
+import { copyText } from "@/lib/copy";
 import { useStaffFormat, type StaffFormat } from "@/hooks/use-staff-format";
 import { type Translate, useI18n } from "@/lib/i18n/context";
 import { AlertTriangle, CheckCircle2, CircleDashed, Copy, ExternalLink, FlaskConical, ShieldAlert, Zap } from "lucide-react";
@@ -47,7 +48,7 @@ function CopyButton({ text, label }: { text: string; label: string }) {
       variant="outline"
       aria-label={t("Copy {label}", { label })}
       onClick={() => {
-        void navigator.clipboard?.writeText(text).then(() => {
+        void copyText(text).then(() => {
           setDone(true);
           setTimeout(() => setDone(false), 1500);
         }).catch(() => toast.error(t("Could not copy")));

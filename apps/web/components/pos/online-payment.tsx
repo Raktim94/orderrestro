@@ -1,7 +1,9 @@
 "use client";
 
+import { copyText } from "@/lib/copy";
 import { useStaffFormat } from "@/hooks/use-staff-format";
 import { useI18n } from "@/lib/i18n/context";
+import { toast } from "@/lib/toast";
 import { useQueryClient } from "@tanstack/react-query";
 import { QRCodeSVG } from "qrcode.react";
 import { CheckCircle2, Copy, ExternalLink, FlaskConical, Globe, Smartphone } from "lucide-react";
@@ -123,7 +125,7 @@ export function OnlinePayment({ orderId, branchId, disabled }: { orderId: string
             <Button type="button" size="sm" variant="outline" onClick={() => openPaymentPage(pay.checkoutUrl!)}>
               <ExternalLink className="mr-1.5 h-3.5 w-3.5" aria-hidden /> {translate("Open")}
             </Button>
-            <Button type="button" size="sm" variant="outline" onClick={() => void navigator.clipboard?.writeText(pay.checkoutUrl!).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500); })}>
+            <Button type="button" size="sm" variant="outline" onClick={() => void copyText(pay.checkoutUrl!).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500); }).catch(() => toast.error(translate("Could not copy")))}>
               <Copy className="mr-1.5 h-3.5 w-3.5" aria-hidden /> {copied ? translate("Copied") : translate("Copy link")}
             </Button>
           </div>

@@ -4,6 +4,7 @@ import { Receipt, ReceiptText } from "lucide-react";
 import { use } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import { useQuery } from "@tanstack/react-query";
+import { copyText } from "@/lib/copy";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { api, ApiError } from "@/lib/api";
@@ -237,7 +238,7 @@ export default function PublicBillPage({ params }: { params: Promise<{ token: st
                   {t("Scan with your {app} app", { app: data?.qr?.label ?? "" })} · {money(order.balanceDue)}
                 </p>
                 {data?.qr?.label === "Pix" && (
-                  <Button variant="outline" size="sm" onClick={() => { void navigator.clipboard?.writeText(upiUri).catch(() => toast.error(t("Could not copy"))); }}>
+                  <Button variant="outline" size="sm" onClick={() => { void copyText(upiUri).catch(() => toast.error(t("Could not copy"))); }}>
                     {t("Copy Pix code")}
                   </Button>
                 )}
