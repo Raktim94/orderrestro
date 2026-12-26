@@ -84,7 +84,9 @@ foreach ($tool in 'dotnet', 'makeappx') {
 
 # --- 1. Publish the WinForms launcher --------------------------------------
 Remove-Item -Recurse -Force $publishDir, $stageDir, $msixOut -ErrorAction SilentlyContinue
-& dotnet publish $launcherProj -c $Configuration -r "win-$Platform" -o $publishDir
+# The launcher recopies the server runtime when its own version changes, so it must always be the package version.
+$packageVersion = ([xml](Get-Content (Join-Path $PSScriptRoot 'AppxManifest.xml') -Raw)).Package.Identity.Version
+& dotnet publish $launcherProj -c $Configuration -r "win-$Platform" -o $publishDir "-p:Version=$packageVersion"
 if ($LASTEXITCODE -ne 0) { throw "dotnet publish failed with exit code $LASTEXITCODE" }
 
 $exePath = Join-Path $publishDir 'OrderRestro.exe'

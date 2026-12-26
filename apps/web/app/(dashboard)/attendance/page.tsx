@@ -10,6 +10,7 @@ import { hasPermission, useCurrentUser } from "@/hooks/use-auth";
 import { useAttendance, useClock, useMyShift } from "@/hooks/use-attendance";
 import { useBranch } from "@/hooks/use-branch";
 import { useHrActions, useMyLeave } from "@/hooks/use-hr";
+import { localDate } from "@/lib/report-dates";
 import { toast } from "@/lib/toast";
 import { ApiError } from "@/lib/api";
 
@@ -26,7 +27,7 @@ function LeaveRequestCard({ branchId }: { branchId: string | null }) {
   const { t } = useI18n();
   const { data: mine } = useMyLeave();
   const { requestLeave } = useHrActions(branchId);
-  const today = new Date().toISOString().slice(0, 10);
+  const today = localDate(new Date());
   const [f, setF] = useState({ type: "ANNUAL", startDate: today, endDate: today, reason: "" });
   return (
     <Card className="flex flex-col gap-3 p-5">
@@ -83,7 +84,8 @@ export default function AttendancePage() {
   const canManage = hasPermission(me?.user, "attendance.manage");
   const { data: shift, isLoading: shiftLoading } = useMyShift();
   const { clockIn, clockOut } = useClock(branchId);
-  const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const clockFailed = (fallback: string) => (e: Error) => toast.error(e instanceof ApiError ? e.message : fallback);
+  const [date, setDate] = useState(() => localDate(new Date()));
   const { data: records, isLoading } = useAttendance(branchId, date, canManage);
 
   return (
@@ -102,14 +104,14 @@ export default function AttendancePage() {
               <p className="text-sm font-medium text-foreground">{t("On shift since {time}", { time: time(fmt, shift.clockInAt) })}</p>
               <p className="text-xs text-muted-foreground">{t("{duration} so far", { duration: duration(shift.clockInAt, null) })}</p>
             </div>
-            <Button variant="outline" disabled={clockOut.isPending} onClick={() => clockOut.mutate()}>
+            <Button variant="outline" disabled={clockOut.isPending} onClick={() => clockOut.mutate(undefined, { onError: clockFailed(t("Could not clock out. Check the connection and try again.")) })}>
               {t("Clock out")}
             </Button>
           </>
         ) : (
           <>
             <p className="text-sm text-muted-foreground">{t("You are not clocked in.")}</p>
-            <Button disabled={!branchId || clockIn.isPending} onClick={() => clockIn.mutate()}>
+            <Button disabled={!branchId || clockIn.isPending} onClick={() => clockIn.mutate(undefined, { onError: clockFailed(t("Could not clock in. Check the connection and try again.")) })}>
               {t("Clock in")}
             </Button>
           </>

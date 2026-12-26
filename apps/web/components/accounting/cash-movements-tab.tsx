@@ -15,18 +15,18 @@ import {
   type CashMovementReason,
 } from "@/hooks/use-accounting";
 import { ApiError } from "@/lib/api";
+import { localDate } from "@/lib/report-dates";
 import { cn } from "@/lib/utils";
 
 const REASONS: CashMovementReason[] = ["FLOAT_TOPUP", "SAFE_DROP", "BANK_DEPOSIT", "TIP_PAYOUT", "OTHER"];
-const iso = (d: Date) => d.toISOString().slice(0, 10);
 const errMsg = (e: unknown, fallback: string) => (e instanceof ApiError ? e.message : fallback);
 const cents = (v: string) => Math.round(Number(v) * 100);
 
 export function CashMovementsTab({ branchId }: { branchId: string | null }) {
   const fmt = useStaffFormat();
   const { t } = useI18n();
-  const today = iso(new Date());
-  const [from] = useState(() => iso(new Date(Date.now() - 30 * 86_400_000)));
+  const today = localDate(new Date());
+  const [from] = useState(() => localDate(new Date(Date.now() - 30 * 86_400_000)));
   const { data: rows } = useCashMovements(branchId, from, today);
   const { record, cancel } = useCashMovementActions(branchId);
   const { note, show, clear } = useStatusNote();

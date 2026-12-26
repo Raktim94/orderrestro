@@ -22,6 +22,7 @@ import {
   useTestSync,
 } from "@/hooks/use-sync";
 import { ApiError } from "@/lib/api";
+import { useConfirm } from "@/components/ui/confirm-dialog";
 
 const errMsg = (e: unknown, fallback: string) => (e instanceof ApiError ? e.message : fallback);
 
@@ -33,6 +34,7 @@ export default function SyncSettingsPage() {
   const enable = useEnableSync();
   const syncNow = useSyncNow();
   const disable = useDisableSync();
+  const { confirm, dialog } = useConfirm();
   const [serverUrl, setServerUrl] = useState("");
   const [apiKey, setApiKey] = useState("");
   const [mode, setMode] = useState<"adopt" | "merge">("adopt");
@@ -40,23 +42,28 @@ export default function SyncSettingsPage() {
   const conn = { serverUrl: serverUrl.trim(), apiKey: apiKey.trim() };
 
   const connect = () => {
-    if (
-      mode === "adopt" &&
-      !window.confirm(
-        t("This PC's current data will be replaced by the server's data, and you will be signed out. Sign in again with an account from the server. Continue?"),
-      )
-    )
-      return;
-    enable.mutate(
-      { ...conn, mode },
-      {
-        onSuccess: () => {
-          toast.success(t("Connected — syncing. Sign in again if you are asked to."));
-          setApiKey("");
+    const run = () =>
+      enable.mutate(
+        { ...conn, mode },
+        {
+          onSuccess: () => {
+            toast.success(t("Connected — syncing. Sign in again if you are asked to."));
+            setApiKey("");
+          },
+          onError: (e) => toast.error(errMsg(e, t("Could not connect"))),
         },
-        onError: (e) => toast.error(errMsg(e, t("Could not connect"))),
-      },
-    );
+      );
+    if (mode === "adopt") {
+      confirm({
+        title: t("Replace this PC's data?"),
+        description: t("This PC's current data will be replaced by the server's data, and you will be signed out. Sign in again with an account from the server."),
+        confirmLabel: t("Confirm"),
+        destructive: true,
+        onConfirm: run,
+      });
+      return;
+    }
+    run();
   };
 
   return (
@@ -204,6 +211,7 @@ export default function SyncSettingsPage() {
 
       <SyncConflictsCard />
       {data?.role === "server" && <SyncPeersCard />}
+      {dialog}
     </div>
   );
 }

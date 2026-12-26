@@ -22,6 +22,7 @@ import { useCurrentUser } from "@/hooks/use-auth";
 import { useRoles } from "@/hooks/use-roles";
 import { useSetPermissionOverrides, type StaffMember } from "@/hooks/use-staff";
 import { ApiError } from "@/lib/api";
+import { addDays, localDate } from "@/lib/report-dates";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 
@@ -33,7 +34,7 @@ const CHOICES: { value: Choice; label: string }[] = [
   { value: "DENY", label: "Block" },
 ];
 
-const tomorrow = () => new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
+const tomorrow = () => addDays(localDate(new Date()), 1);
 
 /**
  * Per-person exceptions on top of their role: allow one extra thing, or block

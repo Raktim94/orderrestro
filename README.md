@@ -163,6 +163,12 @@ The staff dashboard and the guest QR ordering page are available in English, Spa
 
 ### Recent releases
 
+**1.58.3.** Square tables now look square, booths are drawn as sofas, bar seats as a counter with stools, and rectangles seat people along the long sides. The phone app's standalone mode lets you choose a table type. No database changes. [Changelog](docs/CHANGELOG-1.58.3.md).
+
+**1.58.2.** A clearer floor plan: larger tables with cushioned chairs, a warm reserved colour and the status written on each table. Delete confirmations for customers and marketing now use an in-app dialog. No database changes. [Changelog](docs/CHANGELOG-1.58.2.md).
+
+**1.56.2.** Dropdowns show names instead of IDs, staff pages use your local date, held kitchen tickets work, clearer error messages and more translations. No database changes. [Changelog](docs/CHANGELOG-1.56.2.md).
+
 **1.56.1.** Payment dialog, printer chooser and print messages translated in Spanish, French, Italian and Portuguese. No database changes. [Changelog](docs/CHANGELOG-1.56.1.md).
 
 **1.56.0.** Phone app 1.56.0 (clearer first run, discounts, table join, split by item, offline selling), kitchen stations settings, branch paper width for bills, KOTs and kiosk tickets, more reliable AI answers, a compact MCP endpoint, and refreshed dependencies. [Changelog](docs/CHANGELOG-1.56.0.md).
@@ -328,7 +334,7 @@ Coding conventions and the pull request process are in [`CONTRIBUTING.md`](./CON
 ### Update
 
 - **Ubuntu / Debian package:** run the one-line installer again.
-- **Pre-built images (CasaOS, Portainer, your own compose file):** set both image tags to the new version (currently `1.56.1`) and recreate the containers.
+- **Pre-built images (CasaOS, Portainer, your own compose file):** set both image tags to the new version (currently `1.58.3`) and recreate the containers.
 - **Docker install:** `git pull && ./install.sh`. This never overwrites your `.env` or data. The backend runs `prisma migrate deploy` on start, so new migrations apply before it accepts traffic. For a manual install, run `git pull && docker compose up -d --build`.
 - **Local development:** `git pull && pnpm install && pnpm --filter @nodedr-restaurant/types build`, then `cd apps/backend && npx prisma migrate dev`, then `pnpm dev`.
 

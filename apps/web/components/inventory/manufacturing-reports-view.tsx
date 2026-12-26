@@ -16,8 +16,8 @@ import { useBranch } from "@/hooks/use-branch";
 import { type MfgReport, mfgCsvUrl, useMfgReport, useMfgSettings } from "@/hooks/use-manufacturing";
 import { useStockItems } from "@/hooks/use-stock-journal";
 import { DailyProduction } from "@/components/inventory/daily-production";
+import { addDays, localDate } from "@/lib/report-dates";
 
-const day = (d: Date) => d.toISOString().slice(0, 10);
 const num = (fmt: StaffFormat, v: string | null | undefined, dp = 2) => (v == null ? "–" : Number(v).toLocaleString(fmt.localeTag, { minimumFractionDigits: dp, maximumFractionDigits: dp }));
 const STATUS: Record<string, string> = { DRAFT: "Draft", POSTED: "Posted", VOIDED: "Reversed" };
 
@@ -38,8 +38,8 @@ export function ManufacturingReportsView({ embedded = false }: { embedded?: bool
   const { branchId } = useBranch();
   const { data: s } = useMfgSettings(branchId);
   const { data: items } = useStockItems(branchId);
-  const [from, setFrom] = useState(() => day(new Date(Date.now() - 29 * 864e5)));
-  const [to, setTo] = useState(() => day(new Date()));
+  const [from, setFrom] = useState(() => addDays(localDate(new Date()), -29));
+  const [to, setTo] = useState(() => localDate(new Date()));
   const [itemId, setItemId] = useState("");
   const [status, setStatus] = useState("");
   const [search, setSearch] = useState("");

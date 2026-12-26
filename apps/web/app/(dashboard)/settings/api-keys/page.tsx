@@ -24,6 +24,7 @@ import {
   type StaffApiKey,
 } from "@/hooks/use-api-keys";
 import { ApiError } from "@/lib/api";
+import { useConfirm } from "@/components/ui/confirm-dialog";
 
 export default function ApiKeysPage() {
   const { t } = useI18n();
@@ -47,6 +48,7 @@ export default function ApiKeysPage() {
 }
 
 function StaffApiKeysCard() {
+  const { confirm, dialog } = useConfirm();
   const fmt = useStaffFormat();
   const { t } = useI18n();
   const { data: keys, isLoading } = useStaffApiKeys();
@@ -55,10 +57,16 @@ function StaffApiKeysCard() {
   const [newToken, setNewToken] = useState<string | null>(null);
 
   const onRevoke = (key: StaffApiKey) => {
-    if (!confirm(t("Revoke \"{name}\"? Anything using this key stops working immediately.", { name: key.name }))) return;
-    revokeKey.mutate(key.id, {
-      onSuccess: () => toast.success(t("Key revoked")),
-      onError: (err) => toast.error(err instanceof ApiError ? err.message : t("Could not revoke key")),
+    confirm({
+      title: t("Revoke \"{name}\"? Anything using this key stops working immediately.", { name: key.name }),
+      destructive: true,
+      confirmLabel: t("Revoke"),
+      onConfirm: () => {
+        revokeKey.mutate(key.id, {
+          onSuccess: () => toast.success(t("Key revoked")),
+          onError: (err) => toast.error(err instanceof ApiError ? err.message : t("Could not revoke key")),
+        });
+      },
     });
   };
 
@@ -137,11 +145,13 @@ function StaffApiKeysCard() {
         />
       ) : null}
       {newToken ? <NewApiKeyDialog token={newToken} onClose={() => setNewToken(null)} /> : null}
+      {dialog}
     </Card>
   );
 }
 
 function IntegrationApiKeysCard() {
+  const { confirm, dialog } = useConfirm();
   const { t } = useI18n();
   const { data: keys, isLoading } = useIntegrationApiKeys();
   const revokeKey = useRevokeIntegrationApiKey();
@@ -150,18 +160,29 @@ function IntegrationApiKeysCard() {
   const [newToken, setNewToken] = useState<string | null>(null);
 
   const onRotate = (key: IntegrationApiKey) => {
-    if (!confirm(t("Rotate \"{name}\"? A new key replaces it; update your website with it, as the old one stops working immediately.", { name: key.name }))) return;
-    rotateKey.mutate(key.id, {
-      onSuccess: (created) => setNewToken(created.token),
-      onError: (err) => toast.error(err instanceof ApiError ? err.message : t("Could not rotate key")),
+    confirm({
+      title: t("Rotate \"{name}\"? A new key replaces it; update your website with it, as the old one stops working immediately.", { name: key.name }),
+      confirmLabel: t("Rotate"),
+      onConfirm: () => {
+        rotateKey.mutate(key.id, {
+          onSuccess: (created) => setNewToken(created.token),
+          onError: (err) => toast.error(err instanceof ApiError ? err.message : t("Could not rotate key")),
+        });
+      },
     });
   };
 
   const onRevoke = (key: IntegrationApiKey) => {
-    if (!confirm(t("Revoke \"{name}\"? Any external website using this key stops working immediately.", { name: key.name }))) return;
-    revokeKey.mutate(key.id, {
-      onSuccess: () => toast.success(t("Key revoked")),
-      onError: (err) => toast.error(err instanceof ApiError ? err.message : t("Could not revoke key")),
+    confirm({
+      title: t("Revoke \"{name}\"? Any external website using this key stops working immediately.", { name: key.name }),
+      destructive: true,
+      confirmLabel: t("Revoke"),
+      onConfirm: () => {
+        revokeKey.mutate(key.id, {
+          onSuccess: () => toast.success(t("Key revoked")),
+          onError: (err) => toast.error(err instanceof ApiError ? err.message : t("Could not revoke key")),
+        });
+      },
     });
   };
 
@@ -239,6 +260,7 @@ function IntegrationApiKeysCard() {
         />
       ) : null}
       {newToken ? <NewApiKeyDialog token={newToken} onClose={() => setNewToken(null)} /> : null}
+      {dialog}
     </Card>
   );
 }

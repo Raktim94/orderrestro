@@ -17,11 +17,13 @@ import { useAds, useDisplayActions, useTerminals, type Terminal } from "@/hooks/
 import { ApiError } from "@/lib/api";
 import { getDisplayTerminal, setDisplayTerminal } from "@/lib/customer-display";
 import { toast } from "@/lib/toast";
+import { useConfirm } from "@/components/ui/confirm-dialog";
 
 const link = (t: Terminal) => `${typeof window === "undefined" ? "" : window.location.origin}/customer-display?t=${t.token}`;
 const seen = (iso: string | null) => (iso && Date.now() - new Date(iso).getTime() < 15_000 ? "Connected" : iso ? "Not seen for a while" : "Never connected");
 
 export default function CustomerScreenSettings() {
+  const { confirm, dialog } = useConfirm();
   const { t: translate } = useI18n();
   const fail = (e: unknown) => toast.error(e instanceof ApiError ? e.message : translate("Could not do that"));
   const { branchId } = useBranch();
@@ -110,8 +112,8 @@ export default function CustomerScreenSettings() {
               <Button size="sm" variant={mine === t.id ? "outline" : "default"} onClick={() => driveFrom(mine === t.id ? "" : t.id)}>{mine === t.id ? translate("Stop driving it from this till") : translate("Drive it from this till")}</Button>
               <a className="inline-flex h-7 items-center rounded-lg border border-border px-2.5 text-[0.8rem] hover:bg-muted" href={link(t)} target="_blank" rel="noreferrer">{translate("Open")}</a>
               <Button size="sm" variant="outline" onClick={() => act.updateTerminal.mutate({ id: t.id, data: { isActive: !t.isActive } }, { onError: fail })}>{t.isActive ? translate("Switch off") : translate("Switch on")}</Button>
-              <Button size="sm" variant="outline" onClick={() => window.confirm(translate("The old link stops working. Open the new link on the screen.")) && act.rotate.mutate(t.id, { onSuccess: () => toast.success(translate("New link made")), onError: fail })}>{translate("New link")}</Button>
-              <Button size="sm" variant="destructive" onClick={() => window.confirm(translate("Delete {name}?", { name: t.name })) && act.removeTerminal.mutate(t.id, { onError: fail })}>{translate("Delete")}</Button>
+              <Button size="sm" variant="outline" onClick={() => confirm({ title: translate("The old link stops working. Open the new link on the screen."), confirmLabel: translate("New link"), onConfirm: () => act.rotate.mutate(t.id, { onSuccess: () => toast.success(translate("New link made")), onError: fail }) })}>{translate("New link")}</Button>
+              <Button size="sm" variant="destructive" onClick={() => confirm({ title: translate("Delete {name}?", { name: t.name }), destructive: true, confirmLabel: translate("Delete"), onConfirm: () => act.removeTerminal.mutate(t.id, { onError: fail }) })}>{translate("Delete")}</Button>
             </div>
           </Card>
         )) : <Card className="py-10 text-center text-sm text-muted-foreground">{translate("No customer screens yet. Add one, then open its link on the tablet or monitor facing the customer.")}</Card>}
@@ -148,13 +150,14 @@ export default function CustomerScreenSettings() {
                 <div className="flex items-center justify-between gap-2 text-sm"><span className="truncate font-medium">{a.title || (a.kind === "IMAGE" ? translate("Picture") : translate("Video"))}</span><Badge variant="outline">{a.terminalId ? terminals?.find((t) => t.id === a.terminalId)?.name ?? translate("One screen") : translate("All screens")}</Badge></div>
                 <div className="flex items-center gap-2">
                   <label className="flex items-center gap-1.5 text-xs"><input type="checkbox" checked={a.isActive} onChange={(e) => act.updateAd.mutate({ id: a.id, data: { isActive: e.target.checked } }, { onError: fail })} /> {translate("Playing")}</label>
-                  <Button size="xs" variant="ghost" className="ml-auto" onClick={() => window.confirm(translate("Delete this advert?")) && act.removeAd.mutate(a.id, { onError: fail })}>{translate("Delete")}</Button>
+                  <Button size="xs" variant="ghost" className="ml-auto" onClick={() => confirm({ title: translate("Delete this advert?"), destructive: true, confirmLabel: translate("Delete"), onConfirm: () => act.removeAd.mutate(a.id, { onError: fail }) })}>{translate("Delete")}</Button>
                 </div>
               </Card></li>
             ))}
           </ul>
         ) : <p className="text-sm text-muted-foreground">{translate("No adverts yet. Until you add some, an idle screen shows a welcome message.")}</p>}
       </section>
+      {dialog}
     </div>
   );
 }

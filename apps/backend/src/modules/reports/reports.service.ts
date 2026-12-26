@@ -6,11 +6,16 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { permissionSatisfied } from '@nodedr-restaurant/types';
+import {
+  permissionSatisfied,
+  type SessionUser,
+} from '@nodedr-restaurant/types';
 import { BranchTimeService } from '../../common/services/branch-time.service';
 import { localDate, localMinuteAndDay, zonedRange } from '../../common/time';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AccountingService } from '../accounting/accounting.service';
+import { assertDateOpen } from '../accounting/period-lock';
+import type { EditBillDto } from './reports.controller';
 import type { CsvValue } from './csv';
 
 export interface ReportResult {
@@ -131,6 +136,107 @@ export class ReportsService {
    * One bill, read-only, for people who may view sales reports but cannot take orders (an accountant opening a
    * line of the day book). Branch-scoped: a bill of another branch is "not found".
    */
+  async editBill(
+    branchId: string,
+    orderId: string,
+    actor: SessionUser,
+    dto: EditBillDto,
+  ) {
+    const tz = await this.time.tzForBranch(branchId);
+    await this.prisma.$transaction(async (tx) => {
+      const o = await tx.order.findFirst({
+        where: { id: orderId, branchId },
+        include: { payments: true },
+      });
+      if (!o) throw new NotFoundException('Bill not found');
+      if (o.status !== 'PAID') {
+        throw new BadRequestException('Only a paid bill can be edited here');
+      }
+
+      const before: Record<string, unknown> = {};
+      const after: Record<string, unknown> = {};
+      const guest: { guestName?: string | null; guestPhone?: string | null } =
+        {};
+      for (const key of ['guestName', 'guestPhone'] as const) {
+        const value = dto[key];
+        if (value === undefined || (value || null) === o[key]) continue;
+        guest[key] = value || null;
+        before[key] = o[key];
+        after[key] = value || null;
+      }
+
+      const changes = (dto.payments ?? []).flatMap((p) => {
+        const payment = o.payments.find((x) => x.id === p.id);
+        if (!payment)
+          throw new BadRequestException('That payment is not on this bill');
+        return payment.method === p.method ? [] : [{ payment, to: p.method }];
+      });
+      if (changes.length) {
+        const online = await tx.gatewayPayment.count({
+          where: { orderId, status: 'SUCCEEDED' },
+        });
+        if (online) {
+          throw new BadRequestException(
+            'This bill was paid online, so its payment method cannot be changed',
+          );
+        }
+        for (const { payment, to } of changes) {
+          if (!['CASH', 'CARD', 'UPI', 'OTHER'].includes(payment.method)) {
+            throw new BadRequestException(
+              'Wallet, gift card and store credit payments cannot be changed',
+            );
+          }
+          const day = localDate(payment.createdAt, tz);
+          await assertDateOpen(tx, branchId, day);
+          if (payment.method === 'CASH' || to === 'CASH') {
+            const closed = await tx.cashClosing.findUnique({
+              where: {
+                branchId_businessDate: {
+                  branchId,
+                  businessDate: new Date(`${day}T00:00:00.000Z`),
+                },
+              },
+              select: { id: true },
+            });
+            if (closed) {
+              throw new BadRequestException(
+                'The cash for that day is already counted and closed',
+              );
+            }
+          }
+          await tx.payment.update({
+            where: { id: payment.id },
+            data: { method: to, tendered: null, changeGiven: null },
+          });
+          before[`payment:${payment.id}`] = payment.method;
+          after[`payment:${payment.id}`] = to;
+        }
+      }
+
+      if (!Object.keys(after).length) return;
+      await tx.order.update({
+        where: { id: orderId },
+        data: { ...guest, updatedAt: new Date() },
+      });
+      await tx.auditLog.create({
+        data: {
+          userId: actor.id,
+          restaurantId: actor.restaurantId,
+          action: 'order.bill_edited',
+          entity: 'Order',
+          entityId: orderId,
+          metadata: {
+            orderNumber: o.orderNumber,
+            reason: dto.reason,
+            before,
+            after,
+          } as Prisma.InputJsonValue,
+        },
+      });
+    });
+    return this.bill(branchId, orderId);
+  }
+
   async bill(branchId: string, orderId: string) {
     const o = await this.prisma.order.findFirst({
       where: { id: orderId, branchId },

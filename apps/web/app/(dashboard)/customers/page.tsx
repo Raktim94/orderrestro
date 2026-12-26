@@ -10,6 +10,7 @@ import { AddCustomerDialog } from "@/components/customers/add-customer-dialog";
 import { EditCustomerDialog } from "@/components/customers/edit-customer-dialog";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { useConfirm } from "@/components/ui/confirm-dialog";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useBranch } from "@/hooks/use-branch";
@@ -24,15 +25,21 @@ export default function CustomersPage() {
   const { data: customers, isLoading } = useCustomers(branchId, search || undefined);
   const deleteCustomer = useDeleteCustomer(branchId);
   const [editingCustomer, setEditingCustomer] = useState<Customer | null>(null);
+  const { confirm, dialog } = useConfirm();
 
   const onDelete = (e: React.MouseEvent, customer: Customer) => {
     e.preventDefault();
     e.stopPropagation();
-    if (!confirm(t("Delete {value}? This cannot be undone.", { value: customer.name ?? t("this customer") }))) return;
-    deleteCustomer.mutate(customer.id, {
-      onSuccess: () => toast.success(t("{value} deleted", { value: customer.name ?? t("Customer") })),
-      onError: (err) =>
-        toast.error(err instanceof ApiError ? err.message : t("Could not delete customer")),
+    confirm({
+      title: t("Delete {value}? This cannot be undone.", { value: customer.name ?? t("this customer") }),
+      destructive: true,
+      confirmLabel: t("Delete"),
+      onConfirm: () =>
+        deleteCustomer.mutate(customer.id, {
+          onSuccess: () => toast.success(t("{value} deleted", { value: customer.name ?? t("Customer") })),
+          onError: (err) =>
+            toast.error(err instanceof ApiError ? err.message : t("Could not delete customer")),
+        }),
     });
   };
 
@@ -131,6 +138,7 @@ export default function CustomersPage() {
           onClose={() => setEditingCustomer(null)}
         />
       )}
+      {dialog}
     </div>
   );
 }

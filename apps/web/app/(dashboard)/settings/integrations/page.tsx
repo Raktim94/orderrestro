@@ -2,6 +2,7 @@
 
 import { useStaffFormat, type StaffFormat } from "@/hooks/use-staff-format";
 import { type Translate, useI18n } from "@/lib/i18n/context";
+import { useConfirm } from "@/components/ui/confirm-dialog";
 import { AlertTriangle, CheckCircle2, CircleDashed, Copy, KeyRound, Link2, PauseCircle, ShieldAlert, Webhook } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
@@ -23,6 +24,7 @@ import {
   type IntegrationStatus,
 } from "@/hooks/use-integration-hub";
 import { ApiError } from "@/lib/api";
+import { toast } from "@/lib/toast";
 
 // Status is always words plus an icon, never colour alone.
 const STATUS: Record<IntegrationStatus, { label: string; Icon: typeof CheckCircle2; tone: string }> = {
@@ -104,6 +106,7 @@ function WebhookDetails({ p }: { p: IntegrationProviderInfo }) {
 function ProviderCard({ p, onConfigure }: { p: IntegrationProviderInfo; onConfigure: () => void }) {
   const fmt = useStaffFormat();
   const { t } = useI18n();
+  const { confirm, dialog } = useConfirm();
   const { test, setEnabled, disconnect } = useIntegrationActions();
   const { note, clear, toast } = useNoteToast();
   const [showLog, setShowLog] = useState(false);
@@ -181,8 +184,12 @@ function ProviderCard({ p, onConfigure }: { p: IntegrationProviderInfo; onConfig
               className="text-destructive hover:text-destructive"
               disabled={disconnect.isPending}
               onClick={() => {
-                if (!confirm(t("Disconnect {name}? The saved credentials and activity log are deleted.", { name: t(p.name) }))) return;
-                disconnect.mutate(p.key, { onError: fail });
+                confirm({
+                  title: t("Disconnect {name}? The saved credentials and activity log are deleted.", { name: t(p.name) }),
+                  destructive: true,
+                  confirmLabel: t("Confirm"),
+                  onConfirm: () => disconnect.mutate(p.key, { onError: fail }),
+                });
               }}
             >
               {t("Disconnect")}
@@ -204,6 +211,7 @@ function ProviderCard({ p, onConfigure }: { p: IntegrationProviderInfo; onConfig
           ))}
         </ul>
       )}
+      {dialog}
     </Card>
   );
 }

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { updateSchemaOf } from "./partial";
 
 export const customerSchema = z.object({
   name: z.string().min(1).optional(),
@@ -48,7 +49,7 @@ export const customerAddressSchema = z.object({
   isDefault: z.boolean().optional(),
 });
 export type CustomerAddressDto = z.infer<typeof customerAddressSchema>;
-export const customerAddressUpdateSchema = customerAddressSchema.partial();
+export const customerAddressUpdateSchema = updateSchemaOf(customerAddressSchema);
 export type CustomerAddressUpdateDto = z.infer<typeof customerAddressUpdateSchema>;
 
 /** One printable line for an order's delivery address snapshot. */

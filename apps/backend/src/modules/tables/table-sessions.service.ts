@@ -92,9 +92,11 @@ export class TableSessionsService {
   ) {
     const table = await this.prisma.table.findFirst({
       where: { id: tableId, floor: { branchId } },
-      select: { id: true, number: true },
+      select: { id: true, number: true, status: true },
     });
     if (!table) throw new NotFoundException('Table not found');
+    if (table.status === 'OUT_OF_SERVICE')
+      throw new BadRequestException('This table is out of service.');
     const h = Math.min(12, Math.max(1, Math.floor(hours)));
     const code = this.makeCode();
     const s = await this.prisma.$transaction(async (tx) => {

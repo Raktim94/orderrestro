@@ -9,6 +9,7 @@ import { useI18n } from "@/lib/i18n/context";
 import { useStaffFormat } from "@/hooks/use-staff-format";
 import { useDisplaySettings } from "@/hooks/use-settings";
 import { useAllergenDetail, useAllergenWrite, type AllergenDetail } from "@/hooks/use-allergens";
+import { localDate } from "@/lib/report-dates";
 import { ALLERGEN_STATE_LABELS, AllergenSummary } from "./allergen-summary";
 
 type Catalog = { code: string; name: string }[];
@@ -56,7 +57,7 @@ export function AllergenEvidence({ branchId, subjectKey, catalog, suppliers, can
 function SourceEditor({ branchId, data, catalog, suppliers }: { branchId: string; data: AllergenDetail; catalog: Catalog; suppliers: Supplier[] }) {
   const { t } = useI18n();
   const latest = data.history.find(r => data.heads.includes(r.id));
-  const emptySource = (): AllergenSourceDto => ({ supplierId: null, reference: "", evidenceDate: new Date().toISOString().slice(0, 10), validUntil: null, results: Object.fromEntries(catalog.map(a => [a.code, "UNKNOWN" as const])) });
+  const emptySource = (): AllergenSourceDto => ({ supplierId: null, reference: "", evidenceDate: localDate(new Date()), validUntil: null, results: Object.fromEntries(catalog.map(a => [a.code, "UNKNOWN" as const])) });
   const [sources, setSources] = useState<AllergenSourceDto[]>(latest?.sources.length ? latest.sources.map(source => ({ ...source, results: Object.fromEntries(catalog.map(a => [a.code, source.results[a.code] ?? "UNKNOWN"])) })) : [emptySource()]);
   const [scope, setScope] = useState(latest?.sourceScope ?? "");
   const [error, setError] = useState("");

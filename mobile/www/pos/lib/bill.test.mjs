@@ -62,3 +62,21 @@ test('splitting by item shares the discounted total and the last guest pays the 
   assert.equal(itemShare(180, first, [{ price: 50, qty: 2, picked: 2 }]), 90);
   assert.equal(itemShare(180, 0, [{ price: 50, qty: 2 }]), 0);
 });
+
+const cart = (quantity) => [{ price: 250, quantity, taxRate: 0 }];
+
+test('a flat discount shrinks with the bill it was given on', () => {
+  const b = computeBill(cart(1), { discountFlat: 100, discountFlatBase: 1000, maxDiscountPercent: 10 });
+  assert.equal(b.discountAmount, 25);
+  assert.equal(b.discountFlat, 25);
+});
+
+test('percent and flat discounts share one limit', () => {
+  const b = computeBill(cart(4), { discountPercent: 10, discountFlat: 100, maxDiscountPercent: 10 });
+  assert.equal(b.total, 900);
+});
+
+test('a discount limit of 0 allows nothing, and no limit allows 100%', () => {
+  assert.equal(computeBill(cart(4), { discountPercent: 50, discountFlat: 100, maxDiscountPercent: 0 }).total, 1000);
+  assert.equal(computeBill(cart(4), { discountFlat: 1000 }).total, 0);
+});

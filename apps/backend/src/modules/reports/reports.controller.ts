@@ -1,22 +1,47 @@
 import {
   BadRequestException,
+  Body,
   Controller,
+  ForbiddenException,
   Get,
   Header,
   Param,
+  Patch,
   Query,
   Res,
 } from '@nestjs/common';
 import type { Response } from 'express';
 import { ApiTags } from '@nestjs/swagger';
+import { z } from 'zod';
 import type { SessionUser } from '@nodedr-restaurant/types';
 import { Auth } from '../../common/decorators/auth.decorator';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
+import { ZodValidationPipe } from '../../common/pipes/zod-validation.pipe';
 import { BranchAccessService } from '../../common/services/branch-access.service';
 import { toCsv } from './csv';
 import { EXPORT_TYPES, isExportFormat } from './export';
 import { renderReportOffloaded as renderReport } from './export-offload';
 import { assertCanViewReport, ReportsService } from './reports.service';
+
+// Guest details and how a bill was paid. Items and totals are deliberately not editable: they feed tax records,
+// stock, loyalty and closed books, so money is corrected with a refund.
+export const editBillSchema = z
+  .object({
+    guestName: z.string().trim().max(120).optional(),
+    guestPhone: z.string().trim().max(30).optional(),
+    payments: z
+      .array(
+        z.object({
+          id: z.string().min(1),
+          method: z.enum(['CASH', 'CARD', 'UPI', 'OTHER']),
+        }),
+      )
+      .max(20)
+      .optional(),
+    reason: z.string().trim().min(3).max(300),
+  })
+  .strict();
+export type EditBillDto = z.infer<typeof editBillSchema>;
 
 @ApiTags('reports')
 @Controller('v1/reports')
@@ -43,6 +68,24 @@ export class ReportsController {
     assertCanViewReport(u.permissions, 'invoices');
     await this.branchAccess.assertAccess(u.restaurantId, branchId);
     return this.reports.bill(branchId, orderId);
+  }
+
+  // Correcting a paid bill is for the owner and administrators only, whatever permissions other roles are given.
+  @Auth('reports.access')
+  @Patch('bills/:orderId')
+  async editBill(
+    @CurrentUser() u: SessionUser,
+    @Param('orderId') orderId: string,
+    @Query('branchId') branchId: string,
+    @Body(new ZodValidationPipe(editBillSchema)) dto: EditBillDto,
+  ) {
+    if (u.roleName !== 'OWNER' && u.roleName !== 'ADMINISTRATOR') {
+      throw new ForbiddenException(
+        'Only the owner or an administrator can edit a bill',
+      );
+    }
+    await this.branchAccess.assertAccess(u.restaurantId, branchId);
+    return this.reports.editBill(branchId, orderId, u, dto);
   }
 
   @Auth('reports.access')

@@ -129,6 +129,16 @@ export function WaitlistPanel({
   const { data: entries, isLoading } = useWaitlist(branchId);
   const seat = useSeatWaitlistEntry(branchId);
   const cancel = useCancelWaitlistEntry(branchId);
+  // Every row shares these mutations. mutate() callbacks only run for the latest call, so catching the promise
+  // makes sure a failure is shown even when another guest is seated or removed straight after.
+  const seatGuest = (id: string, tableId: string) =>
+    void seat.mutateAsync({ id, tableId }).catch((e: unknown) =>
+      toast.error(e instanceof ApiError ? e.message : translate("Could not seat this guest. Check the connection and try again.")),
+    );
+  const removeGuest = (id: string) =>
+    void cancel.mutateAsync(id).catch((e: unknown) =>
+      toast.error(e instanceof ApiError ? e.message : translate("Could not remove this guest. Check the connection and try again.")),
+    );
 
   return (
     <Card className="flex flex-col gap-3 p-4">
@@ -160,7 +170,7 @@ export function WaitlistPanel({
                     {availableTables.map((t) => (
                       <DropdownMenuItem
                         key={t.id}
-                        onClick={() => seat.mutate({ id: entry.id, tableId: t.id })}
+                        onClick={() => seatGuest(entry.id, t.id)}
                       >
                         {t.name ?? translate("Table {number}", { number: t.number })}
                       </DropdownMenuItem>
@@ -171,7 +181,7 @@ export function WaitlistPanel({
                   variant="ghost"
                   size="sm"
                   className="text-muted-foreground hover:text-destructive"
-                  onClick={() => cancel.mutate(entry.id)}
+                  onClick={() => removeGuest(entry.id)}
                 >
                   {translate("Remove")}
                 </Button>

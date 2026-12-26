@@ -253,3 +253,174 @@ run('Floor sections and bulk tables (e2e)', () => {
     expect(res.body.deleted).toBe(9);
   });
 });
+
+run('Table placement and partial edits (e2e)', () => {
+  let app: INestApplication<App>;
+  let prisma: PrismaService;
+  let owner: ReturnType<typeof request.agent>;
+  let floorId: string;
+  const name = `Placement ${tag}`;
+  type Row = {
+    id: string;
+    number: string;
+    posX: number;
+    posY: number;
+    width: number;
+    height: number;
+    capacity: number;
+    shape: string;
+    status: string;
+    statusSince: Date;
+  };
+  const add = (number: string, extra: object = {}) =>
+    owner
+      .post(`/api/v1/tables${q}`)
+      .send({ floorId, number, posX: 20, posY: 20, ...extra });
+  const move = (t: Row, posX: number, posY: number) =>
+    owner.patch(`/api/v1/tables/layout${q}`).send([
+      {
+        id: t.id,
+        posX,
+        posY,
+        width: t.width,
+        height: t.height,
+        rotation: 0,
+      },
+    ]);
+  const rows = () =>
+    prisma.table.findMany({ where: { floorId }, orderBy: { number: 'asc' } });
+  const clashes = (all: Row[]) =>
+    all.filter((a) =>
+      all.some(
+        (b) =>
+          a.id !== b.id &&
+          a.posX < b.posX + b.width &&
+          b.posX < a.posX + a.width &&
+          a.posY < b.posY + b.height &&
+          b.posY < a.posY + a.height,
+      ),
+    ).length;
+
+  beforeAll(async () => {
+    const mod = await Test.createTestingModule({ imports: [AppModule] })
+      .overrideProvider(ThrottlerStorage)
+      .useValue({
+        increment: () =>
+          Promise.resolve({
+            totalHits: 1,
+            timeToExpire: 60,
+            isBlocked: false,
+            timeToBlockExpire: 0,
+          }),
+      })
+      .compile();
+    app = mod.createNestApplication();
+    app.use(cookieParser());
+    app.setGlobalPrefix('api', { exclude: [] });
+    await app.init();
+    prisma = app.get(PrismaService);
+    owner = request.agent(app.getHttpServer());
+    await owner
+      .post('/api/v1/auth/login')
+      .send({ email: 'owner@demo.local', password: 'Password123!' })
+      .expect(201);
+    floorId = (
+      await owner.post(`/api/v1/tables/floors${q}`).send({ name }).expect(201)
+    ).body.id;
+  });
+  afterAll(async () => {
+    await prisma.floor.deleteMany({ where: { id: floorId } });
+    await app.close();
+  });
+
+  it('never stacks tables, even when several are added at the same moment', async () => {
+    await Promise.all(
+      ['1', '2', '3', '4', '5', '6'].map((n) =>
+        add(n, {
+          width: n < '4' ? 80 : 112,
+          height: n < '4' ? 80 : 112,
+        }).expect(201),
+      ),
+    );
+    expect(clashes(await rows())).toBe(0);
+  });
+
+  it('keeps position, size and seats when only the name or number is edited', async () => {
+    const [first] = await rows();
+    await move(first, 900, 600).expect(200);
+    await prisma.table.update({
+      where: { id: first.id },
+      data: { capacity: 6, shape: 'booth' },
+    });
+    await owner
+      .patch(`/api/v1/tables/${first.id}${q}`)
+      .send({ name: 'Window' })
+      .expect(200);
+    const after = await prisma.table.findUniqueOrThrow({
+      where: { id: first.id },
+    });
+    expect(after).toMatchObject({
+      name: 'Window',
+      posX: 900,
+      posY: 600,
+      capacity: 6,
+      shape: 'booth',
+    });
+  });
+
+  it('keeps a floor’s order and visibility when it is renamed', async () => {
+    await prisma.floor.update({
+      where: { id: floorId },
+      data: { sortOrder: 7, isActive: false },
+    });
+    await owner
+      .patch(`/api/v1/tables/floors/${floorId}${q}`)
+      .send({ name: `${name} b` })
+      .expect(200);
+    expect(
+      await prisma.floor.findUniqueOrThrow({ where: { id: floorId } }),
+    ).toMatchObject({ sortOrder: 7, isActive: false });
+  });
+
+  it('refuses a move onto another table or off the floor', async () => {
+    const [a, b] = await rows();
+    await move(a, b.posX + 10, b.posY).expect(409);
+    await move(a, -5, 20).expect(400);
+    const [still] = await rows();
+    expect(still.posX).toBe(a.posX);
+  });
+
+  it('lets tables stacked by an older version be pulled apart one at a time', async () => {
+    const [a, b] = await rows();
+    await prisma.table.update({
+      where: { id: b.id },
+      data: { posX: a.posX, posY: a.posY },
+    });
+    await move(b, 1200, 900).expect(200);
+    expect(clashes(await rows())).toBe(0);
+  });
+
+  it('rejects blank numbers and impossible seat counts', async () => {
+    await add('   ').expect(400);
+    await add('90', { capacity: 1000 }).expect(400);
+    await add('1').expect(409);
+  });
+
+  it('closes guest ordering for a table taken out of use and keeps the timer on a repeated tap', async () => {
+    const [t] = await rows();
+    const set = (status: string) =>
+      owner
+        .patch(`/api/v1/tables/${t.id}/status${q}`)
+        .send({ status })
+        .expect(200);
+    await owner.post(`/api/v1/tables/${t.id}/session${q}`).send({}).expect(201);
+    const since = (await set('OUT_OF_SERVICE')).body.statusSince;
+    expect((await set('OUT_OF_SERVICE')).body.statusSince).toBe(since);
+    expect(
+      await prisma.tableSession.count({
+        where: { tableId: t.id, status: 'ACTIVE' },
+      }),
+    ).toBe(0);
+    await owner.post(`/api/v1/tables/${t.id}/session${q}`).send({}).expect(400);
+  });
+});

@@ -62,11 +62,7 @@ export class WaitlistService {
         where: { tableId, status: 'OPEN' },
         select: { id: true },
       });
-      if (
-        fresh.status === 'RESERVED' ||
-        fresh.status === 'OCCUPIED' ||
-        liveOrder
-      ) {
+      if (fresh.status !== 'AVAILABLE' || liveOrder) {
         throw new ConflictException(
           'That table is held or in use. Choose a free table.',
         );

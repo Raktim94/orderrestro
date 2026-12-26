@@ -13,7 +13,14 @@ async function averageFor(times: {
     createdAt: at(0),
     ...times,
   };
-  const prisma = { kot: { findMany: jest.fn().mockResolvedValue([kot]) } };
+  const prisma = {
+    kot: { findMany: jest.fn().mockResolvedValue([kot]) },
+    branch: {
+      findUnique: jest
+        .fn()
+        .mockResolvedValue({ restaurant: { timezone: 'UTC' } }),
+    },
+  };
   const service = new KdsService(prisma as never, {} as never, {} as never);
   const [row] = await service.getPerformanceReport('b1');
   return row.avgMinutesToReady;
@@ -30,5 +37,27 @@ describe('KDS average time to ready', () => {
     expect(
       await averageFor({ heldAt: null, acceptedAt: at(5), readyAt: at(12) }),
     ).toBe(12);
+  });
+
+  it('uses the restaurant day, not the server day, for the date range', async () => {
+    const findMany = jest.fn().mockResolvedValue([]);
+    const prisma = {
+      kot: { findMany },
+      branch: {
+        findUnique: jest
+          .fn()
+          .mockResolvedValue({ restaurant: { timezone: 'America/New_York' } }),
+      },
+    };
+    const service = new KdsService(prisma as never, {} as never, {} as never);
+    await service.getPerformanceReport('b1', '2026-12-22');
+    const where = (
+      findMany.mock.calls[0] as [
+        { where: { createdAt: { gte: Date; lt: Date } } },
+      ]
+    )[0].where;
+    // New York is UTC-5 in December, so its 22nd starts at 05:00 UTC.
+    expect(where.createdAt.gte.toISOString()).toBe('2026-12-22T05:00:00.000Z');
+    expect(where.createdAt.lt.toISOString()).toBe('2026-12-23T05:00:00.000Z');
   });
 });

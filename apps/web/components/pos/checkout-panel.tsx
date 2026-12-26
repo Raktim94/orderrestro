@@ -522,7 +522,7 @@ export function CheckoutPanel({
           </div>
         </div>
         {!locked && (
-          <p className="mt-2 rounded-lg bg-secondary/60 px-3 py-2 text-xs text-muted-foreground">
+          <p className="mt-2 rounded-lg bg-secondary/60 px-3 py-2 text-xs text-muted-foreground lg:[@media(max-height:860px)]:hidden">
             {t("No need to pay right now — use the buttons at the top to go back, and bill this one later from here or the Tables page.")}
           </p>
         )}
@@ -896,7 +896,9 @@ export function CheckoutPanel({
           counter mode leads with Print (its copy already says PAID vs
           payment pending from the server figures); kitchen mode keeps
           Complete payment primary. */}
-      <div className="sticky bottom-0 z-10 -mx-1 bg-card px-1 pb-1 pt-2 max-lg:border-t max-lg:border-border max-lg:shadow-[0_-8px_12px_-10px_rgba(0,0,0,0.25)]">
+      {/* On a short desktop window (a laptop browser) this block is taller than the room left and would cover the
+          payment methods, so only the pay button stays pinned there and the rest scrolls with the panel. */}
+      <div className="sticky bottom-0 z-10 -mx-1 bg-card px-1 pb-1 pt-2 lg:[@media(max-height:860px)]:contents max-lg:border-t max-lg:border-border max-lg:shadow-[0_-8px_12px_-10px_rgba(0,0,0,0.25)]">
         <div className="flex flex-col gap-3 border-t border-border pt-4">
         <BillSummary bill={bill} giftCardApplied={giftCardApplied} pending={repricing || billQuery.isFetching} />
 
@@ -939,23 +941,25 @@ export function CheckoutPanel({
             {phone ? t("Print bill / Save PDF") : t("Print bill")}
           </Button>
         )}
-        <Button
-          className="h-12 w-full text-base"
-          disabled={
-            checkout.isPending || !bill || repricing || billQuery.isFetching || !plan.valid
-          }
-          onClick={handleCheckout}
-        >
-          {checkout.isPending
-            ? t("Processing…")
-            : plan.partial
-              ? partialLabel
-              : plan.change > 0
-                ? t("Complete payment · change {formatCurrency}", { formatCurrency: fmt.currency(plan.change) })
-                : bill
-                  ? t("Complete payment · {formatCurrency}", { formatCurrency: fmt.currency(bill.totalDue) })
-                  : t("Complete payment")}
-        </Button>
+        <div className="shrink-0 bg-card lg:[@media(max-height:860px)]:sticky lg:[@media(max-height:860px)]:bottom-0 lg:[@media(max-height:860px)]:z-10">
+          <Button
+            className="h-12 w-full text-base"
+            disabled={
+              checkout.isPending || !bill || repricing || billQuery.isFetching || !plan.valid
+            }
+            onClick={handleCheckout}
+          >
+            {checkout.isPending
+              ? t("Processing…")
+              : plan.partial
+                ? partialLabel
+                : plan.change > 0
+                  ? t("Complete payment · change {formatCurrency}", { formatCurrency: fmt.currency(plan.change) })
+                  : bill
+                    ? t("Complete payment · {formatCurrency}", { formatCurrency: fmt.currency(bill.totalDue) })
+                    : t("Complete payment")}
+          </Button>
+        </div>
       </div>
       <BillShareDialog
         orderId={shareOrderId ?? ""}

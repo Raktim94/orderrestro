@@ -9,6 +9,7 @@ import { SettingsTabs } from "@/components/settings/settings-tabs";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { useConfirm } from "@/components/ui/confirm-dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -66,6 +67,7 @@ const EMPTY_CONFIG_FORM: ConfigFormState = {
 export default function BackupPage() {
   const fmt = useStaffFormat();
   const { t, locale } = useI18n();
+  const { confirm, dialog } = useConfirm();
   const dateLocale = LOCALE_TAGS[locale];
   const { data: status, isLoading: statusLoading } = useBackupStatus();
   const { data: backups, isLoading: backupsLoading } = useBackups();
@@ -116,13 +118,16 @@ export default function BackupPage() {
   };
 
   const onDisconnect = () => {
-    if (!confirm(t("backup.disconnectConfirm"))) {
-      return;
-    }
-    clearConfig.mutate(undefined, {
-      onSuccess: () => toast.success(t("backup.disconnectedToast")),
-      onError: (err) =>
-        toast.error(err instanceof ApiError ? err.message : t("backup.disconnectError")),
+    confirm({
+      title: t("backup.disconnectConfirm"),
+      destructive: true,
+      confirmLabel: t("Confirm"),
+      onConfirm: () =>
+        clearConfig.mutate(undefined, {
+          onSuccess: () => toast.success(t("backup.disconnectedToast")),
+          onError: (err) =>
+            toast.error(err instanceof ApiError ? err.message : t("backup.disconnectError")),
+        }),
     });
   };
 
@@ -378,6 +383,7 @@ export default function BackupPage() {
           onClose={() => setRestoreTarget(null)}
         />
       ) : null}
+      {dialog}
     </div>
   );
 }
