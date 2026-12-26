@@ -6,6 +6,7 @@ import { use } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { api, ApiError } from "@/lib/api";
+import { toast } from "@/lib/toast";
 import { useI18n } from "@/lib/i18n/context";
 import { LOCALE_TAGS } from "@/lib/i18n/locales";
 
@@ -56,6 +57,7 @@ export default function CancelReservationPage({
       setCancelled(true);
       void queryClient.invalidateQueries({ queryKey: ["public-reservation", token] });
     },
+    onError: (e) => toast.error(e instanceof ApiError ? e.message : t("Could not cancel reservation")),
   });
 
   if (isLoading)
