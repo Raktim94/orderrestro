@@ -30,6 +30,9 @@ import {
   type PurchaseRequestStatus,
   type QuotationStatus,
   type SessionUser,
+  purchaseOrderStatusSchema,
+  purchaseRequestStatusSchema,
+  quotationStatusSchema,
 } from '@nodedr-restaurant/types';
 import { Auth } from '../../common/decorators/auth.decorator';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
@@ -338,6 +341,7 @@ export class InventoryController {
 
   @Auth('inventory.manage')
   @Patch('purchase-orders/:id/status')
+  @UsePipes(new ZodValidationPipe(purchaseOrderStatusSchema))
   async updatePurchaseOrderStatus(
     @CurrentUser() user: SessionUser,
     @Query('branchId') branchId: string,
@@ -453,6 +457,7 @@ export class InventoryController {
 
   @Auth('inventory.manage')
   @Patch('purchase-requests/:id/status')
+  @UsePipes(new ZodValidationPipe(purchaseRequestStatusSchema))
   async updatePurchaseRequestStatus(
     @CurrentUser() user: SessionUser,
     @Query('branchId') branchId: string,
@@ -527,6 +532,7 @@ export class InventoryController {
 
   @Auth('inventory.manage')
   @Patch('quotations/:id/status')
+  @UsePipes(new ZodValidationPipe(quotationStatusSchema))
   async updateQuotationStatus(
     @CurrentUser() user: SessionUser,
     @Query('branchId') branchId: string,
