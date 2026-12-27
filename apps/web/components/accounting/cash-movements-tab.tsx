@@ -114,7 +114,12 @@ export function CashMovementsTab({ branchId }: { branchId: string | null }) {
         reasons={["Typed the wrong amount", "Entered twice", "Wrong direction"].map((r) => t(r))}
         confirmLabel={t("Cancel entry")}
         keepLabel={t("Keep it")}
-        onSubmit={(reason) => cancel.mutateAsync({ id: cancelling as string, reason }).then(() => setCancelling(null))}
+        onSubmit={(reason) =>
+          cancel
+            .mutateAsync({ id: cancelling as string, reason })
+            .then(() => setCancelling(null))
+            .catch((e) => show("error", errMsg(e, t("Could not cancel cash entry"))))
+        }
       />
       <Card className="flex flex-col divide-y divide-border p-2">
         {rows && rows.length > 0 ? (

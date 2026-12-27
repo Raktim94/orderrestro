@@ -132,7 +132,12 @@ export function PeriodClosingTab({ branchId }: { branchId: string | null }) {
         reasons={["Missed an invoice", "Correcting an entry", "Auditor request"].map((r) => t(r))}
         confirmLabel={t("Reopen")}
         keepLabel={t("Keep it closed")}
-        onSubmit={(reason) => reopen.mutateAsync({ id: reopening as string, reason }).then(() => setReopening(null))}
+        onSubmit={(reason) =>
+          reopen
+            .mutateAsync({ id: reopening as string, reason })
+            .then(() => setReopening(null))
+            .catch((e) => show("error", errMsg(e, t("Could not reopen period"))))
+        }
       />
 
       <Card className="flex flex-col divide-y divide-border p-2">
