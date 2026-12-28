@@ -76,7 +76,7 @@ Independent restaurants, cafes, food trucks, cloud kitchens and small multi-bran
 
 ## Limits
 
-- **No direct delivery-platform connectors.** Zomato and Swiggy orders arrive only through a signed merchant webhook or an aggregator you already use (UrbanPiper, Petpooja and similar). Accept and ready status is not sent back to the platform.
+- **No direct delivery-platform connectors.** Zomato and Swiggy orders arrive only through a signed merchant webhook or an aggregator you already use (UrbanPiper, Petpooja and similar). OrderRestro does not call the platform itself: accept, ready and cancel go out as [signed webhooks](./docs/integrations-api.md) carrying the platform's order ID, for your aggregator or middleware to pass on.
 - **No accounting-software connectors** and **no weighing-scale or label-printer hardware support** yet. See the [roadmap](./ROADMAP.md).
 - **No native iPhone app.** iPhone users open a reachable server in a browser. Android and Windows have apps.
 - **You run it.** Installing, backing up and updating the server is your job. Support is community and maintainer support through [Discussions](https://github.com/Raktim94/orderrestro/discussions) and issues; no paid support plan or service-level agreement is offered here.

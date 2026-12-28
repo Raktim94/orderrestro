@@ -136,6 +136,18 @@ export function planKotGroups<T extends KotPlanItem>(
   return [...groups.values()];
 }
 
+/**
+ * The platform's own order reference, sent with order webhooks so an aggregator
+ * or middleware can match the event to its order. Null for in-house orders.
+ */
+const externalRef = (order: {
+  externalSource: string | null;
+  externalOrderId: string | null;
+}) => ({
+  externalSource: order.externalSource,
+  externalOrderId: order.externalOrderId,
+});
+
 @Injectable()
 export class OrdersService {
   private readonly logger = new Logger(OrdersService.name);
@@ -736,6 +748,7 @@ export class OrdersService {
     void this.webhooks.emitForBranch(branchId, 'order.created', {
       orderId: full.id,
       orderNumber: full.orderNumber,
+      ...externalRef(full),
       type: full.type,
       channel: full.channel,
       total: Number(full.totalAmount),
@@ -1084,6 +1097,7 @@ export class OrdersService {
     void this.webhooks.emitForBranch(branchId, 'order.accepted', {
       orderId,
       orderNumber: order.orderNumber,
+      ...externalRef(order),
       type: order.type,
     });
     try {
@@ -1434,6 +1448,7 @@ export class OrdersService {
     void this.webhooks.emitForBranch(branchId, 'order.cancelled', {
       orderId,
       orderNumber: order.orderNumber,
+      ...externalRef(order),
       type: order.type,
     });
 
@@ -2762,6 +2777,7 @@ export class OrdersService {
       void this.webhooks.emitForBranch(branchId, 'order.paid', {
         orderId: updated.id,
         orderNumber: updated.orderNumber,
+        ...externalRef(updated),
         type: updated.type,
         total: Number(updated.totalAmount),
         tip: Number(updated.tipAmount),
@@ -4306,6 +4322,8 @@ export class OrdersService {
           select: {
             id: true,
             orderNumber: true,
+            externalSource: true,
+            externalOrderId: true,
             table: { select: { assignedWaiterId: true, number: true } },
           },
         },
@@ -4406,6 +4424,7 @@ export class OrdersService {
           {
             orderId: kot.order.id,
             orderNumber: kot.order.orderNumber,
+            ...externalRef(kot.order),
           },
         );
       }
