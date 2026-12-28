@@ -10,6 +10,7 @@ import request from 'supertest';
 import { App } from 'supertest/types';
 import { AppModule } from './../src/app.module';
 import { signAggregatorBody } from './../src/integration-hub/aggregator-orders.service';
+import { WebhooksService } from '../src/modules/webhooks/webhooks.service';
 import { PrismaService } from './../src/prisma/prisma.service';
 
 process.env.ALLOW_PUBLIC_SIGNUP = 'true';
@@ -242,6 +243,24 @@ run('Aggregator webhook (e2e)', () => {
   it('rejects malformed payloads with 400', async () => {
     await post({ event: 'order.created', orderId: 'x' }).expect(400);
     await post('not json').expect(400);
+  });
+
+  it('sends the platform order id with outbound order events', async () => {
+    const emit = jest.spyOn(app.get(WebhooksService), 'emitForBranch');
+    const id = `ZOM-${tag}-ref`;
+    const { orderId } = (await post(order(id)).expect(200)).body;
+    await owner
+      .post(`/api/v1/orders/${orderId}/accept?branchId=demo-branch`)
+      .expect(201);
+    expect(emit).toHaveBeenCalledWith(
+      'demo-branch',
+      'order.accepted',
+      expect.objectContaining({
+        externalSource: 'zomato',
+        externalOrderId: id,
+      }),
+    );
+    emit.mockRestore();
   });
 
   it('a platform cancellation declines an order still awaiting acceptance', async () => {

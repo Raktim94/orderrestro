@@ -582,6 +582,11 @@ of the order is ready), `order.served`, `order.paid`, `order.cancelled`,
 `reservation.created`, `delivery.updated`, `campaign.message`. Together with the
 orders list above, a platform can follow an order to the end without polling.
 
+Order events (`order.*`) carry `externalSource` (for example `zomato`) and
+`externalOrderId`, the platform's own order number; both are `null` for orders
+taken in the restaurant. An aggregator or your own middleware can use them to
+report accept, ready and cancel back to the platform.
+
 Any 2xx response accepts a delivery. Anything else is retried after 1 min,
 5 min, 30 min, 2 h and 12 h, then marked failed (visible in the log).
 
