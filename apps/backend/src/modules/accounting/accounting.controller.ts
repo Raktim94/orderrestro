@@ -96,6 +96,7 @@ export class AccountingController {
   @Auth('expenses.approve')
   @AuditAction('expense.approved', 'Expense')
   @Post('expenses/:id/approve')
+  @UsePipes(new ZodValidationPipe(expenseDecisionSchema))
   async approveExpense(
     @CurrentUser() u: SessionUser,
     @Query('branchId') branchId: string,
@@ -110,6 +111,7 @@ export class AccountingController {
   @Auth('expenses.approve')
   @AuditAction('expense.rejected', 'Expense')
   @Post('expenses/:id/reject')
+  @UsePipes(new ZodValidationPipe(expenseDecisionSchema))
   async rejectExpense(
     @CurrentUser() u: SessionUser,
     @Query('branchId') branchId: string,
