@@ -620,7 +620,13 @@ async function renderLogin(message) {
     <hr class="sep">
     <button class="btn line block" id="nosrv" type="button">${(await hasLocalAccount()) ? 'Open my account on this phone' : 'No server yet? Create an account on this phone'}</button>
   </form>`;
-  $('nosrv').onclick = async () => ((await hasLocalAccount()) ? renderUnlock() : renderSetup());
+  $('nosrv').onclick = async () => {
+    try {
+      (await hasLocalAccount()) ? renderUnlock() : renderSetup();
+    } catch (e) {
+      toast(e.message || 'Could not open account.', 5000);
+    }
+  };
   $('lf').onsubmit = async (ev) => {
     ev.preventDefault();
     const go = $('go');
@@ -755,7 +761,11 @@ function renderUnlock(message) {
   };
   $('srv').onclick = async (e) => {
     e.preventDefault();
-    if (await managerOK('Sign this phone in to a server: it replaces the menu on this phone.')) renderLogin();
+    try {
+      if (await managerOK('Sign this phone in to a server: it replaces the menu on this phone.')) renderLogin();
+    } catch (e) {
+      toast(e.message || 'Could not sign in to server.', 5000);
+    }
   };
   $('uf').onsubmit = async (ev) => {
     ev.preventDefault();
@@ -1145,19 +1155,23 @@ function renderPinLock(message) {
   if ($('owner')) $('owner').onclick = (e) => (e.preventDefault(), (S.ownerUnlock = true), renderUnlock());
   $('pl').onsubmit = async (ev) => {
     ev.preventDefault();
-    const lock = lockState(await kv.get('pinTries'));
-    if (lock.locked) return renderPinLock(tr('Too many wrong PINs. Try again in {seconds} s.', { seconds: lock.waitSeconds }));
-    const who = await whoHasPin(S.staff, $('pin').value);
-    if (!who) {
-      await kv.set('pinTries', afterWrong(await kv.get('pinTries')));
-      return renderPinLock('That PIN is not right.');
+    try {
+      const lock = lockState(await kv.get('pinTries'));
+      if (lock.locked) return renderPinLock(tr('Too many wrong PINs. Try again in {seconds} s.', { seconds: lock.waitSeconds }));
+      const who = await whoHasPin(S.staff, $('pin').value);
+      if (!who) {
+        await kv.set('pinTries', afterWrong(await kv.get('pinTries')));
+        return renderPinLock('That PIN is not right.');
+      }
+      await kv.set('pinTries', afterRight());
+      S.who = { id: who.id, name: who.name, manager: !!who.manager, serverId: who.serverId };
+      S.unlocked = true;
+      S.lastTouch = Date.now();
+      S.note = { text: tr('Hello {name}.', { name: who.name }) };
+      render();
+    } catch (e) {
+      toast(e.message || 'Could not unlock.', 5000);
     }
-    await kv.set('pinTries', afterRight());
-    S.who = { id: who.id, name: who.name, manager: !!who.manager, serverId: who.serverId };
-    S.unlocked = true;
-    S.lastTouch = Date.now();
-    S.note = { text: tr('Hello {name}.', { name: who.name }) };
-    render();
   };
 }
 
@@ -1197,7 +1211,14 @@ async function staffSheet(message) {
     (p) => {
       if (p.querySelector('#al')) {
         p.querySelector('#al').value = String(S.autoLockMin || 0);
-        p.querySelector('#al').onchange = async (e) => ((S.autoLockMin = Number(e.target.value)), await kv.set('autoLockMin', S.autoLockMin));
+        p.querySelector('#al').onchange = async (e) => {
+          try {
+            S.autoLockMin = Number(e.target.value);
+            await kv.set('autoLockMin', S.autoLockMin);
+          } catch (e) {
+            toast(e.message || 'Could not save auto-lock setting.', 5000);
+          }
+        };
       }
       if (p.querySelector('#addp')) p.querySelector('#addp').onclick = () => personSheet(null);
       p.querySelectorAll('[data-p]').forEach((b) => (b.onclick = () => personSheet(rows.find((r) => r.id === b.dataset.p))));
@@ -1230,12 +1251,16 @@ function personSheet(person, message, draft = {}) {
       const tg = p.querySelector('#toggle');
       if (tg)
         tg.onclick = async () => {
-          const mgrsLeft = S.staff.filter((x) => x.id !== person.id && x.manager && x.active !== false).length;
-          if (person.active !== false && person.manager && !mgrsLeft && S.staff.some((x) => x.id !== person.id && x.active !== false)) return personSheet(person, 'Keep at least one manager switched on.', { name, manager });
-          S.staff = S.staff.map((x) => (x.id === person.id ? { ...x, active: x.active === false } : x));
-          await saveStaff();
-          booksDirty = true;
-          staffSheet({ text: `${person.name} switched ${person.active === false ? 'on' : 'off'}.` });
+          try {
+            const mgrsLeft = S.staff.filter((x) => x.id !== person.id && x.manager && x.active !== false).length;
+            if (person.active !== false && person.manager && !mgrsLeft && S.staff.some((x) => x.id !== person.id && x.active !== false)) return personSheet(person, 'Keep at least one manager switched on.', { name, manager });
+            S.staff = S.staff.map((x) => (x.id === person.id ? { ...x, active: x.active === false } : x));
+            await saveStaff();
+            booksDirty = true;
+            staffSheet({ text: `${person.name} switched ${person.active === false ? 'on' : 'off'}.` });
+          } catch (e) {
+            toast(e.message || 'Could not update staff.', 5000);
+          }
         };
       p.querySelector('#pf').onsubmit = async (ev) => {
         ev.preventDefault();
@@ -1318,7 +1343,15 @@ function bindSetup() {
   const o = document.getElementById('setup-open');
   if (o) o.onclick = () => ((S.setupOpen = true), viewSell());
   const h = document.getElementById('setup-hide');
-  if (h) h.onclick = async () => ((S.setupDismissed = true), await kv.set('setupDismissed', 1), viewSell());
+  if (h) h.onclick = async () => {
+    try {
+      S.setupDismissed = true;
+      await kv.set('setupDismissed', 1);
+      viewSell();
+    } catch (e) {
+      toast(e.message || 'Could not dismiss setup.', 5000);
+    }
+  };
 }
 
 function pauseLabel(item) {
@@ -1582,14 +1615,18 @@ function renderBar() {
   $('sidecart') && ($('sidecart').onclick = openCart);
   $('sidepay') && ($('sidepay').onclick = () => (openCart(), $('charge')?.click()));
   document.querySelectorAll('[data-side]').forEach((b) => (b.onclick = async () => {
-    const [key, by] = [b.dataset.side.slice(1), b.dataset.side[0] === '+' ? 1 : -1];
-    const l = S.cart.get(key);
-    if (!l) return;
-    const stock = S.snap.items.find((i) => i.id === l.item.id)?.stock; // a reopened order's line has no stock of its own
-    if (by > 0 && stock != null && qtyOf(l.item.id) >= stock) return toast(`Only ${stock} left in stock`);
-    if (by < 0 && l.sent && l.qty <= l.sent && !(await managerOK(tr('Cancel 1 × {name}: the kitchen already has it.', { name: l.item.name })))) return;
-    l.qty += by;
-    viewSell();
+    try {
+      const [key, by] = [b.dataset.side.slice(1), b.dataset.side[0] === '+' ? 1 : -1];
+      const l = S.cart.get(key);
+      if (!l) return;
+      const stock = S.snap.items.find((i) => i.id === l.item.id)?.stock; // a reopened order's line has no stock of its own
+      if (by > 0 && stock != null && qtyOf(l.item.id) >= stock) return toast(`Only ${stock} left in stock`);
+      if (by < 0 && l.sent && l.qty <= l.sent && !(await managerOK(tr('Cancel 1 × {name}: the kitchen already has it.', { name: l.item.name })))) return;
+      l.qty += by;
+      viewSell();
+    } catch (e) {
+      toast(e.message || 'Could not update cart.', 5000);
+    }
   }));
 }
 
@@ -1675,16 +1712,34 @@ function openCart() {
       el.oninput = () => (S.cart.get(el.dataset.note).note = el.value.trim());
       el.onblur = () => ((S.noteOpen = null), draw());
     });
-    root.querySelector('#kot').onclick = async () => (await sendToKitchen('bt'), draw());
-    root.querySelector('#kotpdf').onclick = async () => (await sendToKitchen('pdf'), draw());
+    root.querySelector('#kot').onclick = async () => {
+      try {
+        await sendToKitchen('bt');
+        draw();
+      } catch (e) {
+        toast(e.message || 'Could not send to kitchen.', 5000);
+      }
+    };
+    root.querySelector('#kotpdf').onclick = async () => {
+      try {
+        await sendToKitchen('pdf');
+        draw();
+      } catch (e) {
+        toast(e.message || 'Could not print kitchen PDF.', 5000);
+      }
+    };
     root.querySelector('#kotre') && (root.querySelector('#kotre').onclick = () => reprintLastKot('bt'));
     root.querySelector('#kotrepdf') && (root.querySelector('#kotrepdf').onclick = () => reprintLastKot('pdf'));
     root.querySelector('#hold').onclick = async () => {
-      await flushPersist();
-      resetCart();
-      closeSheet();
-      toast(tr('Order held. Find it under Tables.'));
-      render();
+      try {
+        await flushPersist();
+        resetCart();
+        closeSheet();
+        toast(tr('Order held. Find it under Tables.'));
+        render();
+      } catch (e) {
+        toast(e.message || 'Could not hold order.', 5000);
+      }
     };
     root.querySelector('#void').onclick = cancelOrderSheet;
     root.querySelectorAll('[data-inc]').forEach(
@@ -1877,13 +1932,17 @@ async function openPay() {
     const later = root.querySelector('#later');
     if (later)
       later.onclick = async () => {
-        keepCust();
-        if (!phoneOk(S.customer.phone)) {
-          toast('Enter the customer\'s phone number to let them pay later.', 3500);
-          return root.querySelector('#cph').focus();
+        try {
+          keepCust();
+          if (!phoneOk(S.customer.phone)) {
+            toast('Enter the customer\'s phone number to let them pay later.', 3500);
+            return root.querySelector('#cph').focus();
+          }
+          if (!(await managerOK(tr('Let {who} pay {amount} later.', { who: S.customer.name || S.customer.phone, amount: payMoney(st.balance) })))) return;
+          complete(currentPayment(), { payLater: true });
+        } catch (e) {
+          toast(e.message || 'Could not save sale on credit.', 5000);
         }
-        if (!(await managerOK(tr('Let {who} pay {amount} later.', { who: S.customer.name || S.customer.phone, amount: payMoney(st.balance) })))) return;
-        complete(currentPayment(), { payLater: true });
       };
   };
   let knownCustomers = [];
