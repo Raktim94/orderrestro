@@ -388,4 +388,21 @@ run('Procurement: returns, variance, reorder (e2e)', () => {
     expect(after!.onOrder).toBe('25');
     expect(Number(after!.toBuy)).toBe(14); // 39 - 25 already coming
   });
+
+  it('validates the status on every status endpoint', async () => {
+    const id = '00000000-0000-0000-0000-000000000000';
+    for (const path of ['purchase-orders', 'purchase-requests', 'quotations']) {
+      const url = `/api/v1/inventory/${path}/${id}/status${q}`;
+      await owner.patch(url).send({ status: 'NOPE' }).expect(400);
+      await owner.patch(url).send({}).expect(400);
+      // A well-formed body gets past validation and fails only on the unknown id.
+      await owner
+        .patch(url)
+        .send({ status: 'DRAFT' })
+        .expect((r) => {
+          if (r.status === 400 && r.body.message === 'Validation failed')
+            throw new Error(`${path} rejected a valid status`);
+        });
+    }
+  });
 });

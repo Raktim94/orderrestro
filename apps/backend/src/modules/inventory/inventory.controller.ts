@@ -30,6 +30,9 @@ import {
   type PurchaseRequestStatus,
   type QuotationStatus,
   type SessionUser,
+  purchaseOrderStatusSchema,
+  purchaseRequestStatusSchema,
+  quotationStatusSchema,
 } from '@nodedr-restaurant/types';
 import { Auth } from '../../common/decorators/auth.decorator';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
@@ -342,7 +345,10 @@ export class InventoryController {
     @CurrentUser() user: SessionUser,
     @Query('branchId') branchId: string,
     @Param('id') id: string,
-    @Body() body: { status: PurchaseOrderStatus },
+    @Body(
+      new ZodValidationPipe(z.object({ status: purchaseOrderStatusSchema })),
+    )
+    body: { status: PurchaseOrderStatus },
   ) {
     await this.branchAccess.assertAccess(user.restaurantId, branchId);
     return this.purchaseOrdersService.updateStatus(branchId, id, body.status);
@@ -457,7 +463,10 @@ export class InventoryController {
     @CurrentUser() user: SessionUser,
     @Query('branchId') branchId: string,
     @Param('id') id: string,
-    @Body() body: { status: PurchaseRequestStatus },
+    @Body(
+      new ZodValidationPipe(z.object({ status: purchaseRequestStatusSchema })),
+    )
+    body: { status: PurchaseRequestStatus },
   ) {
     await this.branchAccess.assertAccess(user.restaurantId, branchId);
     return this.purchaseRequestsService.updateStatus(
@@ -531,7 +540,8 @@ export class InventoryController {
     @CurrentUser() user: SessionUser,
     @Query('branchId') branchId: string,
     @Param('id') id: string,
-    @Body() body: { status: QuotationStatus },
+    @Body(new ZodValidationPipe(z.object({ status: quotationStatusSchema })))
+    body: { status: QuotationStatus },
   ) {
     await this.branchAccess.assertAccess(user.restaurantId, branchId);
     return this.supplierQuotationsService.updateStatus(

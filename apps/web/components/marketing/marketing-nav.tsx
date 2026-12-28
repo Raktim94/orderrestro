@@ -1,6 +1,7 @@
 "use client";
 
-import { Github, Menu, X } from "lucide-react";
+import { Menu, X } from "lucide-react";
+import { Github } from "./github-icon";
 import Link from "next/link";
 import { useState } from "react";
 import { Logo } from "@/components/layout/logo";
