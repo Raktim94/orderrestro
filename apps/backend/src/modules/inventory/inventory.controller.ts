@@ -345,7 +345,9 @@ export class InventoryController {
     @CurrentUser() user: SessionUser,
     @Query('branchId') branchId: string,
     @Param('id') id: string,
-    @Body(new ZodValidationPipe(z.object({ status: purchaseOrderStatusSchema })))
+    @Body(
+      new ZodValidationPipe(z.object({ status: purchaseOrderStatusSchema })),
+    )
     body: { status: PurchaseOrderStatus },
   ) {
     await this.branchAccess.assertAccess(user.restaurantId, branchId);
@@ -461,7 +463,9 @@ export class InventoryController {
     @CurrentUser() user: SessionUser,
     @Query('branchId') branchId: string,
     @Param('id') id: string,
-    @Body(new ZodValidationPipe(z.object({ status: purchaseRequestStatusSchema })))
+    @Body(
+      new ZodValidationPipe(z.object({ status: purchaseRequestStatusSchema })),
+    )
     body: { status: PurchaseRequestStatus },
   ) {
     await this.branchAccess.assertAccess(user.restaurantId, branchId);

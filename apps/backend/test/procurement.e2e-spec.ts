@@ -396,10 +396,13 @@ run('Procurement: returns, variance, reorder (e2e)', () => {
       await owner.patch(url).send({ status: 'NOPE' }).expect(400);
       await owner.patch(url).send({}).expect(400);
       // A well-formed body gets past validation and fails only on the unknown id.
-      await owner.patch(url).send({ status: 'DRAFT' }).expect((r) => {
-        if (r.status === 400 && r.body.message === 'Validation failed')
-          throw new Error(`${path} rejected a valid status`);
-      });
+      await owner
+        .patch(url)
+        .send({ status: 'DRAFT' })
+        .expect((r) => {
+          if (r.status === 400 && r.body.message === 'Validation failed')
+            throw new Error(`${path} rejected a valid status`);
+        });
     }
   });
 });
