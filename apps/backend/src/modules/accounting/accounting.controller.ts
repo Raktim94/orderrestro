@@ -16,6 +16,7 @@ import {
   cashClosingSchema,
   permissionSatisfied,
   expenseDecisionSchema,
+  type ExpenseDecisionDto,
   expenseSchema,
   type CashClosingDto,
   type ExpenseDto,
@@ -96,30 +97,30 @@ export class AccountingController {
   @Auth('expenses.approve')
   @AuditAction('expense.approved', 'Expense')
   @Post('expenses/:id/approve')
-  @UsePipes(new ZodValidationPipe(expenseDecisionSchema))
   async approveExpense(
     @CurrentUser() u: SessionUser,
     @Query('branchId') branchId: string,
     @Param('id') id: string,
-    @Body() body?: unknown,
+    // The body is optional: approving without a remark sends none.
+    @Body(new ZodValidationPipe(expenseDecisionSchema.default({})))
+    { note }: ExpenseDecisionDto,
   ) {
     await this.access(u, branchId);
-    const { note } = expenseDecisionSchema.parse(body ?? {});
     return this.accounting.decideExpense(branchId, id, u.id, true, note);
   }
 
   @Auth('expenses.approve')
   @AuditAction('expense.rejected', 'Expense')
   @Post('expenses/:id/reject')
-  @UsePipes(new ZodValidationPipe(expenseDecisionSchema))
   async rejectExpense(
     @CurrentUser() u: SessionUser,
     @Query('branchId') branchId: string,
     @Param('id') id: string,
-    @Body() body?: unknown,
+    // The body is optional: approving without a remark sends none.
+    @Body(new ZodValidationPipe(expenseDecisionSchema.default({})))
+    { note }: ExpenseDecisionDto,
   ) {
     await this.access(u, branchId);
-    const { note } = expenseDecisionSchema.parse(body ?? {});
     return this.accounting.decideExpense(branchId, id, u.id, false, note);
   }
 

@@ -341,12 +341,12 @@ export class InventoryController {
 
   @Auth('inventory.manage')
   @Patch('purchase-orders/:id/status')
-  @UsePipes(new ZodValidationPipe(purchaseOrderStatusSchema))
   async updatePurchaseOrderStatus(
     @CurrentUser() user: SessionUser,
     @Query('branchId') branchId: string,
     @Param('id') id: string,
-    @Body() body: { status: PurchaseOrderStatus },
+    @Body(new ZodValidationPipe(z.object({ status: purchaseOrderStatusSchema })))
+    body: { status: PurchaseOrderStatus },
   ) {
     await this.branchAccess.assertAccess(user.restaurantId, branchId);
     return this.purchaseOrdersService.updateStatus(branchId, id, body.status);
@@ -457,12 +457,12 @@ export class InventoryController {
 
   @Auth('inventory.manage')
   @Patch('purchase-requests/:id/status')
-  @UsePipes(new ZodValidationPipe(purchaseRequestStatusSchema))
   async updatePurchaseRequestStatus(
     @CurrentUser() user: SessionUser,
     @Query('branchId') branchId: string,
     @Param('id') id: string,
-    @Body() body: { status: PurchaseRequestStatus },
+    @Body(new ZodValidationPipe(z.object({ status: purchaseRequestStatusSchema })))
+    body: { status: PurchaseRequestStatus },
   ) {
     await this.branchAccess.assertAccess(user.restaurantId, branchId);
     return this.purchaseRequestsService.updateStatus(
@@ -532,12 +532,12 @@ export class InventoryController {
 
   @Auth('inventory.manage')
   @Patch('quotations/:id/status')
-  @UsePipes(new ZodValidationPipe(quotationStatusSchema))
   async updateQuotationStatus(
     @CurrentUser() user: SessionUser,
     @Query('branchId') branchId: string,
     @Param('id') id: string,
-    @Body() body: { status: QuotationStatus },
+    @Body(new ZodValidationPipe(z.object({ status: quotationStatusSchema })))
+    body: { status: QuotationStatus },
   ) {
     await this.branchAccess.assertAccess(user.restaurantId, branchId);
     return this.supplierQuotationsService.updateStatus(
