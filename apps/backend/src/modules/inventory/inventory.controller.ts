@@ -557,8 +557,15 @@ export class InventoryController {
   @Auth('inventory.manage')
   @Post('supplier-invoices/parse-text')
   @UsePipes(new ZodValidationPipe(parseInvoiceTextSchema))
-  parseInvoiceText(@Body() body: unknown) {
-    return parseInvoiceText((body as { text: string }).text);
+  async parseInvoiceText(
+    @CurrentUser() user: SessionUser,
+    @Query('branchId') branchId: string,
+    @Body() body: unknown,
+  ) {
+    await this.branchAccess.assertAccess(user.restaurantId, branchId);
+    const options =
+      await this.supplierInvoicesService.getInvoiceParseOptions(branchId);
+    return parseInvoiceText((body as { text: string }).text, options);
   }
 
   @Auth('inventory.manage')

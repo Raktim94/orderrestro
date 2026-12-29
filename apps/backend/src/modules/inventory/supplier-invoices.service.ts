@@ -9,10 +9,22 @@ import type {
 } from '@nodedr-restaurant/types';
 import { PrismaService } from '../../prisma/prisma.service';
 import { round2 } from '../../common/money';
+import type { InvoiceParseOptions } from './invoice-text';
 
 @Injectable()
 export class SupplierInvoicesService {
   constructor(private readonly prisma: PrismaService) {}
+
+  async getInvoiceParseOptions(branchId: string): Promise<InvoiceParseOptions> {
+    const branch = await this.prisma.branch.findUnique({
+      where: { id: branchId },
+      select: { country: true, restaurant: { select: { currency: true } } },
+    });
+    return {
+      country: branch?.country,
+      currency: branch?.restaurant.currency,
+    };
+  }
 
   listInvoices(branchId: string, supplierId?: string) {
     return this.prisma.supplierInvoice.findMany({
