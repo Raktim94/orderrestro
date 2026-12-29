@@ -208,4 +208,8 @@ describe('parseInvoiceText', () => {
     expect(noSymbol.totalAmount).toBe(750.25);
     expect(noSymbol.currency).toBe('AED');
   });
+  it('does not glue a neighbouring number onto the total', () => {
+    expect(parseInvoiceText('Total 12 450.00').totalAmount).toBe(12);
+    expect(parseInvoiceText('Total: 100 2026').totalAmount).toBe(100);
+  });
 });

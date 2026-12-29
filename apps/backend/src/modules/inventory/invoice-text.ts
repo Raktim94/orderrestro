@@ -330,7 +330,9 @@ export function parseAmount(
 }
 
 const CURRENCY_TOKEN = String.raw`(?:(?:US|CA|A|S|NZ|R)\$|[₹€$£¥₺]|\b(?:rs\.?|inr|usd|eur|gbp|aed|sar|qar|kwd|bhd|omr|cad|aud|nzd|sgd|chf|jpy|cny|zar|brl|mxn)(?![A-Za-z]))`;
-const NUMBER = String.raw`(?:\d{1,3}(?:[\u00a0\u202f ]\d{3})+(?:[.,]\d{1,2})?|\d+(?:[.,]\d+)*)`;
+// A plain space groups thousands only before comma decimals ("1 234,56"):
+// otherwise "Total 12 450.00" (quantity, amount) would be read as 12450.
+const NUMBER = String.raw`(?:\d{1,3}(?:[\u00a0\u202f]\d{3})+(?:[.,]\d{1,2})?(?!\d)|\d{1,3}(?: \d{3})+,\d{1,2}(?!\d)|\d+(?:[.,]\d+)*)`;
 const AMOUNT = String.raw`(?:(${CURRENCY_TOKEN})[^\S\n]*)?(${NUMBER})(?:[^\S\n]*(${CURRENCY_TOKEN}))?`;
 
 interface AmountMatch {
