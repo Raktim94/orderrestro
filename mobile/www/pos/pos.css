@@ -1,7 +1,9 @@
+@font-face{font-family:"Atkinson";font-style:normal;font-weight:200 800;font-display:swap;src:url(../assets/fonts/atkinson-latin.woff2) format("woff2");unicode-range:U+20-7E,U+A0-AC,U+AE-B4,U+B6-FF,U+131,U+152-153,U+2C6,U+2DA,U+2DC,U+300-301,U+303-304,U+308,U+2009,U+2013-2014,U+2018-201A,U+201C-201E,U+2022,U+2026,U+2039-203A,U+2044,U+20AC,U+2122,U+2212,U+2215}
+@font-face{font-family:"Atkinson";font-style:normal;font-weight:200 800;font-display:swap;src:url(../assets/fonts/atkinson-latin-ext.woff2) format("woff2");unicode-range:U+20,U+A0,U+100-107,U+10A-113,U+116-11B,U+11E-123,U+126-127,U+12A-12B,U+12E-130,U+132-133,U+136-137,U+139-13E,U+141-148,U+150-151,U+154-155,U+158-15B,U+15E-165,U+16A-16B,U+16E-17E,U+192,U+218-21B,U+237,U+2C7,U+2C9,U+2DD,U+300-301,U+303-304,U+308,U+1E80-1E85,U+1E9E,U+1EF2-1EF3,U+2020,U+20B9,U+2113}
 :root{--brand:#9f1239;--brand-d:#7a0e2c;--bg:#faf7f5;--card:#fff;--ink:#1c1917;--mute:#6b6560;--line:#e7e1dc;--ok:#15803d;--warn:#b45309;--bad:#b91c1c;--chip:#f3eeea}
 @media (prefers-color-scheme:dark){:root{--bg:#141110;--card:#1f1b19;--ink:#f5f1ee;--mute:#a8a29e;--line:#34302d;--chip:#2a2523}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.4 "Atkinson",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
 body{overscroll-behavior:none}
 #app{display:flex;flex-direction:column;height:100dvh;padding-top:env(safe-area-inset-top)}
 button{font:inherit;color:inherit;cursor:pointer}
@@ -207,3 +209,22 @@ input[type=checkbox]{min-width:1.3rem;height:1.3rem}
 /* Large text: the amount and the +/- buttons move under the dish name instead of covering it. */
 .row:has(.qty){flex-wrap:wrap}.row:has(.qty) .grow{min-width:6rem}.row:has(.qty)>b{margin-left:auto}
 @media (prefers-color-scheme:dark){.lnote .notebtn,.nav button[aria-current=page]{color:#fb7185}#void{color:#fca5a5!important}}
+
+/* Mobile pass: figures first, clear current tab, immediate press feedback, sheets that arrive from where they close. */
+button{touch-action:manipulation;-webkit-user-select:none;user-select:none}
+input,select,textarea,button{font-family:inherit}
+.tot,.row>b,.dish span,.bar .btn,.status,.kv dd{font-variant-numeric:tabular-nums}
+.dish{min-height:104px}
+.dish b{font-size:1.02rem;line-height:1.25}
+.dish>span:not(.cnt){color:var(--ink);font-size:1.15rem;font-weight:700;margin-top:.5rem}
+.chips .chip{min-width:4.5rem}
+.nav button svg{box-sizing:content-box;padding:4px 16px;border-radius:999px}
+.nav button[aria-current=page] svg{background:color-mix(in srgb,var(--brand) 14%,transparent)}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:.6rem;align-items:end}
+.dish,.btn,.chip,.qty button,.nav button,.seg button,.tbl{transition:transform 120ms cubic-bezier(.2,0,0,1),background-color 150ms,border-color 150ms}
+.dish:active,.btn:active,.chip:active,.qty button:active,.seg button:active,.tbl:active{transform:scale(.97)}
+.sheet:not([hidden]) .panel{animation:sheet-in 220ms cubic-bezier(.2,0,0,1)}
+@keyframes sheet-in{from{transform:translateY(24px);opacity:0}}
+@media (orientation:landscape) and (max-height:500px){.nav button svg{padding:0 6px}.dish{min-height:72px}}
+.bar{bottom:calc(72px + env(safe-area-inset-bottom))}
+@media (orientation:landscape) and (max-height:500px){.bar{bottom:calc(56px + env(safe-area-inset-bottom))}}
