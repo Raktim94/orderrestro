@@ -1,6 +1,9 @@
 import {
   decodeNanoRef,
+  isNonPublicAddress,
   nanoAdapter,
+  nanoRate,
+  nanoRpcUrlProblem,
   nanoQuoteRaw,
   nanoRawToXno,
   normalizeNanoAddress,
@@ -156,5 +159,91 @@ describe('Nano adapter', () => {
   it('has no webhook and refuses a reference it did not make', () => {
     expect(() => nanoAdapter.verifyWebhook(ctx, {}, '{}')).toThrow();
     expect(() => decodeNanoRef('ps-1')).toThrow();
+  });
+});
+
+describe('Nano rate', () => {
+  const feeds = (mirror: number | null, gecko: number | null) =>
+    jest.spyOn(global, 'fetch').mockImplementation((url) => {
+      const u = url as string;
+      if (u.includes('coingecko')) {
+        return gecko === null
+          ? Promise.reject(new Error('down'))
+          : json({ nano: { usd: gecko } });
+      }
+      return mirror === null
+        ? Promise.reject(new Error('down'))
+        : json({ usd: { xno: mirror } });
+    });
+
+  it('uses the highest rate when the sources agree', async () => {
+    feeds(4.7, 1 / 4.8);
+    await expect(nanoRate('usd')).resolves.toBeCloseTo(4.8, 6);
+  });
+  it('accepts the two mirrors when CoinGecko does not answer', async () => {
+    feeds(4.7, null);
+    await expect(nanoRate('usd')).resolves.toBe(4.7);
+  });
+  it('refuses to quote when the sources disagree by more than 5%', async () => {
+    feeds(4.7, 1 / 5.5);
+    await expect(nanoRate('usd')).rejects.toThrow('disagree');
+  });
+  it('refuses to quote on a single source', async () => {
+    jest
+      .spyOn(global, 'fetch')
+      .mockImplementation((url) =>
+        (url as string).includes('pages.dev')
+          ? json({ usd: { xno: 4.7 } })
+          : Promise.reject(new Error('down')),
+      );
+    await expect(nanoRate('usd')).rejects.toThrow('Not enough');
+  });
+});
+
+describe('Nano node URL', () => {
+  it.each([
+    'http://rainstorm.city/api',
+    'https://localhost/api',
+    'https://node.localhost/',
+    'https://127.0.0.1/',
+    'https://10.0.0.5/',
+    'https://172.16.1.1/',
+    'https://192.168.1.10:7076/',
+    'https://169.254.169.254/latest',
+    'https://100.64.0.1/',
+    'https://0.0.0.0/',
+    'https://[::1]/',
+    'https://[fd00::1]/',
+    'https://[fe80::1]/',
+    'https://[::ffff:127.0.0.1]/',
+    'not a url',
+  ])('refuses %s', (url) => {
+    expect(nanoRpcUrlProblem(url)).not.toBeNull();
+    expect(nanoAdapter.fields[1].validate!(url, 'LIVE')).not.toBeNull();
+  });
+  it('accepts a public https node and an empty value', () => {
+    expect(nanoRpcUrlProblem('https://rainstorm.city/api')).toBeNull();
+    expect(nanoRpcUrlProblem('https://8.8.8.8/')).toBeNull();
+    expect(nanoAdapter.fields[1].validate!('', 'LIVE')).toBeNull();
+  });
+  it('classifies addresses', () => {
+    expect(isNonPublicAddress('127.0.0.1')).toBe(true);
+    expect(isNonPublicAddress('::ffff:7f00:1')).toBe(true);
+    expect(isNonPublicAddress('1.1.1.1')).toBe(false);
+    expect(isNonPublicAddress('2606:4700::1111')).toBe(false);
+  });
+  it('never calls a private node', async () => {
+    const r = await quote();
+    const fetch = jest.spyOn(global, 'fetch');
+    await expect(
+      nanoAdapter.fetchStatus(
+        {
+          ...ctx,
+          credentials: { address: SHOP, rpcUrl: 'https://127.0.0.1/' },
+        },
+        r.providerRef,
+      ),
+    ).rejects.toThrow('public node');
+    expect(fetch).not.toHaveBeenCalled();
   });
 });

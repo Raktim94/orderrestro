@@ -1,4 +1,6 @@
 import { randomInt } from 'crypto';
+import { lookup } from 'dns/promises';
+import { isIP } from 'net';
 import {
   GatewayError,
   type CreatePaymentInput,
@@ -28,6 +30,10 @@ const RATE_URLS = [
   'https://latest.currency-api.pages.dev/v1/currencies',
   'https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies',
 ];
+const COINGECKO_URL =
+  'https://api.coingecko.com/api/v3/simple/price?ids=nano&vs_currencies=';
+/** Rate sources may differ by at most this much before a quote is refused. */
+export const NANO_RATE_TOLERANCE = 0.05;
 /** The rate is fixed when the payment is made, so the quote is short-lived. */
 export const NANO_QUOTE_SECONDS = 15 * 60;
 /** A node's clock may differ from ours by this much. */
@@ -85,8 +91,88 @@ export function decodeNanoRef(ref: string): NanoRef {
   };
 }
 
-function rpcUrl(ctx: GatewayContext): string {
-  return (ctx.credentials.rpcUrl ?? '').trim() || NANO_DEFAULT_RPC;
+/** Loopback, private, link-local, CGNAT, multicast and unspecified addresses. */
+export function isNonPublicAddress(ip: string): boolean {
+  const v = isIP(ip);
+  if (v === 4) {
+    const [a, b] = ip.split('.').map(Number);
+    return (
+      a === 0 ||
+      a === 10 ||
+      a === 127 ||
+      (a === 100 && b >= 64 && b <= 127) ||
+      (a === 169 && b === 254) ||
+      (a === 172 && b >= 16 && b <= 31) ||
+      (a === 192 && b === 168) ||
+      a >= 224
+    );
+  }
+  if (v === 6) {
+    const x = ip.toLowerCase();
+    const mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/.exec(x);
+    if (mapped) return isNonPublicAddress(mapped[1]);
+    // The URL parser writes ::ffff:127.0.0.1 as ::ffff:7f00:1.
+    const hex = /^::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/.exec(x);
+    if (hex) {
+      const hi = parseInt(hex[1], 16);
+      const lo = parseInt(hex[2], 16);
+      return isNonPublicAddress(
+        `${hi >> 8}.${hi & 255}.${lo >> 8}.${lo & 255}`,
+      );
+    }
+    return (
+      x === '::' ||
+      x === '::1' ||
+      /^f[cd]/.test(x) ||
+      /^fe[89ab]/.test(x) ||
+      x.startsWith('ff')
+    );
+  }
+  return false;
+}
+
+/** Why a node URL may not be used, or null. The server fetches it, so only public https hosts. */
+export function nanoRpcUrlProblem(value: string): string | null {
+  let url: URL;
+  try {
+    url = new URL(value.trim());
+  } catch {
+    return 'Use an https:// URL';
+  }
+  if (url.protocol !== 'https:') return 'Use an https:// URL';
+  const host = url.hostname.replace(/^\[|\]$/g, '').toLowerCase();
+  if (
+    host === 'localhost' ||
+    /\.(localhost|local|internal|lan|home\.arpa)$/.test(host) ||
+    isNonPublicAddress(host)
+  ) {
+    return 'Use a public node: loopback, private and link-local hosts are not allowed';
+  }
+  return null;
+}
+
+async function rpcUrl(ctx: GatewayContext): Promise<string> {
+  const url = (ctx.credentials.rpcUrl ?? '').trim();
+  if (!url) return NANO_DEFAULT_RPC;
+  const problem = nanoRpcUrlProblem(url);
+  if (problem) throw new GatewayError(problem, 400);
+  // A public name can still point at a private address.
+  const host = new URL(url).hostname.replace(/^\[|\]$/g, '');
+  if (!isIP(host)) {
+    let addresses: { address: string }[];
+    try {
+      addresses = await lookup(host, { all: true });
+    } catch {
+      throw new GatewayError('The Nano node could not be reached');
+    }
+    if (addresses.some((a) => isNonPublicAddress(a.address))) {
+      throw new GatewayError(
+        'The Nano node URL resolves to a private address',
+        400,
+      );
+    }
+  }
+  return url;
 }
 
 async function rpc<T>(
@@ -94,7 +180,7 @@ async function rpc<T>(
   action: string,
   params: Record<string, unknown>,
 ): Promise<T> {
-  const r = await gatewayFetch<T & { error?: string }>(rpcUrl(ctx), {
+  const r = await gatewayFetch<T & { error?: string }>(await rpcUrl(ctx), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ action, ...params }),
@@ -110,9 +196,15 @@ async function rpc<T>(
   return r;
 }
 
-/** XNO per one unit of `currency`, from the fawazahmed0 currency-api feed. */
+/**
+ * XNO per one unit of `currency`, cross-checked: the fawazahmed0 currency-api
+ * (both mirrors) and CoinGecko. At least two must answer and they must agree
+ * within NANO_RATE_TOLERANCE, or no quote is made. The highest rate is used,
+ * so the restaurant is never charged less XNO than any source says.
+ */
 export async function nanoRate(currency: string): Promise<number> {
   const c = currency.toLowerCase();
+  const rates: number[] = [];
   for (const base of RATE_URLS) {
     try {
       const r = await gatewayFetch<Record<string, Record<string, number>>>(
@@ -120,12 +212,33 @@ export async function nanoRate(currency: string): Promise<number> {
         { timeoutMs: 10_000 },
       );
       const rate = Number(r?.[c]?.xno);
-      if (Number.isFinite(rate) && rate > 0) return rate;
+      if (Number.isFinite(rate) && rate > 0) rates.push(rate);
     } catch {
-      // try the next mirror
+      // the other sources still count
     }
   }
-  throw new GatewayError(`No XNO rate for ${currency.toUpperCase()}`);
+  try {
+    const r = await gatewayFetch<Record<string, Record<string, number>>>(
+      COINGECKO_URL + encodeURIComponent(c),
+      { timeoutMs: 10_000 },
+    );
+    const price = Number(r?.nano?.[c]); // currency units per XNO
+    if (Number.isFinite(price) && price > 0) rates.push(1 / price);
+  } catch {
+    // the other sources still count
+  }
+  const name = currency.toUpperCase();
+  if (rates.length < 2) {
+    throw new GatewayError(`Not enough XNO rate sources for ${name} answered`);
+  }
+  const low = Math.min(...rates);
+  const high = Math.max(...rates);
+  if (high / low - 1 > NANO_RATE_TOLERANCE) {
+    throw new GatewayError(
+      `XNO rate sources for ${name} disagree by more than ${NANO_RATE_TOLERANCE * 100}%; try again later`,
+    );
+  }
+  return high;
 }
 
 interface BlockInfo {
@@ -196,7 +309,7 @@ export const nanoAdapter: PaymentGatewayAdapter = {
   integration:
     'Nano (XNO) paid to your own address: QR with the exact amount, confirmed on a Nano node',
   limitations: [
-    'The bill is converted to XNO when the payment is made (fawazahmed0 currency-api rate) and the quote expires after 15 minutes.',
+    'The bill is converted to XNO when the payment is made (fawazahmed0 currency-api, cross-checked with CoinGecko; no quote if they disagree by more than 5%) and the quote expires after 15 minutes.',
     'The guest must send the exact amount shown; a different amount is not matched and has to be settled by hand.',
     'No refunds from OrderRestro: send them from your own Nano wallet.',
     'Test mode reads the same live Nano network; a test payment never marks the order paid.',
@@ -219,10 +332,7 @@ export const nanoAdapter: PaymentGatewayAdapter = {
       secret: false,
       required: false,
       help: `Optional. Used only to read payments. Defaults to ${NANO_DEFAULT_RPC}.`,
-      validate: (v) =>
-        !v.trim() || /^https:\/\/[^\s]+$/.test(v.trim())
-          ? null
-          : 'Use an https:// URL',
+      validate: (v) => (!v.trim() ? null : nanoRpcUrlProblem(v)),
     },
   ],
 

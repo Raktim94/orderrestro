@@ -358,17 +358,35 @@ export class GatewayPaymentsService {
     // One provider payment settles one of our payments. A provider that
     // matches by amount (Nano) could otherwise let a single transfer pay two
     // open bills of the same total.
+    // The check and the claim of the provider payment run under one advisory
+    // lock, so two concurrent refreshes cannot both pass it.
     if (remote.providerPaymentId) {
-      const other = await this.prisma.gatewayPayment.findFirst({
-        where: {
-          provider: p.provider,
-          mode: p.mode,
-          providerPaymentId: remote.providerPaymentId,
-          id: { not: p.id },
-        },
-        select: { id: true },
+      const providerPaymentId = remote.providerPaymentId;
+      const taken = await this.prisma.$transaction(async (tx) => {
+        const key = `${p.provider}:${p.mode}:${providerPaymentId}`;
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${key}, 0))`;
+        const other = await tx.gatewayPayment.findFirst({
+          where: {
+            provider: p.provider,
+            mode: p.mode,
+            providerPaymentId,
+            id: { not: p.id },
+          },
+          select: { id: true },
+        });
+        if (other && other.id !== p.id) return true;
+        // Claimed while the lock is held: the next caller finds this row.
+        await tx.gatewayPayment.updateMany({
+          where: {
+            id: p.id,
+            appliedAt: null,
+            status: { in: ['CREATED', 'NEEDS_REVIEW'] },
+          },
+          data: { providerPaymentId },
+        });
+        return false;
       });
-      if (other && other.id !== p.id) {
+      if (taken) {
         return this.present(
           await this.updateUnclaimed(p.id, ['CREATED', 'NEEDS_REVIEW'], {
             status: 'NEEDS_REVIEW',

@@ -366,14 +366,13 @@ export const BUILTIN_CATALOG: CatalogSeed[] = [
   {
     key: 'nano',
     name: 'Nano (XNO)',
-    // Not tied to a country or a bank. Russia is left out because rows listed
-    // there must ship switched off.
+    // Not tied to a country or a bank. Left out: Russia (rows listed there must
+    // ship switched off), China, Türkiye and Indonesia (crypto is banned as a
+    // means of payment) and India and Saudi Arabia (no clear legal basis).
     countries: [
       'US',
-      'CN',
       'DE',
       'JP',
-      'IN',
       'GB',
       'FR',
       'IT',
@@ -384,10 +383,7 @@ export const BUILTIN_CATALOG: CatalogSeed[] = [
       'MX',
       'ES',
       'KE',
-      'ID',
       'NL',
-      'TR',
-      'SA',
       'CH',
       'AR',
       'CL',
