@@ -34,6 +34,8 @@ import {
   type SpiceLevel,
 } from "@/hooks/use-menu";
 import { hasPermission, useCurrentUser } from "@/hooks/use-auth";
+import { ItemSizesSection } from "@/components/menu/item-sizes-section";
+import { useIsBar } from "@/hooks/use-is-bar";
 import { StockTrackingSection, type StockTrackingHandle } from "@/components/menu/stock-tracking-section";
 import { ItemOptionsEditor, draftsFromItem, problemWithDrafts, saveOptionDrafts, type GroupDraft } from "@/components/menu/item-options-editor";
 import { useQueryClient } from "@tanstack/react-query";
@@ -78,6 +80,7 @@ export function EditItemDialog({
   const [optionDrafts, setOptionDrafts] = useState<GroupDraft[]>(() => draftsFromItem(item));
   const [savingOptions, setSavingOptions] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const isBar = useIsBar(branchId);
   const stockTrackingHandleRef = useRef<StockTrackingHandle | null>(null);
   const queryClient = useQueryClient();
   const [imageUrl, setImageUrl] = useState<string | null | undefined>(item.imageUrl ?? undefined);
@@ -521,6 +524,10 @@ export function EditItemDialog({
                   stockTrackingHandleRef.current = handle;
                 }}
               />
+            )}
+
+            {(isBar || !!item.servings?.length) && item.stockIngredient && !item.isCombo && !item.soldByWeight && item.halfPrice == null && (
+              <ItemSizesSection key={item.id} branchId={branchId} item={item} />
             )}
 
             <ItemOptionsEditor branchId={branchId} drafts={optionDrafts} setDrafts={setOptionDrafts} />

@@ -1,6 +1,6 @@
 "use client";
 
-import type { MenuCategoryDto, MenuItemDto, MenuItemPauseDto } from "@nodedr-restaurant/types";
+import type { MenuCategoryDto, MenuItemDto, CreateMenuItemDto, MenuItemPauseDto } from "@nodedr-restaurant/types";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 
@@ -57,6 +57,7 @@ export interface MenuItem {
   imageUrl: string | null;
   price: string;
   halfPrice: string | null;
+  servings?: { id: string; name: string; price: string; quantity: string }[];
   soldByWeight: boolean;
   weightPricePerKg: string | null;
   defaultCourseId: string | null;
@@ -203,7 +204,7 @@ export function useUploadItemImage() {
 export function useCreateMenuItem(branchId: string | null) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (dto: MenuItemDto) => api.post(`/menu/items?branchId=${branchId}`, dto),
+    mutationFn: (dto: CreateMenuItemDto) => api.post(`/menu/items?branchId=${branchId}`, dto),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["menu", "items", branchId] }),
   });
 }

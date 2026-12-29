@@ -36,6 +36,10 @@ import {
   type SpiceLevel,
 } from "@/hooks/use-menu";
 import { useDisplaySettings } from "@/hooks/use-settings";
+import { useIngredients } from "@/hooks/use-inventory";
+import { useStaffFormat } from "@/hooks/use-staff-format";
+import { hasPermission, useCurrentUser } from "@/hooks/use-auth";
+import { selectClass } from "@/components/inventory/production-entry-dialog";
 import { ApiError } from "@/lib/api";
 
 export function AddItemDialog({
@@ -67,6 +71,13 @@ export function AddItemDialog({
   const [isGlutenFree, setIsGlutenFree] = useState(false);
   const [spiceLevel, setSpiceLevel] = useState<SpiceLevel>("NONE");
   const [sku, setSku] = useState("");
+  const [stockId, setStockId] = useState("");
+  const [stockQty, setStockQty] = useState("1");
+  const fmt = useStaffFormat();
+  const { data: me } = useCurrentUser();
+  const canLink = hasPermission(me?.user, "inventory.manage");
+  // Only asked for once the dialog is open and the person may see stock.
+  const { data: ingredients } = useIngredients(open && canLink ? branchId : null);
   const [barcode, setBarcode] = useState("");
   const [optionDrafts, setOptionDrafts] = useState<GroupDraft[]>([]);
   const [savingOptions, setSavingOptions] = useState(false);
@@ -104,6 +115,8 @@ export function AddItemDialog({
     setIsGlutenFree(false);
     setSpiceLevel("NONE");
     setSku("");
+    setStockId("");
+    setStockQty("1");
     setBarcode("");
     setOptionDrafts([]);
     setImageUrl(undefined);
@@ -176,6 +189,7 @@ export function AddItemDialog({
         isActive: true,
         modifierGroupIds,
         imageUrl,
+        stock: stockId && Number(stockQty) > 0 ? { ingredientId: stockId, quantity: Number(stockQty) } : undefined,
       },
       {
         onSuccess: () => {
@@ -518,6 +532,26 @@ export function AddItemDialog({
               </Label>
               <Switch id="is-gluten-free" checked={isGlutenFree} onCheckedChange={setIsGlutenFree} />
             </div>
+
+            {canLink && !!ingredients?.length && (
+              <div className="grid grid-cols-[1fr_8rem] gap-2">
+                <div className="flex flex-col gap-1.5">
+                  <Label htmlFor="add-stock">{t("Stock when sold")}</Label>
+                  <select id="add-stock" className={selectClass} value={stockId} onChange={(e) => setStockId(e.target.value)}>
+                    <option value="">{t("Not tracked")}</option>
+                    {ingredients.filter((i) => i.isActive !== false).map((i) => (
+                      <option key={i.id} value={i.id}>{i.name} ({fmt.stock(i)})</option>
+                    ))}
+                  </select>
+                </div>
+                {stockId && (
+                  <div className="flex flex-col gap-1.5">
+                    <Label htmlFor="add-stock-qty">{t("Used per sale ({unit})", { unit: fmt.unit(ingredients.find((i) => i.id === stockId)?.unit) })}</Label>
+                    <Input id="add-stock-qty" inputMode="decimal" value={stockQty} onChange={(e) => setStockQty(e.target.value)} />
+                  </div>
+                )}
+              </div>
+            )}
 
             <ItemOptionsEditor branchId={branchId} drafts={optionDrafts} setDrafts={setOptionDrafts} />
           </div>

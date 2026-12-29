@@ -66,6 +66,8 @@ export const branchSettingsSchema = z.object({
   // Kitchen ticket mode: KDS (default, generates kitchen tickets) or BILL_ONLY
   // (counter service — no kitchen tickets for ANY channel, orders are bills only).
   ticketMode: z.enum(["KDS", "BILL_ONLY"]).optional(),
+  // Bar fields and menus show only for BAR and RESTAURANT_BAR.
+  businessType: z.enum(["RESTAURANT", "BAR", "RESTAURANT_BAR"]).optional(),
   // Fast kitchen flow (KDS branches): NEW tickets may jump straight to
   // PREPARING ("Start cooking") instead of ACCEPTED first.
   kdsFastFlow: z.boolean().optional(),

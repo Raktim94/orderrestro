@@ -44,6 +44,8 @@ export function planStockUsage(
     quantity: number;
     // Total recorded grams for this line (weighed lines only).
     weightGrams?: number | null;
+    // Frozen pour size: replaces the DIRECT item's own quantity for this line.
+    stockPerUnit?: number | null;
     // Choice-combo picks frozen on the line; when present they expand
     // instead of the combo's fixed recipe quantities. expandedComponents
     // is the leaf expansion frozen at sale time for one unit of the pick:
@@ -98,9 +100,22 @@ export function planStockUsage(
     }
     add(id, qty);
   };
+  // Lines sold as a pour size carry their own quantity, so they are planned apart.
+  const poured: { id: string; quantity: number }[] = [];
   for (const line of lines) {
     if (line.quantity <= 0) continue;
     const item = items.get(line.menuItemId);
+    if (
+      line.stockPerUnit &&
+      item?.tracking === 'DIRECT' &&
+      item.stockIngredientId
+    ) {
+      poured.push({
+        id: item.stockIngredientId,
+        quantity: line.stockPerUnit * line.quantity,
+      });
+      continue;
+    }
     // Frozen picks on the line are the source of truth: expand them even
     // if the combo has since been edited or retired (isCombo now false).
     if (line.comboSelections?.length) {
@@ -138,6 +153,8 @@ export function planStockUsage(
   const skipped: StockPlan['skipped'] = [];
   const need = (ingredientId: string, q: number) =>
     needs.set(ingredientId, r3((needs.get(ingredientId) ?? 0) + q));
+
+  for (const p of poured) need(p.id, p.quantity);
 
   for (const [id, sold] of units) {
     const item = items.get(id);

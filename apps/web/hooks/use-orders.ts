@@ -190,6 +190,7 @@ export interface OrderDetail {
     kitchenNote: string | null;
     portion?: string | null;
     weightGrams?: number | null;
+    stockPerUnit?: string | null;
     grossWeightGrams?: number | null;
     tareWeightGrams?: number | null;
     courseId?: string | null;

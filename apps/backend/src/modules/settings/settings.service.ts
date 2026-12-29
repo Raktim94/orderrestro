@@ -61,6 +61,7 @@ export class SettingsService {
         serviceChargePercent: true,
         serviceChargeFlat: true,
         ticketMode: true,
+        businessType: true,
         kdsFastFlow: true,
         customerOrderingPaused: true,
       },

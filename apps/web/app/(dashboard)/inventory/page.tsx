@@ -9,6 +9,7 @@ import { ImportCsvDialog } from "@/components/imports/import-csv-dialog";
 import { AddIngredientDialog } from "@/components/inventory/add-ingredient-dialog";
 import { AdjustStockDialog } from "@/components/inventory/adjust-stock-dialog";
 import { InventoryTabs } from "@/components/inventory/inventory-tabs";
+import { ReceiveBottlesDialog } from "@/components/inventory/receive-bottles-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -145,7 +146,7 @@ function InventoryView() {
                   <TableRow>
                     <TableHead>{translate("Item")}</TableHead>
                     <TableHead className="text-right">{translate("In stock")}</TableHead>
-                    <TableHead className="text-right">{translate("Minimum")}</TableHead>
+                    <TableHead className="hidden text-right sm:table-cell">{translate("Minimum")}</TableHead>
                     {showValue && <TableHead className="text-right">{translate("Avg. cost / unit")}</TableHead>}
                     {showValue && <TableHead className="text-right">{translate("Stock value")}</TableHead>}
                     <TableHead />
@@ -157,7 +158,7 @@ function InventoryView() {
                     const low = !out && Number(i.reorderLevel) > 0 && Number(i.currentStock) <= Number(i.reorderLevel);
                     return (
                       <TableRow key={i.id}>
-                        <TableCell className="font-medium text-foreground">
+                        <TableCell className="whitespace-normal font-medium text-foreground">
                           <div className="flex flex-wrap items-center gap-2">
                             {i.name}
                             {i.kind === "PREPARED" && <Badge variant="outline">{translate("Made here")}</Badge>}
@@ -166,11 +167,11 @@ function InventoryView() {
                           </div>
                           {i.storageLocation && <span className="text-xs font-normal text-muted-foreground">{i.storageLocation}</span>}
                         </TableCell>
-                        <TableCell className="text-right tabular-nums">{fmt.quantity(i.currentStock)} <span className="text-muted-foreground">{fmt.unit(i.unit)}</span></TableCell>
-                        <TableCell className="text-right tabular-nums text-muted-foreground">{i.reorderLevel}</TableCell>
+                        <TableCell className="whitespace-normal text-right tabular-nums">{i.bottleSize ? fmt.stock(i) : <>{fmt.quantity(i.currentStock)} <span className="text-muted-foreground">{fmt.unit(i.unit)}</span></>}</TableCell>
+                        <TableCell className="hidden text-right tabular-nums text-muted-foreground sm:table-cell">{i.bottleSize ? fmt.stock(i, i.reorderLevel) : i.reorderLevel}</TableCell>
                         {showValue && <TableCell className="text-right tabular-nums">{fmt.currency(i.costPerUnit)}</TableCell>}
                         {showValue && <TableCell className="text-right tabular-nums">{fmt.currency(Number(i.currentStock) * Number(i.costPerUnit))}</TableCell>}
-                        <TableCell><div className="flex justify-end gap-2"><AddIngredientDialog branchId={branchId} ingredient={i} /><AdjustStockDialog branchId={branchId} ingredient={i} /></div></TableCell>
+                        <TableCell><div className="flex flex-col items-end justify-end gap-2 sm:flex-row">{i.bottleSize && <ReceiveBottlesDialog branchId={branchId} ingredient={i} />}<AddIngredientDialog branchId={branchId} ingredient={i} /><AdjustStockDialog branchId={branchId} ingredient={i} /></div></TableCell>
                       </TableRow>
                     );
                   })}

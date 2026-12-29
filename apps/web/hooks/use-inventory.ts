@@ -37,6 +37,7 @@ export interface Ingredient {
   unit: IngredientUnit;
   reorderLevel: string;
   currentStock: string;
+  bottleSize?: string | null;
   costPerUnit: string;
   isActive: boolean;
 }

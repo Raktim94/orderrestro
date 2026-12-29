@@ -11,6 +11,8 @@ import { CoursesManagerDialog } from "@/components/menu/courses-manager";
 import { ImportCsvDialog } from "@/components/imports/import-csv-dialog";
 import { BulkPriceDialog } from "@/components/menu/bulk-price-dialog";
 import { AddItemDialog } from "@/components/menu/add-item-dialog";
+import { NewDrinkDialog } from "@/components/menu/new-drink-dialog";
+import { useIsBar } from "@/hooks/use-is-bar";
 import { ComboComponentsDialog } from "@/components/menu/combo-components-dialog";
 import { EditCategoryDialog } from "@/components/menu/edit-category-dialog";
 import { EditItemDialog } from "@/components/menu/edit-item-dialog";
@@ -56,6 +58,7 @@ export default function MenuPage() {
 }
 
 function BranchMenu({ branchId }: { branchId: string | null }) {
+  const isBar = useIsBar(branchId);
   const fmt = useStaffFormat();
   const { t } = useI18n();
   const { confirm, dialog } = useConfirm();
@@ -319,6 +322,7 @@ function BranchMenu({ branchId }: { branchId: string | null }) {
               <div className="flex flex-wrap items-center gap-2">
                 <BulkPriceDialog branchId={branchId} categories={categories ?? []} />
                 <ImportCsvDialog kind="menu" branchId={branchId} />
+                {isBar && hasPermission(me?.user, "inventory.manage") && <NewDrinkDialog branchId={branchId} categories={categories ?? []} />}
                 <AddItemDialog branchId={branchId} categories={categories ?? []} />
               </div>
             )}

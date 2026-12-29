@@ -10,6 +10,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogT
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { selectClass } from "@/components/inventory/production-entry-dialog";
+import { useIsBar } from "@/hooks/use-is-bar";
 import { useCreateIngredient, useDeleteIngredient, useUpdateIngredient, type Ingredient } from "@/hooks/use-inventory";
 import { ApiError } from "@/lib/api";
 import { STOCK_CATEGORIES, STORAGE_AREAS } from "@/lib/restaurant-stock";
@@ -35,6 +36,8 @@ export function AddIngredientDialog({ branchId, ingredient }: { branchId: string
   const [reorderLevel, setReorderLevel] = useState("0");
   const [approvalQty, setApprovalQty] = useState("");
   const [par, setPar] = useState("");
+  const [bottleSize, setBottleSize] = useState("");
+  const isBar = useIsBar(branchId);
   const [convs, setConvs] = useState<Conv[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [cost, setCost] = useState("");
@@ -51,6 +54,7 @@ export function AddIngredientDialog({ branchId, ingredient }: { branchId: string
     setReorderLevel(String(Number(ingredient.reorderLevel) || 0));
     setApprovalQty(ingredient.wasteApprovalQty ? String(Number(ingredient.wasteApprovalQty)) : "");
     setPar(ingredient.parLevel ? String(Number(ingredient.parLevel)) : "");
+    setBottleSize(ingredient.bottleSize ? String(Number(ingredient.bottleSize)) : "");
     setConvs((ingredient.conversions ?? []).map((c) => ({ unit: c.unit, per: String(c.per) })));
     setCost(String(Number(ingredient.costPerUnit) || 0));
     setIsActive(ingredient.isActive !== false);
@@ -76,7 +80,7 @@ export function AddIngredientDialog({ branchId, ingredient }: { branchId: string
 
   const reset = () => {
     setName(""); setKind("PURCHASED"); setUnit("KG"); setCategory(""); setSku(""); setLocation("");
-    setReorderLevel("0"); setApprovalQty(""); setPar(""); setConvs([]); setError(null);
+    setReorderLevel("0"); setApprovalQty(""); setPar(""); setBottleSize(""); setConvs([]); setError(null);
   };
 
   const onSubmit = (e: React.FormEvent) => {
@@ -98,6 +102,7 @@ export function AddIngredientDialog({ branchId, ingredient }: { branchId: string
             reorderLevel: Number(reorderLevel) || 0,
             wasteApprovalQty: approvalQty ? Number(approvalQty) : null,
             parLevel: par ? Number(par) : null,
+            bottleSize: bottleSize && (unit === "ML" || unit === "L") ? Number(bottleSize) : null,
             conversions: convs.map((c) => ({ unit: c.unit, per: Number(c.per) })),
             costPerUnit: Number(cost) || 0,
             isActive,
@@ -121,6 +126,7 @@ export function AddIngredientDialog({ branchId, ingredient }: { branchId: string
         reorderLevel: Number(reorderLevel) || 0,
         wasteApprovalQty: approvalQty ? Number(approvalQty) : null,
         parLevel: par ? Number(par) : null,
+        bottleSize: bottleSize && (unit === "ML" || unit === "L") ? Number(bottleSize) : null,
         conversions: convs.map((c) => ({ unit: c.unit, per: Number(c.per) })),
         isActive: true,
       },
@@ -182,6 +188,12 @@ export function AddIngredientDialog({ branchId, ingredient }: { branchId: string
               <Input id="i-appr" inputMode="decimal" value={approvalQty} onChange={(e) => setApprovalQty(e.target.value)} placeholder={t("in {unit}, blank = never", { unit })} />
             </div>
           </div>
+          {(unit === "ML" || unit === "L") && (isBar || bottleSize) && (
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="i-bottle">{t("Bottle size in {unit}", { unit: fmt.unit(unit) })}</Label>
+              <Input id="i-bottle" inputMode="decimal" value={bottleSize} onChange={(e) => setBottleSize(e.target.value)} />
+            </div>
+          )}
           <div className="flex flex-col gap-2">
             <Label>{t("Other units for this item")}</Label>
             <p className="text-xs text-muted-foreground">

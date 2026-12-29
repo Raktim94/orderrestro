@@ -1005,7 +1005,7 @@ function BillSummary({
             accent
           />
         )}
-        <Row label={t("Tax (included)")} value={fmt.currency(bill.taxAmount)} muted />
+        {bill.taxAmount > 0 && <Row label={t("Tax (included)")} value={fmt.currency(bill.taxAmount)} muted />}
         {bill.loyaltyDiscountAmount > 0 && (
           <Row
             label={t("Loyalty ({loyaltyPointsRedeemed} pts)", { loyaltyPointsRedeemed: bill.loyaltyPointsRedeemed })}

@@ -25,7 +25,7 @@ export function stockItemOptions(t: Translate, fmt: StaffFormat, items: StockIte
       value: i.id,
       label: i.name,
       hint: i.category ?? undefined,
-      aside: `${fmt.quantity(i.currentStock)} ${fmt.unit(i.unit)}`,
+      aside: fmt.stock(i),
       warn: Number(i.currentStock) <= 0,
       group: t(KIND_LABEL[i.kind]),
     });

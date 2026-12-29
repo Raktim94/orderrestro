@@ -10,6 +10,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogT
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { selectClass } from "@/components/inventory/production-entry-dialog";
+import { useIsBar } from "@/hooks/use-is-bar";
 import { useCreateWaste, useProductionEntries, useStockItems } from "@/hooks/use-stock-journal";
 import { api, ApiError } from "@/lib/api";
 import { toast } from "@/lib/toast";
@@ -19,6 +20,9 @@ export const WASTE_REASONS: { value: WasteReason; label: string }[] = [
   { value: "EXPIRED", label: "Expired" },
   { value: "OVER_PRODUCTION", label: "Over-prepared" },
   { value: "DAMAGED", label: "Dropped / damaged" },
+  { value: "SPILL", label: "Spill" },
+  { value: "COMPLIMENTARY", label: "Complimentary" },
+  { value: "STAFF_DRINK", label: "Staff drink" },
   { value: "RETURNED_PLATE", label: "Returned / plate waste" },
   { value: "PREP_TRIM", label: "Preparation trim" },
   { value: "STORAGE_TEMPERATURE", label: "Temperature / storage issue" },
@@ -26,10 +30,13 @@ export const WASTE_REASONS: { value: WasteReason; label: string }[] = [
   { value: "OTHER", label: "Other" },
 ];
 
+const BAR_ONLY = new Set<WasteReason>(["SPILL", "COMPLIMENTARY", "STAFF_DRINK"]);
+
 // Built for service time: item, quantity, reason, one tap. The only extra choice is whether the loss is
 // already inside a production entry, so the same food is never taken off stock twice.
 export function LogWasteDialog({ branchId }: { branchId: string | null }) {
   const fmt = useStaffFormat();
+  const isBar = useIsBar(branchId);
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const [item, setItem] = useState("");
@@ -85,7 +92,7 @@ export function LogWasteDialog({ branchId }: { branchId: string | null }) {
       <DialogTrigger render={<Button>{t("Record waste")}</Button>} />
       <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-md">
         <form onSubmit={submit} className="flex flex-col gap-3">
-          <DialogHeader><DialogTitle>{t("Record food waste")}</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle>{t("Record waste")}</DialogTitle></DialogHeader>
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="w-item">{t("Item")}</Label>
             <select id="w-item" className={selectClass} value={item} onChange={(e) => { setItem(e.target.value); setUnit(""); setProdId(""); }} required>
@@ -101,7 +108,7 @@ export function LogWasteDialog({ branchId }: { branchId: string | null }) {
           </div>
           <div className="grid grid-cols-2 gap-2">
             <div className="flex flex-col gap-1.5"><Label htmlFor="w-reason">{t("Reason")}</Label>
-              <select id="w-reason" className={selectClass} value={reason} onChange={(e) => setReason(e.target.value as WasteReason)}>{WASTE_REASONS.map((r) => (<option key={r.value} value={r.value}>{t(r.label)}</option>))}</select></div>
+              <select id="w-reason" className={selectClass} value={reason} onChange={(e) => setReason(e.target.value as WasteReason)}>{WASTE_REASONS.filter((r) => isBar || !BAR_ONLY.has(r.value)).map((r) => (<option key={r.value} value={r.value}>{t(r.label)}</option>))}</select></div>
             <div className="flex flex-col gap-1.5"><Label htmlFor="w-shift">{t("Shift")}</Label>
               <select id="w-shift" className={selectClass} value={shift} onChange={(e) => setShift(e.target.value)}><option value="">{t("None")}</option>{["Morning", "Afternoon", "Evening", "Night"].map((s) => (<option key={s} value={s}>{t(s)}</option>))}</select></div>
           </div>

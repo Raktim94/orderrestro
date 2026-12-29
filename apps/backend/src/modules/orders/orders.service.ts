@@ -326,6 +326,7 @@ export class OrdersService {
       await this.assertOrderableOnWebsite(branchId, menuItemIds);
     const menuItems = await this.prisma.menuItem.findMany({
       where: { id: { in: menuItemIds }, branchId, isActive: true },
+      include: { servings: true },
     });
     if (menuItems.length !== menuItemIds.length) {
       throw new BadRequestException(
@@ -348,6 +349,12 @@ export class OrdersService {
                   : new Prisma.Decimal(
                       adjustOnlinePrice(Number(m.halfPrice), adjust),
                     ),
+              servings: m.servings.map((s) => ({
+                ...s,
+                price: new Prisma.Decimal(
+                  adjustOnlinePrice(Number(s.price), adjust),
+                ),
+              })),
             }
           : m,
       ]),
@@ -615,6 +622,7 @@ export class OrdersService {
               allergyNote: line.seat.allergyNote,
               // Half / Full / Custom as ordered (the name also says it); kept so a line can be told apart later.
               portion: line.cartItem.portion ?? null,
+              stockPerUnit: line.stockPerUnit,
               modifiers: {
                 create: line.selectedModifiers.map((m) => ({
                   modifier: { connect: { id: m.id } },
@@ -786,6 +794,7 @@ export class OrdersService {
       await this.assertOrderableOnWebsite(branchId, menuItemIds);
     const menuItems = await this.prisma.menuItem.findMany({
       where: { id: { in: menuItemIds }, branchId, isActive: true },
+      include: { servings: true },
     });
     if (menuItems.length !== menuItemIds.length) {
       throw new BadRequestException(
@@ -850,6 +859,7 @@ export class OrdersService {
               allergyNote: line.seat.allergyNote,
               // Half / Full / Custom as ordered (the name also says it); kept so a line can be told apart later.
               portion: line.cartItem.portion ?? null,
+              stockPerUnit: line.stockPerUnit,
               modifiers: {
                 create: line.selectedModifiers.map((m) => ({
                   modifier: { connect: { id: m.id } },
@@ -1975,6 +1985,7 @@ export class OrdersService {
             status: item.status,
             portion: item.portion,
             portionRatio: item.portionRatio,
+            stockPerUnit: item.stockPerUnit,
             // Mirrors splitOrder's partial-line copy: the course name
             // snapshot travels, the course relation is not re-linked.
             courseNameSnapshot: item.courseNameSnapshot,
@@ -2643,6 +2654,8 @@ export class OrdersService {
             menuItemId: item.menuItemId,
             quantity: item.quantity,
             weightGrams: item.weightGrams ?? undefined,
+            stockPerUnit:
+              item.stockPerUnit == null ? undefined : Number(item.stockPerUnit),
             comboSelections: item.comboComponents.map((c) => ({
               componentItemId: c.componentItemId,
               quantity: c.quantity,
@@ -3262,6 +3275,7 @@ export class OrdersService {
           menuItemId: string;
           quantity: number;
           weightGrams?: number | null;
+          stockPerUnit?: number;
           comboSelections?: { componentItemId: string; quantity: number }[];
         }[] = [];
         for (const ret of dto.returnedItems) {
@@ -3298,6 +3312,8 @@ export class OrdersService {
               item.weightGrams != null && item.quantity > 0
                 ? Math.round((item.weightGrams * ret.quantity) / item.quantity)
                 : undefined,
+            stockPerUnit:
+              item.stockPerUnit == null ? undefined : Number(item.stockPerUnit),
             // Frozen picks are per combo unit; the stock plan multiplies
             // them by the returned quantity itself, so pass them as-is.
             // (Scaling here too would restore only ret/item of the share.)
@@ -3589,6 +3605,7 @@ export class OrdersService {
             status: item.status,
             portion: item.portion,
             portionRatio: item.portionRatio,
+            stockPerUnit: item.stockPerUnit,
             modifiers: {
               create: item.modifiers.map((m) => ({
                 modifierId: m.modifierId,
@@ -3695,7 +3712,10 @@ export class OrdersService {
 
   private buildLine(
     cartItem: CartItemDto,
-    menuItemById: Map<string, Prisma.MenuItemGetPayload<Record<string, never>>>,
+    menuItemById: Map<
+      string,
+      Prisma.MenuItemGetPayload<{ include: { servings: true } }>
+    >,
     modifierById: Map<string, Prisma.ModifierGetPayload<Record<string, never>>>,
     taxMode: TaxMode,
     allowCustomPortion: boolean,
@@ -3734,13 +3754,32 @@ export class OrdersService {
     // snapshot, so KOTs, receipts, KDS and reports all show "(Half)" etc.
     let portionBase = Number(menuItem.price);
     let portionSuffix = '';
+    // Stock this line takes per unit, frozen from the pour size.
+    let stockPerUnit: number | null = null;
     let weighted: {
       weightGrams: number;
       weightPricePerKg: number;
       grossWeightGrams: number | null;
       tareWeightGrams: number | null;
     } | null = null;
-    if (menuItem.soldByWeight) {
+    if (cartItem.servingId) {
+      const serving = menuItem.servings.find(
+        (s) => s.id === cartItem.servingId,
+      );
+      if (!serving) {
+        throw new BadRequestException(
+          `That size of ${menuItem.name} is not on the menu`,
+        );
+      }
+      if (cartItem.portion || cartItem.weightGrams != null) {
+        throw new BadRequestException(
+          `${menuItem.name} takes a size, not a portion or weight`,
+        );
+      }
+      portionBase = Number(serving.price);
+      portionSuffix = ` (${serving.name})`;
+      stockPerUnit = Number(serving.quantity);
+    } else if (menuItem.soldByWeight) {
       // Weighed lines price from the scale/manual weight, never from a
       // client-sent price: charge = per-kg price x grams, rounded once
       // here (the same round2 the rest of pricing uses), then treated
@@ -3938,6 +3977,7 @@ export class OrdersService {
       weighted,
       course,
       comboSelections,
+      stockPerUnit,
     };
   }
 

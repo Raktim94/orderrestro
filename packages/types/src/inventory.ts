@@ -31,6 +31,8 @@ const ingredientBase = z.object({
     category: z.string().trim().max(60).nullable().optional(),
     storageLocation: z.string().trim().max(80).nullable().optional(),
     purchaseUnit: ingredientUnitSchema.nullable().optional(),
+    // One bottle, in the stock unit. Stock then reads as bottles plus the rest.
+    bottleSize: z.coerce.number().positive().max(1_000_000).nullable().optional(),
     conversions: z.array(unitConversionSchema).max(8).default([]),
     // A waste entry larger than this (in the stock unit) waits for a manager. null = never.
     wasteApprovalQty: z.coerce.number().positive().nullable().optional(),
@@ -72,6 +74,7 @@ export const ingredientUpdateSchema = z
     storageLocation: z.string().trim().max(80).nullable().optional(),
     purchaseUnit: ingredientUnitSchema.nullable().optional(),
     conversions: z.array(unitConversionSchema).max(8).optional(),
+    bottleSize: z.coerce.number().positive().max(1_000_000).nullable().optional(),
     wasteApprovalQty: z.coerce.number().positive().nullable().optional(),
     parLevel: z.coerce.number().positive().nullable().optional(),
     costPerUnit: z.coerce.number().nonnegative().optional(),
@@ -178,6 +181,9 @@ export const wasteReasonSchema = z.enum([
   "PREP_TRIM",
   "STORAGE_TEMPERATURE",
   "PREP_ERROR",
+  "SPILL",
+  "COMPLIMENTARY",
+  "STAFF_DRINK",
   "OTHER",
 ]);
 export type WasteReason = z.infer<typeof wasteReasonSchema>;

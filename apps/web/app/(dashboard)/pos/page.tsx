@@ -327,8 +327,11 @@ function PosPageInner() {
       }, 0);
       const portionKind =
         item.portion === "HALF" || item.portion === "FULL" ? item.portion : undefined;
+      const serving = item.stockPerUnit == null
+        ? undefined
+        : mi.servings?.find((s) => Number(s.quantity) === Number(item.stockPerUnit));
       const base =
-        item.weightGrams != null
+        serving ? Number(serving.price) : item.weightGrams != null
           ? (Math.round(((Number(mi.weightPricePerKg ?? 0) * item.weightGrams) / 1000) * 100) / 100)
           : portionKind === "HALF" && mi.halfPrice != null
             ? Number(mi.halfPrice)
@@ -353,6 +356,7 @@ function PosPageInner() {
         item.tareWeightGrams ?? undefined,
         comboSelections,
         item.kitchenNote ?? undefined,
+        serving?.id,
       );
       const dup = rebuilt.find((l) => l.key === rawKey);
       if (dup && item.weightGrams == null) {
@@ -373,7 +377,8 @@ function PosPageInner() {
       rebuilt.push({
         key: lineKey,
         menuItemId: mi.id,
-        name: mi.name,
+        name: serving ? `${mi.name} (${serving.name})` : mi.name,
+        servingId: serving?.id,
         unitPrice: toInclusivePrice(base + modifierTotal, Number(mi.taxRatePercent ?? 0), taxMode),
         quantity: item.quantity,
         modifierIds,
@@ -448,8 +453,9 @@ function PosPageInner() {
     weighing?: Weighing,
     comboSelections?: ComboSelection[],
     kitchenNote?: string,
+    servingId?: string,
   ) => {
-    const key = cartLineKey(menuItemId, modifierIds, portion, courseId, weightGrams, diner?.seatNumber, diner?.allergyNote, weighing?.grossWeightGrams, weighing?.tareWeightGrams, comboSelections, kitchenNote);
+    const key = cartLineKey(menuItemId, modifierIds, portion, courseId, weightGrams, diner?.seatNumber, diner?.allergyNote, weighing?.grossWeightGrams, weighing?.tareWeightGrams, comboSelections, kitchenNote, servingId);
     setLines((prev) => {
       // Weighed lines never merge into a quantity: each weighing is its
       // own line (the server only accepts quantity 1 for them).
@@ -470,7 +476,7 @@ function PosPageInner() {
           suffix += 1;
         }
       }
-      return [...prev, { key: lineKey, menuItemId, name, unitPrice, quantity: 1, modifierIds, modifierLabel, comboSelections, portion, courseId, courseName: courseId ? courseNameById.get(courseId) : undefined, weightGrams, seatNumber: diner?.seatNumber, allergyNote: diner?.allergyNote, grossWeightGrams: weighing?.grossWeightGrams, tareWeightGrams: weighing?.tareWeightGrams, kitchenNote }];
+      return [...prev, { key: lineKey, menuItemId, name, unitPrice, quantity: 1, modifierIds, modifierLabel, comboSelections, portion, courseId, courseName: courseId ? courseNameById.get(courseId) : undefined, weightGrams, seatNumber: diner?.seatNumber, allergyNote: diner?.allergyNote, grossWeightGrams: weighing?.grossWeightGrams, tareWeightGrams: weighing?.tareWeightGrams, kitchenNote, servingId }];
     });
     setCartAnnouncement(translate("{name} added to cart", { name }));
   };
@@ -481,7 +487,7 @@ function PosPageInner() {
       toast.warning(`${item.name} · ${pause}`);
       return;
     }
-    if (item.modifierGroups.length > 0 || item.halfPrice != null || item.soldByWeight || (item.isCombo && item.comboMaxSelect > 0)) {
+    if (item.modifierGroups.length > 0 || item.halfPrice != null || !!item.servings?.length || item.soldByWeight || (item.isCombo && item.comboMaxSelect > 0)) {
       setPickerItem(item);
       return;
     }
@@ -534,7 +540,7 @@ function PosPageInner() {
     return () => window.removeEventListener("keydown", onKey);
   }, [translate, pickerItem]);
 
-  const handleModifierConfirm = (modifierIds: string[], modifierLabel: string, portion?: Portion, weightGrams?: number, diner?: DinerAssignment, weighing?: Weighing, comboSelections?: ComboSelection[]) => {
+  const handleModifierConfirm = (modifierIds: string[], modifierLabel: string, portion?: Portion, weightGrams?: number, diner?: DinerAssignment, weighing?: Weighing, comboSelections?: ComboSelection[], servingId?: string) => {
     if (!pickerItem || pauseLabels.has(pickerItem.id)) return;
     const modifierTotal = modifierIds.reduce((sum, id) => {
       const mod = pickerItem.modifierGroups
@@ -542,16 +548,19 @@ function PosPageInner() {
         .find((m) => m.id === id);
       return sum + (mod ? Number(mod.priceAdjustment) : 0);
     }, 0);
+    const serving = pickerItem.servings?.find((s) => s.id === servingId);
     // Weighed charge mirrors the server formula for display; the server
     // recomputes authoritatively from weightGrams + the menu per-kg price.
     const base =
       weightGrams != null
         ? Math.round(((Number(pickerItem.weightPricePerKg ?? 0) * weightGrams) / 1000) * 100) / 100
-        : (portion?.customPrice ??
-          (portion?.kind === "HALF" ? Number(pickerItem.halfPrice) : Number(pickerItem.price)));
+        : serving
+          ? Number(serving.price)
+          : (portion?.customPrice ??
+            (portion?.kind === "HALF" ? Number(pickerItem.halfPrice) : Number(pickerItem.price)));
     addLine(
       pickerItem.id,
-      pickerItem.name,
+      serving ? `${pickerItem.name} (${serving.name})` : pickerItem.name,
       toInclusivePrice(
         base + modifierTotal,
         Number(pickerItem.taxRatePercent ?? 0),
@@ -565,6 +574,8 @@ function PosPageInner() {
       diner,
       weighing,
       comboSelections,
+      undefined,
+      serving?.id,
     );
   };
 
@@ -578,7 +589,7 @@ function PosPageInner() {
     setLines((prev) => {
       const edited = prev.find((l) => l.key === key);
       if (!edited) return prev;
-      const targetKey = cartLineKey(edited.menuItemId, edited.modifierIds, edited.portion, edited.courseId, edited.weightGrams, seatNumber, allergyNote, edited.grossWeightGrams, edited.tareWeightGrams, edited.comboSelections, edited.kitchenNote);
+      const targetKey = cartLineKey(edited.menuItemId, edited.modifierIds, edited.portion, edited.courseId, edited.weightGrams, seatNumber, allergyNote, edited.grossWeightGrams, edited.tareWeightGrams, edited.comboSelections, edited.kitchenNote, edited.servingId);
       // Another line may already carry the edited configuration (same item
       // apart from seat/allergy). Reusing its key would make both rows share
       // increment/remove actions, so resolve the collision first.
@@ -619,7 +630,7 @@ function PosPageInner() {
     setLines((prev) => {
       const edited = prev.find((l) => l.key === key);
       if (!edited) return prev;
-      const targetKey = cartLineKey(edited.menuItemId, edited.modifierIds, edited.portion, edited.courseId, edited.weightGrams, edited.seatNumber, edited.allergyNote, edited.grossWeightGrams, edited.tareWeightGrams, edited.comboSelections, kitchenNote);
+      const targetKey = cartLineKey(edited.menuItemId, edited.modifierIds, edited.portion, edited.courseId, edited.weightGrams, edited.seatNumber, edited.allergyNote, edited.grossWeightGrams, edited.tareWeightGrams, edited.comboSelections, kitchenNote, edited.servingId);
       const existing = prev.find((l) => l.key !== key && l.key === targetKey);
       if (!existing) {
         return prev.map((l) => (l.key !== key ? l : { ...l, key: targetKey, kitchenNote }));
@@ -641,7 +652,7 @@ function PosPageInner() {
     setLines((prev) => {
       const edited = prev.find((l) => l.key === key);
       if (!edited) return prev;
-      const targetKey = cartLineKey(edited.menuItemId, edited.modifierIds, edited.portion, courseId, edited.weightGrams, edited.seatNumber, edited.allergyNote, edited.grossWeightGrams, edited.tareWeightGrams, edited.comboSelections, edited.kitchenNote);
+      const targetKey = cartLineKey(edited.menuItemId, edited.modifierIds, edited.portion, courseId, edited.weightGrams, edited.seatNumber, edited.allergyNote, edited.grossWeightGrams, edited.tareWeightGrams, edited.comboSelections, edited.kitchenNote, edited.servingId);
       // Another row may already hold this exact configuration (e.g. two
       // identical weighings moving courses): reusing its key would make
       // both rows share increment/remove/note actions, so uniquify.
@@ -714,6 +725,7 @@ function PosPageInner() {
         ? { grossWeightGrams: l.grossWeightGrams, tareWeightGrams: l.tareWeightGrams ?? 0 }
         : {}),
       ...(l.comboSelections?.length ? { comboSelections: l.comboSelections } : {}),
+      ...(l.servingId ? { servingId: l.servingId } : {}),
       ...(l.kitchenNote ? { kitchenNote: l.kitchenNote } : {}),
       ...(l.portion
         ? {

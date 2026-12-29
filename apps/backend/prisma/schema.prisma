@@ -181,6 +181,7 @@ model Branch {
   serviceChargePercent Decimal @default(0) @db.Decimal(12, 3)
   serviceChargeFlat    Decimal @default(0) @db.Decimal(12, 2)
 
+  businessType            BusinessType @default(RESTAURANT)
   ticketMode              TicketMode @default(KDS)
   // Fast kitchen flow (KDS branches only): a NEW ticket may jump straight to
   // PREPARING ("Start cooking") instead of ACCEPTED first. Still audit-logged.
@@ -828,6 +829,8 @@ model Ingredient {
   // Cached from the StockMovement ledger — see note above on why these are
   // safe (transactional read-then-set, never `increment`).
   currentStock Decimal @default(0) @db.Decimal(12, 3)
+  // Size of one bottle in the stock unit (750 for a 750 ml spirit kept in ML). Null = not bottled.
+  bottleSize   Decimal? @db.Decimal(12, 3)
   costPerUnit  Decimal @default(0) @db.Decimal(12, 4) // weighted-average cost
 
   // Recipe costing (additive; defaults keep every existing ingredient behaving as before).
@@ -1403,6 +1406,28 @@ enum StockMovementType {
 //            per unit sold, e.g. bottled drinks sold as-is; no fake recipe.
 //            For sell-by-weight items, configured quantities (DIRECT and
 //            RECIPE lines alike) are PER KILOGRAM and scale by recorded grams.
+// Which menus and fields a branch shows. Switching never deletes data.
+enum BusinessType {
+  RESTAURANT
+  BAR
+  RESTAURANT_BAR
+}
+
+// One pour size of a drink (30 ml, pint, full bottle) with its own price. `quantity` is in the
+// stock item's unit and replaces MenuItem.stockQuantityPerSale for that line.
+model MenuItemServing {
+  id         String   @id @default(cuid())
+  menuItemId String
+  menuItem   MenuItem @relation(fields: [menuItemId], references: [id], onDelete: Cascade)
+  name       String
+  price      Decimal  @db.Decimal(12, 2)
+  quantity   Decimal  @db.Decimal(12, 3)
+  sortOrder  Int      @default(0)
+
+  @@unique([menuItemId, name])
+  @@map("menu_item_servings")
+}
+
 enum InventoryTracking {
   NONE
   RECIPE
@@ -1457,6 +1482,9 @@ enum WasteReason {
   DAMAGED
   PREP_ERROR
   OVER_PRODUCTION
+  SPILL
+  COMPLIMENTARY
+  STAFF_DRINK
   OTHER
 }
 
@@ -1560,6 +1588,7 @@ model MenuItem {
   usedInCombos    ComboComponent[]        @relation("ComboChild")
   recipeLines     RecipeIngredient[]
   costing         MenuItemCosting?
+  servings        MenuItemServing[]
 
   @@index([branchId, categoryId])
   @@map("menu_items")
@@ -1992,6 +2021,8 @@ model OrderItem {
   // kiosks and customers and a cost must never travel with them.
   portion                  String? // HALF | FULL | CUSTOM as ordered; null for plain items
   portionRatio             Decimal        @default(1) @db.Decimal(5, 3)
+  // Stock one unit of this line takes, frozen from the serving size chosen. Null = the item's own.
+  stockPerUnit             Decimal?       @db.Decimal(12, 3)
   // Course assigned at order time, snapshotted by name so renames/deletes
   // never rewrite old tickets. Null = no course (original single flow).
   courseId                 String?

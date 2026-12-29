@@ -346,6 +346,7 @@ export class InventoryService {
       menuItemId: string;
       quantity: number;
       weightGrams?: number | null;
+      stockPerUnit?: number | null;
       comboSelections?: {
         componentItemId: string;
         quantity: number;
@@ -393,6 +394,7 @@ export class InventoryService {
       menuItemId: string;
       quantity: number;
       weightGrams?: number | null;
+      stockPerUnit?: number | null;
       comboSelections?: {
         componentItemId: string;
         quantity: number;
@@ -422,6 +424,7 @@ export class InventoryService {
       menuItemId: string;
       quantity: number;
       weightGrams?: number | null;
+      stockPerUnit?: number | null;
       comboSelections?: {
         componentItemId: string;
         quantity: number;

@@ -62,6 +62,8 @@ export const cartItemSchema = z.object({
   portion: z.enum(["HALF", "FULL", "CUSTOM"]).optional(),
   customPrice: z.number().nonnegative().max(1_000_000).optional(),
   customLabel: z.string().trim().max(40).optional(),
+  // Pour size of a drink; the server takes its price and stock quantity.
+  servingId: z.string().min(1).max(64).optional(),
   // Per-diner assignment (#203, staff POS only): seat number and a
   // staff-entered allergy/dietary note for that diner. Free text entered
   // by staff — never inferred from menu allergen data.
@@ -162,6 +164,7 @@ export const publicCartItemSchema = cartItemSchema
     portion: true,
     customPrice: true,
     customLabel: true,
+    servingId: true,
   })
   .extend({
     menuItemId: z.string().min(1).max(64),

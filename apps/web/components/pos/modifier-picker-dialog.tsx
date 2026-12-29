@@ -29,6 +29,8 @@ export interface PickerItem {
   // Items with a halfPrice get a Half / Full (/ Custom) section; price is the full portion.
   price?: string;
   halfPrice?: string | null;
+  // Pour sizes of a drink; the first is preselected.
+  servings?: { id: string; name: string; price: string }[];
   // Weighed items get a grams input instead of portions; the charge is
   // computed from weightPricePerKg here for display and authoritatively
   // on the server at order creation.
@@ -79,7 +81,7 @@ function ModifierPickerBody({
   pauseLabel?: string;
   formatPrice: (amount: number | string) => string;
   allowCustom: boolean;
-  onConfirm: (modifierIds: string[], modifierLabel: string, portion?: Portion, weightGrams?: number, diner?: DinerAssignment, weighing?: Weighing, comboSelections?: { componentItemId: string; quantity: number }[]) => void;
+  onConfirm: (modifierIds: string[], modifierLabel: string, portion?: Portion, weightGrams?: number, diner?: DinerAssignment, weighing?: Weighing, comboSelections?: { componentItemId: string; quantity: number }[], servingId?: string) => void;
 }) {
   const fmt = useStaffFormat();
   const { t } = useI18n();
@@ -88,6 +90,7 @@ function ModifierPickerBody({
   const [grossInput, setGrossInput] = useState("");
   const [tareInput, setTareInput] = useState("");
   const [portionKind, setPortionKind] = useState<PortionKind>("FULL");
+  const [servingId, setServingId] = useState(item.servings?.[0]?.id);
   const [customLabel, setCustomLabel] = useState("");
   // Editable price per portion, pre-filled from the menu; staff can overwrite any of them.
   const [prices, setPrices] = useState<Record<PortionKind, string>>({
@@ -208,6 +211,7 @@ function ModifierPickerBody({
       diner,
       weighing,
       comboSelections.length > 0 ? comboSelections : undefined,
+      servingId,
     );
   };
 
@@ -219,6 +223,25 @@ function ModifierPickerBody({
 
       <div className="flex flex-col gap-5 py-2">
         <AllergenSummary information={combineAllergenSummaries([item.allergenInformation, ...Object.values(selected).flatMap(ids => [...ids]).map(id => groups.flatMap(g => g.modifiers).find(m => m.id === id)?.allergenInformation)])} />
+        {!!item.servings?.length && (
+          <div className="grid grid-cols-3 gap-2" role="group" aria-label={t("Size")}>
+            {item.servings.map((s) => (
+              <button
+                key={s.id}
+                type="button"
+                aria-pressed={servingId === s.id}
+                onClick={() => setServingId(s.id)}
+                className={cn(
+                  "flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-lg border px-2 py-2.5 text-sm font-medium transition-colors",
+                  servingId === s.id ? "border-primary bg-accent text-accent-foreground" : "border-border hover:bg-secondary",
+                )}
+              >
+                <span>{s.name}</span>
+                <span className="text-xs font-normal tabular-nums text-muted-foreground">{formatPrice(s.price)}</span>
+              </button>
+            ))}
+          </div>
+        )}
         {hasPortions && (
           <div className="flex flex-col gap-2">
             <h3 className="text-sm font-medium text-foreground">{t("Portion")}</h3>
@@ -472,7 +495,7 @@ export function ModifierPickerDialog({
   formatPrice?: (amount: number | string) => string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onConfirm: (modifierIds: string[], modifierLabel: string, portion?: Portion, weightGrams?: number, diner?: DinerAssignment, weighing?: Weighing, comboSelections?: { componentItemId: string; quantity: number }[]) => void;
+  onConfirm: (modifierIds: string[], modifierLabel: string, portion?: Portion, weightGrams?: number, diner?: DinerAssignment, weighing?: Weighing, comboSelections?: { componentItemId: string; quantity: number }[], servingId?: string) => void;
   allowCustom?: boolean;
 }) {
   const fmt = useStaffFormat();
@@ -486,8 +509,8 @@ export function ModifierPickerDialog({
             pauseLabel={pauseLabel}
             formatPrice={formatPrice ?? fmt.currency}
             allowCustom={allowCustom}
-            onConfirm={(modifierIds, label, portion, weightGrams, diner, weighing, comboSelections) => {
-              onConfirm(modifierIds, label, portion, weightGrams, diner, weighing, comboSelections);
+            onConfirm={(modifierIds, label, portion, weightGrams, diner, weighing, comboSelections, servingId) => {
+              onConfirm(modifierIds, label, portion, weightGrams, diner, weighing, comboSelections, servingId);
               onOpenChange(false);
             }}
           />

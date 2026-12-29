@@ -73,6 +73,47 @@ export const menuItemSchema = z.object({
   modifierGroupIds: z.array(z.string()).default([]),
 });
 export type MenuItemDto = z.infer<typeof menuItemSchema>;
+
+// Creating (not editing) may link the stock item in the same step.
+export const createMenuItemSchema = menuItemSchema.extend({
+  stock: z
+    .object({
+      ingredientId: z.string().min(1),
+      quantity: z.coerce.number().positive().max(100000),
+    })
+    .optional(),
+});
+export type CreateMenuItemDto = z.infer<typeof createMenuItemSchema>;
+
+// One pour size of a drink. `quantity` is stock used per serving, in the stock item's unit.
+export const servingSchema = z.object({
+  name: z.string().trim().min(1).max(40),
+  price: z.coerce.number().nonnegative().max(1_000_000),
+  quantity: z.coerce.number().positive().max(100000).multipleOf(0.001),
+});
+export type ServingDto = z.infer<typeof servingSchema>;
+
+const uniqueNames = (list: { name: string }[]) =>
+  new Set(list.map((s) => s.name.toLowerCase())).size === list.length;
+
+export const setServingsSchema = z.object({
+  servings: z.array(servingSchema).max(12).refine(uniqueNames, "Two sizes have the same name"),
+});
+export type SetServingsDto = z.infer<typeof setServingsSchema>;
+
+// One step: stock item (kept in mL), menu item, pour sizes and the link between them.
+export const newDrinkSchema = z.object({
+  name: z.string().trim().min(1).max(120),
+  categoryId: z.string().min(1),
+  // Use an existing mL stock item instead of creating one.
+  stockIngredientId: z.string().min(1).optional(),
+  bottleSize: z.coerce.number().positive().max(100000),
+  openingBottles: z.coerce.number().nonnegative().max(100000).default(0),
+  reorderBottles: z.coerce.number().nonnegative().max(100000).default(0),
+  taxRatePercent: z.coerce.number().min(0).max(100).default(0),
+  servings: z.array(servingSchema).min(1).max(12).refine(uniqueNames, "Two sizes have the same name"),
+});
+export type NewDrinkDto = z.infer<typeof newDrinkSchema>;
 export const updateMenuItemSchema = updateSchemaOf(menuItemSchema);
 export const updateMenuCategorySchema = updateSchemaOf(menuCategorySchema);
 export const updateModifierGroupSchema = updateSchemaOf(modifierGroupSchema);

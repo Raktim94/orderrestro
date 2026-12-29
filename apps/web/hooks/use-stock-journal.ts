@@ -235,7 +235,7 @@ export const useJournal = (branchId: string | null, filters: Record<string, stri
 export function useReceiveStock(branchId: string | null) {
   const refresh = useRefresh();
   return useMutation({
-    mutationFn: (body: { ingredientId: string; quantity: string; unit: IngredientUnit; reference?: string; note?: string; expiryDate?: string }) =>
+    mutationFn: (body: { ingredientId: string; quantity: string; unit: IngredientUnit; reference?: string; note?: string; expiryDate?: string; unitCost?: string; idempotencyKey?: string }) =>
       api.post(`/inventory/journal/receipts?${qs(branchId)}`, body),
     onSuccess: refresh,
   });

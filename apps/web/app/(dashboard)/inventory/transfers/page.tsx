@@ -86,7 +86,7 @@ export default function TransfersPage() {
               <label htmlFor="tr-ing" className="text-xs text-muted-foreground">{translate("Ingredient (this branch)")}</label>
               <select id="tr-ing" className={selectCls} value={ingredientId} onChange={(e) => setIngredient(e.target.value)}>
                 <option value="">{translate("Choose…")}</option>
-                {ingredients?.map((i) => <option key={i.id} value={i.id}>{i.name} ({fmt.quantity(i.currentStock)} {fmt.unit(i.unit)})</option>)}
+                {ingredients?.map((i) => <option key={i.id} value={i.id}>{i.name} ({fmt.stock(i)})</option>)}
               </select>
             </div>
             <div className="flex flex-col gap-1">
