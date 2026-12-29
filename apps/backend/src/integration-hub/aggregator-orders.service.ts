@@ -13,6 +13,7 @@ import { normalisePhone, phoneKey } from '../common/phone';
 import { OrdersService } from '../modules/orders/orders.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { decryptSecret } from './secret-box';
+import { fromUrbanPiper } from './urbanpiper';
 import { getProvider, sourceOf } from './providers/registry';
 
 /** Deliveries older (or newer) than this are refused, which bounds replays. */
@@ -64,6 +65,23 @@ export const aggregatorEventSchema = z.discriminatedUnion('event', [
   }),
 ]);
 export type AggregatorEvent = z.infer<typeof aggregatorEventSchema>;
+
+type InboundEvent = AggregatorEvent | ReturnType<typeof fromUrbanPiper>;
+type CreatedEvent = Extract<InboundEvent, { event: 'order.created' }>;
+interface InboundItem {
+  menuItemId?: string;
+  name?: string;
+  quantity: number;
+  kitchenNote?: string;
+  /** Sizes and extras chosen on the platform (UrbanPiper only). */
+  options?: { id?: string; name: string }[];
+}
+
+const sameSecret = (given: string, expected: string) => {
+  const a = Buffer.from(given);
+  const b = Buffer.from(expected);
+  return a.length === b.length && timingSafeEqual(a, b);
+};
 
 export function signAggregatorBody(
   secret: string,
@@ -131,28 +149,39 @@ export class AggregatorOrdersService {
       const v = headers[n];
       return Array.isArray(v) ? v[0] : v;
     };
-    const ts = header('x-orderrestro-timestamp') ?? '';
-    const sig = header('x-orderrestro-signature') ?? '';
-    const age = Math.abs(Date.now() / 1000 - Number(ts));
-    const expected = signAggregatorBody(secret, ts, rawBody);
-    const a = Buffer.from(sig);
-    const b = Buffer.from(expected);
-    const okSig = a.length === b.length && timingSafeEqual(a, b);
-    if (!okSig || !Number.isFinite(age) || age > MAX_SKEW_SECONDS) {
-      await this.log(
-        conn.id,
-        'WARN',
-        'webhook_rejected',
-        !okSig
-          ? 'A delivery was refused: signature did not match the saved secret'
-          : 'A delivery was refused: timestamp outside the 5 minute window',
-      );
+    let refusal: string | undefined;
+    if (provider.headerSecret) {
+      if (!sameSecret(header('x-orderrestro-secret') ?? '', secret)) {
+        refusal =
+          'A delivery was refused: the X-OrderRestro-Secret header did not match the saved secret';
+      }
+    } else {
+      const ts = header('x-orderrestro-timestamp') ?? '';
+      const age = Math.abs(Date.now() / 1000 - Number(ts));
+      if (
+        !sameSecret(
+          header('x-orderrestro-signature') ?? '',
+          signAggregatorBody(secret, ts, rawBody),
+        )
+      ) {
+        refusal =
+          'A delivery was refused: signature did not match the saved secret';
+      } else if (!Number.isFinite(age) || age > MAX_SKEW_SECONDS) {
+        refusal =
+          'A delivery was refused: timestamp outside the 5 minute window';
+      }
+    }
+    if (refusal) {
+      await this.log(conn.id, 'WARN', 'webhook_rejected', refusal);
       throw deny();
     }
 
-    let parsed: AggregatorEvent;
+    let parsed: InboundEvent;
     try {
-      parsed = aggregatorEventSchema.parse(JSON.parse(rawBody));
+      const body: unknown = JSON.parse(rawBody);
+      parsed = provider.headerSecret
+        ? fromUrbanPiper(body)
+        : aggregatorEventSchema.parse(body);
     } catch (e) {
       const msg =
         e instanceof z.ZodError
@@ -179,7 +208,7 @@ export class AggregatorOrdersService {
         .then(() => this.log(conn.id, 'INFO', event, message));
 
     if (parsed.event === 'ping') {
-      await markGood('webhook_ping', 'Signed test event received');
+      await markGood('webhook_ping', 'Test event received');
       return { ok: true };
     }
     const source = sourceOf(provider);
@@ -192,7 +221,10 @@ export class AggregatorOrdersService {
         'order_received',
         `${provider.name} order ${parsed.orderId} -> #${res.orderNumber}${res.duplicate ? ' (repeat delivery, ignored)' : ''}`,
       );
-      return res;
+      // UrbanPiper stores this as the POS reference for the order.
+      return provider.headerSecret
+        ? { ...res, order_ref_id: res.orderId }
+        : res;
     } catch (e) {
       const msg = (e as Error).message;
       await this.prisma.integrationConnection.update({
@@ -259,24 +291,30 @@ export class AggregatorOrdersService {
   private async createOrder(
     restaurantId: string,
     source: string,
-    ev: Extract<AggregatorEvent, { event: 'order.created' }>,
+    ev: CreatedEvent,
   ) {
     const branches = await this.prisma.branch.findMany({
       where: { restaurantId },
-      select: { id: true },
+      select: { id: true, name: true },
       orderBy: { createdAt: 'asc' },
     });
     let branchId: string;
-    if (ev.branchId) {
-      if (!branches.some((b) => b.id === ev.branchId)) {
+    const asked = 'branchId' in ev ? ev.branchId : undefined;
+    // UrbanPiper names the store by the merchant's own reference.
+    const storeRef = 'storeRef' in ev ? ev.storeRef : undefined;
+    const byRef = branches.find((b) => b.id === storeRef);
+    if (asked) {
+      if (!branches.some((b) => b.id === asked)) {
         throw new UnprocessableEntityException('Unknown branchId');
       }
-      branchId = ev.branchId;
+      branchId = asked;
+    } else if (byRef) {
+      branchId = byRef.id;
     } else if (branches.length === 1) {
       branchId = branches[0].id;
     } else {
       throw new UnprocessableEntityException(
-        'branchId is required when the restaurant has several branches',
+        `Which branch is this order for? Set branchId (UrbanPiper: the store's merchant reference ID) to one of: ${branches.map((b) => `${b.id} (${b.name})`).join(', ')}`,
       );
     }
 
@@ -296,14 +334,30 @@ export class AggregatorOrdersService {
     // the platform sees a failure instead of the kitchen silently losing a dish.
     const menu = await this.prisma.menuItem.findMany({
       where: { branchId },
-      select: { id: true, name: true },
+      select: {
+        id: true,
+        name: true,
+        modifierGroups: {
+          select: {
+            modifierGroup: {
+              select: {
+                modifiers: {
+                  where: { isActive: true },
+                  select: { id: true, name: true },
+                },
+              },
+            },
+          },
+        },
+      },
     });
     const byId = new Map(menu.map((m) => [m.id, m.id]));
     const byName = new Map(
       menu.map((m) => [m.name.trim().toLowerCase(), m.id]),
     );
     const unmatched: string[] = [];
-    const lines = ev.items.flatMap((i) => {
+    const items: InboundItem[] = ev.items;
+    const lines = items.flatMap((i) => {
       const id =
         (i.menuItemId && byId.get(i.menuItemId)) ||
         (i.name && byName.get(i.name.trim().toLowerCase()));
@@ -311,11 +365,26 @@ export class AggregatorOrdersService {
         unmatched.push(i.name ?? i.menuItemId ?? '?');
         return [];
       }
+      const choices =
+        menu
+          .find((m) => m.id === id)
+          ?.modifierGroups.flatMap((g) => g.modifierGroup.modifiers) ?? [];
+      // A size or extra that cannot be matched would be billed and cooked
+      // wrong, so it refuses the order like an unknown dish does.
+      const modifierIds = (i.options ?? []).flatMap((o) => {
+        const found =
+          choices.find((c) => c.id === o.id) ??
+          choices.find(
+            (c) => c.name.trim().toLowerCase() === o.name.toLowerCase(),
+          );
+        if (!found) unmatched.push(`${i.name}: ${o.name}`);
+        return found ? [found.id] : [];
+      });
       return [
         {
           menuItemId: id,
           quantity: i.quantity,
-          modifierIds: [] as string[],
+          modifierIds,
           kitchenNote: i.kitchenNote,
         },
       ];
@@ -360,7 +429,8 @@ export class AggregatorOrdersService {
         : ev.paymentMode === 'COD'
           ? ' - COLLECT cash on delivery'
           : '';
-    const notes = `[${label} #${ev.orderId}${pay}] ${ev.notes ?? ''}`.trim();
+    const ref = 'label' in ev ? ev.label : `${label} #${ev.orderId}`;
+    const notes = `[${ref}${pay}] ${ev.notes ?? ''}`.trim().slice(0, 500);
 
     for (let attempt = 1; ; attempt++) {
       try {
@@ -387,7 +457,8 @@ export class AggregatorOrdersService {
             requireAcceptance: true,
             externalSource: source,
             externalOrderId: ev.orderId,
-            externalCustomerRef: ev.customer.ref,
+            externalCustomerRef:
+              'ref' in ev.customer ? ev.customer.ref : undefined,
           },
         );
         return { ok: true, duplicate: false, ...this.ref(created) };

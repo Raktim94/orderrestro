@@ -70,6 +70,9 @@ export interface IntegrationProvider {
   /** Honest note about what must exist outside OrderRestro before this works. */
   readonly requirements?: string;
 
+  /** Inbound calls carry the secret in a header instead of an HMAC signature. */
+  readonly headerSecret?: boolean;
+
   /** Check the saved credentials against the platform. Must never claim success it did not observe. */
   testConnection(ctx: ProviderContext): Promise<TestResult>;
 

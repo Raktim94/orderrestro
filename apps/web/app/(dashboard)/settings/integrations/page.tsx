@@ -39,9 +39,10 @@ const STATUS: Record<IntegrationStatus, { label: string; Icon: typeof CheckCircl
 
 const when = (t: Translate, fmt: StaffFormat, s: string | null) => (s ? new Date(s).toLocaleString(fmt.localeTag) : t("Never"));
 
-function StatusBadge({ status }: { status: IntegrationStatus }) {
+function StatusBadge({ status, waiting }: { status: IntegrationStatus; waiting?: boolean }) {
   const { t } = useI18n();
-  const { label, Icon, tone } = STATUS[status];
+  const { label: plain, Icon, tone } = STATUS[status];
+  const label = waiting && status === "PENDING_CONFIGURATION" ? "Waiting for first order" : plain;
   return (
     <span className={`inline-flex items-center gap-1.5 text-sm font-medium ${tone}`}>
       <Icon className="h-4 w-4" aria-hidden />
@@ -81,15 +82,60 @@ function CopyButton({ text, label }: { text: string; label: string }) {
   );
 }
 
+// A home or shop network address, which no delivery partner can reach.
+const isLocalOnly = (host: string) =>
+  /^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|\[::1\])|\.local$/.test(host);
+
+const webhookUrl = (p: IntegrationProviderInfo) =>
+  `${typeof window === "undefined" ? "" : window.location.origin}${p.webhookPath}`;
+
+function NextSteps({ p }: { p: IntegrationProviderInfo }) {
+  const { t } = useI18n();
+  const url = webhookUrl(p);
+  const local = typeof window !== "undefined" && isLocalOnly(window.location.hostname);
+  return (
+    <div className="flex flex-col gap-2 rounded-lg border border-border p-3 text-sm text-foreground">
+      <p className="font-medium">{t("Saved. Two steps are left:")}</p>
+      <ol className="flex list-decimal flex-col gap-2 pl-5">
+        <li>
+          {t("Give your delivery partner this web address and your secret.")}
+          <span className="mt-1 flex items-center gap-2">
+            <code className="min-w-0 flex-1 break-all rounded bg-secondary px-2 py-1 text-xs">{url}</code>
+            <CopyButton text={url} label={t("webhook URL")} />
+          </span>
+        </li>
+        <li>{t("Ask them to send a test order. This card turns Connected when it arrives.")}</li>
+      </ol>
+      {local && (
+        <p role="alert" className="flex items-start gap-2 text-warning">
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+          {t("This address only works inside your restaurant, so your delivery partner cannot reach it. Open OrderRestro from a public https address first.")}
+        </p>
+      )}
+      <p className="text-muted-foreground">{t("Until it is connected, keep accepting orders in the delivery app.")}</p>
+    </div>
+  );
+}
+
 function WebhookDetails({ p }: { p: IntegrationProviderInfo }) {
   const { t } = useI18n();
   if (!p.webhookPath) return null;
-  const url = `${typeof window === "undefined" ? "" : window.location.origin}${p.webhookPath}`;
+  const url = webhookUrl(p);
+  const urbanpiper = p.key === "urbanpiper";
   return (
     <details className="rounded-lg border border-border bg-secondary/40 p-3 text-xs">
-      <summary className="cursor-pointer font-medium text-foreground">{t("Webhook setup")}</summary>
+      <summary className="cursor-pointer font-medium text-foreground">{t("Technical details for your delivery partner")}</summary>
+      {urbanpiper ? (
+        <div className="mt-2 flex flex-col gap-2 text-muted-foreground">
+          <p>{t("In UrbanPiper, add a webhook for each event type below with this address and this header. The header value is your secret.")}</p>
+          <code className="break-all rounded bg-background px-2 py-1 text-foreground">{url}</code>
+          <code className="rounded bg-background px-2 py-1 text-foreground">order_placed, order_status_update</code>
+          <code className="rounded bg-background px-2 py-1 text-foreground">X-OrderRestro-Secret</code>
+          <p>{t("Dish and option names in UrbanPiper must match your menu. With more than one branch, set each store's merchant reference ID to the branch ID.")}</p>
+        </div>
+      ) : (
       <div className="mt-2 flex flex-col gap-2 text-muted-foreground">
-        <p>{t("Give your aggregator (UrbanPiper, Petpooja, Dotpe…) or {name} merchant webhook this URL. The server must be reachable from the internet (a Cloudflare Tunnel works).", { name: t(p.name) })}</p>
+        <p>{t("This connection needs signed requests. The server must be reachable from the internet (a Cloudflare Tunnel works).")}</p>
         <div className="flex items-center gap-2">
           <code className="min-w-0 flex-1 break-all rounded bg-background px-2 py-1 text-foreground">{url}</code>
           <CopyButton text={url} label={t("webhook URL")} />
@@ -100,6 +146,7 @@ function WebhookDetails({ p }: { p: IntegrationProviderInfo }) {
         <pre className="overflow-x-auto rounded bg-background p-2 text-foreground">{SAMPLE_PAYLOAD}</pre>
         <p>{t("Orders arrive as online orders waiting for acceptance. Cancel with")} <code>order.cancelled</code>{t(". Full reference: docs/INTEGRATIONS.md.")}</p>
       </div>
+      )}
     </details>
   );
 }
@@ -138,7 +185,9 @@ function ProviderCard({ p, onConfigure }: { p: IntegrationProviderInfo; onConfig
         )}
       </div>
 
-      <StatusBadge status={c?.status ?? "NOT_CONNECTED"} />
+      <StatusBadge status={c?.status ?? "NOT_CONNECTED"} waiting={Boolean(p.webhookPath)} />
+
+      {p.webhookPath && c?.enabled && c.status !== "CONNECTED" && <NextSteps p={p} />}
 
       {unsupported && (
         <p className="rounded-lg bg-secondary/60 px-3 py-2 text-xs text-muted-foreground">{t("Live order sync is not active for {name}. {requirements}", { name: t(p.name), requirements: p.requirements ? t(p.requirements) : "" })}</p>
@@ -238,7 +287,10 @@ function ConfigureDialog({ p, onClose }: { p: IntegrationProviderInfo; onClose: 
         <DialogHeader>
           <DialogTitle>{p.connection ? t("Configure") : t("Connect")} {t(p.name)}</DialogTitle>
         </DialogHeader>
-        <p className="text-xs text-muted-foreground">{t("Use the credentials {name} issued to", { name: t(p.name) })} <span className="font-medium text-foreground">{t("your")}</span> {t("restaurant. They are stored encrypted and are never shown again, so copy a generated secret into your aggregator now.")}
+        <p className="text-xs text-muted-foreground">
+          {p.webhookPath
+            ? t("{name} does not give you this secret. Create it here, copy it, and give it to your delivery partner. It is stored encrypted and is not shown again.", { name: t(p.name) })
+            : t("Enter the details {name} gave your restaurant. They are stored encrypted and are never shown again.", { name: t(p.name) })}
         </p>
         <form onSubmit={submit} className="flex flex-col gap-3" autoComplete="off">
           {p.accountIdLabel && (

@@ -308,4 +308,80 @@ run('Aggregator webhook (e2e)', () => {
     );
     expect(JSON.stringify(logs)).not.toContain(SECRET);
   });
+
+  // UrbanPiper cannot sign: it sends the secret in a header and its own payload.
+  it('takes an UrbanPiper order with its options, then its cancellation', async () => {
+    await owner
+      .put(`${H}/urbanpiper`)
+      .send({ credentials: { webhookSecret: SECRET } })
+      .expect(200);
+    const group = await prisma.modifierGroup.create({
+      data: { branchId: 'demo-branch', name: `Size ${tag}`, isRequired: true },
+    });
+    const large = await prisma.modifier.create({
+      data: { groupId: group.id, name: 'Large', priceAdjustment: 50 },
+    });
+    await prisma.menuItemModifierGroup.create({
+      data: { menuItemId: item.id, modifierGroupId: group.id },
+    });
+    const upUrl = `${H}/webhook/${restaurantId}/urbanpiper`;
+    const send = (body: unknown, secret = SECRET) =>
+      request(app.getHttpServer())
+        .post(upUrl)
+        .set('X-OrderRestro-Secret', secret)
+        .send(body as object);
+    const upId = Number(String(Date.now()).slice(-9));
+    const relay = (option: string, id = upId) => ({
+      customer: {
+        name: 'Ravi',
+        phone: '',
+        address: { line_1: '4 Main Rd', pin: 574201 },
+      },
+      order: {
+        details: {
+          id,
+          channel: 'zomato',
+          order_type: 'delivery',
+          ext_platforms: [{ id: '1218004251' }],
+        },
+        store: { merchant_ref_id: 'demo-branch' },
+        payment: [{ option: 'cash' }],
+        items: [
+          {
+            title: item.name,
+            quantity: 2,
+            options_to_add: [{ title: option }],
+          },
+        ],
+      },
+    });
+    await send(relay('Large'), 'wrong-secret-wrong-secret').expect(401);
+    await send(relay('Gigantic', upId + 1)).expect(422);
+    const made = await send(relay('large')).expect(200);
+    expect(made.body.order_ref_id).toBe(made.body.orderId);
+    expect((await send(relay('Large')).expect(200)).body.duplicate).toBe(true);
+    const saved = await prisma.order.findUniqueOrThrow({
+      where: { id: made.body.orderId },
+      include: { items: { include: { modifiers: true } } },
+    });
+    expect(saved.externalSource).toBe('urbanpiper');
+    expect(saved.notes).toContain('Zomato #1218004251');
+    expect(saved.notes).toContain('COLLECT cash');
+    expect(saved.items[0].modifiers).toHaveLength(1);
+    expect(Number(saved.totalAmount)).toBe(340);
+    const gone = await send({ new_state: 'Cancelled', order_id: upId }).expect(
+      200,
+    );
+    expect(gone.body.cancelled).toBe(true);
+
+    await prisma.order.deleteMany({ where: { id: saved.id } });
+    await prisma.integrationConnection.deleteMany({
+      where: { restaurantId, provider: 'urbanpiper' },
+    });
+    await prisma.menuItemModifierGroup.deleteMany({
+      where: { modifierGroupId: group.id },
+    });
+    await prisma.modifier.deleteMany({ where: { id: large.id } });
+    await prisma.modifierGroup.deleteMany({ where: { id: group.id } });
+  });
 });

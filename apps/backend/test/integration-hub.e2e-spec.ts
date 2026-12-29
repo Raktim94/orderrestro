@@ -168,7 +168,7 @@ run('Integrations hub (e2e)', () => {
     const res = await owner.post(`${H}/zomato/test`).expect(201);
     expect(res.body.ok).toBe(false);
     expect(res.body.connection.status).toBe('PENDING_CONFIGURATION');
-    expect(res.body.message).toMatch(/waiting for the first signed delivery/i);
+    expect(res.body.message).toMatch(/nothing has arrived yet/i);
     expect(res.body.connection.lastError).toBeTruthy();
     expect(res.body.connection.lastSuccessAt).toBeNull();
     expect(res.body.connection.lastSyncAt).toBeTruthy();

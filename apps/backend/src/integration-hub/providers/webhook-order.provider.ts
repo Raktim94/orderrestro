@@ -28,10 +28,10 @@ export class WebhookOrderProvider implements IntegrationProvider {
   readonly credentialFields: CredentialField[] = [
     {
       key: 'webhookSecret',
-      label: 'Webhook signing secret',
+      label: 'Webhook secret',
       secret: true,
       required: true,
-      help: 'Any long random string (16+ characters). Paste the same value into the aggregator / merchant webhook settings; it signs every order.',
+      help: 'You create this yourself: press Generate secret, then give the same value to your delivery partner. Delivery platforms do not issue it.',
     },
   ];
 
@@ -44,13 +44,16 @@ export class WebhookOrderProvider implements IntegrationProvider {
     readonly source: string,
     readonly accountIdLabel?: string,
     readonly countries?: readonly string[],
+    /** The sender cannot sign, so it sends the secret itself in a header. */
+    readonly headerSecret = false,
   ) {}
 
   testConnection(): Promise<TestResult> {
     return Promise.resolve({
       ok: false,
       status: 'PENDING_CONFIGURATION',
-      message: `Secret saved. Waiting for the first signed delivery from ${this.name}: send a test order or a "ping" event from the aggregator, and this turns Connected when it arrives.`,
+      message:
+        'Secret saved. Nothing has arrived yet. Ask your delivery partner to send a test order; this turns Connected when it arrives.',
     });
   }
 }

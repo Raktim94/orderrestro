@@ -65,6 +65,19 @@ sending accept / reject / ready back to the platform (that needs each
 platform's outbound API and sandbox), so staff still confirm status inside the
 platform or the aggregator.
 
+## UrbanPiper
+
+UrbanPiper does not sign webhook calls, so it has its own card (`urbanpiper`)
+that authenticates with a static header and reads UrbanPiper's own order relay
+and order status payloads. In UrbanPiper, register webhooks for `order_placed`
+and `order_status_update` with the card's URL and the header
+`X-OrderRestro-Secret: <secret>`.
+
+- Dish and option names (or `merchant_id`) must match the menu, or the order is refused with 422.
+- With several branches, set each store's `merchant_ref_id` to the branch id.
+- There is no timestamp to bound replays; a repeated order id never creates a second order.
+- Built from UrbanPiper's published documentation. **Not yet exercised against a live UrbanPiper account.**
+
 ## Statuses
 
 `NOT_CONNECTED`, `PENDING_CONFIGURATION`, `CONNECTED`, `SYNC_ERROR`,
