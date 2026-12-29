@@ -489,11 +489,52 @@ function PosPageInner() {
     setCartAnnouncement(translate("{name} added to cart", { name }));
   };
 
+  // "Back to this table": leave the payment view but stay on the same table and
+  // the same bill, so staff can add another round now or take payment later.
+  // The sent items are already on the bill; unsent drafts of other tables stay.
+  const backToTable = () => {
+    if (!activeOrder || orderType !== "DINE_IN" || !tableId) return;
+    const billId = activeOrder.id;
+    setActiveOrder(null);
+    setActiveCustomer(null);
+    setCreatedWithCustomer(false);
+    setJustSent(false);
+    setLines([]);
+    setCartOpen(false);
+    setSelectedBillId(billId);
+  };
+
+  const resetForNewOrder = () => {
+    setJustSent(false);
+    setActiveOrder(null);
+    setAddTargetId(null);
+    setCartOpen(false);
+    // The sent cart is gone; other tables' unsent drafts stay.
+    setLines([]);
+    setSelectedBillId(null);
+    setTableIdRaw("");
+    setActiveCustomer(null);
+    setCartCustomer(null);
+    setRemovedCustomerDigits(null);
+    setCreatedWithCustomer(false);
+    setDineInPhone("");
+    setDelivery({ customerName: "", address: "", pincode: "", phone: "" });
+    setTakeaway({ customerName: "", phone: "" });
+    setScheduledFor("");
+  };
+
   const handleSelect = (item: MenuItem) => {
     const pause = pauseLabels.get(item.id);
     if (pause) {
       toast.warning(`${item.name} · ${pause}`);
       return;
+    }
+    // A dish tapped while the sent bill is showing went into a hidden cart that
+    // the "Back" buttons then emptied. Leave that view first, so it is kept:
+    // same table and bill for dine-in, otherwise a new order.
+    if (activeOrder) {
+      if (orderType === "DINE_IN" && tableId) backToTable();
+      else resetForNewOrder();
     }
     if (item.modifierGroups.length > 0 || item.halfPrice != null || !!item.servings?.length || item.soldByWeight || (item.isCombo && item.comboMaxSelect > 0)) {
       setPickerItem(item);
@@ -842,21 +883,6 @@ function PosPageInner() {
     }
   };
 
-  // "Back to this table": leave the payment view but stay on the same table and
-  // the same bill, so staff can add another round now or take payment later.
-  // The sent items are already on the bill; unsent drafts of other tables stay.
-  const backToTable = () => {
-    if (!activeOrder || orderType !== "DINE_IN" || !tableId) return;
-    const billId = activeOrder.id;
-    setActiveOrder(null);
-    setActiveCustomer(null);
-    setCreatedWithCustomer(false);
-    setJustSent(false);
-    setLines([]);
-    setCartOpen(false);
-    setSelectedBillId(billId);
-  };
-
   // Leave add-items mode and return to the bill's checkout view (from the
   // cart banner's "Back to bill"): unsent additions are discarded.
   const backToBill = () => {
@@ -870,24 +896,6 @@ function PosPageInner() {
     setCartOpen(true);
   };
 
-  const resetForNewOrder = () => {
-    setJustSent(false);
-    setActiveOrder(null);
-    setAddTargetId(null);
-    setCartOpen(false);
-    // The sent cart is gone; other tables' unsent drafts stay.
-    setLines([]);
-    setSelectedBillId(null);
-    setTableIdRaw("");
-    setActiveCustomer(null);
-    setCartCustomer(null);
-    setRemovedCustomerDigits(null);
-    setCreatedWithCustomer(false);
-    setDineInPhone("");
-    setDelivery({ customerName: "", address: "", pincode: "", phone: "" });
-    setTakeaway({ customerName: "", phone: "" });
-    setScheduledFor("");
-  };
 
   const handleTablePick = (table: RestaurantTable) => setTableId(table.id);
 
