@@ -355,6 +355,28 @@ export class GatewayPaymentsService {
         }),
       );
     }
+    // One provider payment settles one of our payments. A provider that
+    // matches by amount (Nano) could otherwise let a single transfer pay two
+    // open bills of the same total.
+    if (remote.providerPaymentId) {
+      const other = await this.prisma.gatewayPayment.findFirst({
+        where: {
+          provider: p.provider,
+          mode: p.mode,
+          providerPaymentId: remote.providerPaymentId,
+          id: { not: p.id },
+        },
+        select: { id: true },
+      });
+      if (other && other.id !== p.id) {
+        return this.present(
+          await this.updateUnclaimed(p.id, ['CREATED', 'NEEDS_REVIEW'], {
+            status: 'NEEDS_REVIEW',
+            note: 'The provider payment that matched this one already settled another payment. Check it in the provider dashboard.',
+          }),
+        );
+      }
+    }
     return this.present(await this.apply(p, remote.providerPaymentId ?? null));
   }
 

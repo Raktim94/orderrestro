@@ -465,3 +465,25 @@ describe('stale pending refunds', () => {
     expect(rows[0].note).toMatch(/settled outside the gateway/);
   });
 });
+
+describe('a provider payment that matches by amount', () => {
+  it('settles only one of our payments, and sends a second match to review', async () => {
+    const { svc, orders, pay, prisma } = setup();
+    fake.fetchStatus.mockResolvedValue(paid());
+    prisma.gatewayPayment.findFirst
+      .mockResolvedValueOnce(pay)
+      .mockResolvedValueOnce({ id: 'gp0' });
+    await svc.refresh('gp1');
+    expect(prisma.gatewayPayment.findFirst).toHaveBeenLastCalledWith({
+      where: {
+        provider: 'fake',
+        mode: 'LIVE',
+        providerPaymentId: 'pay_9',
+        id: { not: 'gp1' },
+      },
+      select: { id: true },
+    });
+    expect(orders.checkout).not.toHaveBeenCalled();
+    expect(pay.status).toBe('NEEDS_REVIEW');
+  });
+});
