@@ -44,6 +44,24 @@ import { Button } from "@/components/ui/button";
 import { api, ApiError } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
+// What a saved line costs and is called today. Kept outside the component: these branches inline made
+// the linter's path analysis run for tens of minutes.
+function reorderPricing(
+  mi: MenuItem,
+  item: { portion?: string | null; stockPerUnit?: string | null; weightGrams?: number | null },
+) {
+  const portionKind: "HALF" | "FULL" | undefined =
+    item.portion === "HALF" || item.portion === "FULL" ? item.portion : undefined;
+  // The same pour size is found again by the stock it takes.
+  const serving =
+    item.stockPerUnit == null ? undefined : mi.servings?.find((s) => Number(s.quantity) === Number(item.stockPerUnit));
+  let base = Number(mi.price);
+  if (serving) base = Number(serving.price);
+  else if (item.weightGrams != null) base = Math.round(((Number(mi.weightPricePerKg ?? 0) * item.weightGrams) / 1000) * 100) / 100;
+  else if (portionKind === "HALF" && mi.halfPrice != null) base = Number(mi.halfPrice);
+  return { portionKind, serving, base, name: serving ? `${mi.name} (${serving.name})` : mi.name };
+}
+
 export default function PosPage() {
   const { branchId } = useBranch();
   return (
@@ -325,17 +343,7 @@ function PosPageInner() {
           .find((m) => m.id === id);
         return sum + (mod ? Number(mod.priceAdjustment) : 0);
       }, 0);
-      const portionKind =
-        item.portion === "HALF" || item.portion === "FULL" ? item.portion : undefined;
-      const serving = item.stockPerUnit == null
-        ? undefined
-        : mi.servings?.find((s) => Number(s.quantity) === Number(item.stockPerUnit));
-      const base =
-        serving ? Number(serving.price) : item.weightGrams != null
-          ? (Math.round(((Number(mi.weightPricePerKg ?? 0) * item.weightGrams) / 1000) * 100) / 100)
-          : portionKind === "HALF" && mi.halfPrice != null
-            ? Number(mi.halfPrice)
-            : Number(mi.price);
+      const { portionKind, serving, base, name } = reorderPricing(mi, item);
       const courseId =
         item.courseId && activeCourses.some((c) => c.id === item.courseId)
           ? item.courseId
@@ -377,7 +385,7 @@ function PosPageInner() {
       rebuilt.push({
         key: lineKey,
         menuItemId: mi.id,
-        name: serving ? `${mi.name} (${serving.name})` : mi.name,
+        name,
         servingId: serving?.id,
         unitPrice: toInclusivePrice(base + modifierTotal, Number(mi.taxRatePercent ?? 0), taxMode),
         quantity: item.quantity,
