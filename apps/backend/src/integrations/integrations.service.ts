@@ -776,7 +776,15 @@ export class IntegrationsService {
     dto: CreateIntegrationReservationDto,
   ) {
     await this.assertBranch(ctx, branchId);
-    return this.reservations.create(branchId, dto, { fromWebsite: true });
+    // Scope the retry key to this API key, or one website could replay another's
+    // key and read the booking it made.
+    const idempotencyKey =
+      dto.idempotencyKey && `int:${ctx.id}:${dto.idempotencyKey}`;
+    return this.reservations.create(
+      branchId,
+      { ...dto, idempotencyKey },
+      { fromWebsite: true },
+    );
   }
 
   async getReservation(

@@ -39,6 +39,7 @@ import {
 import { HrService } from '../modules/hr/hr.service';
 import { AttendanceService } from '../modules/attendance/attendance.service';
 import { TablesService } from '../modules/tables/tables.service';
+import { bulkTableCreateSchema } from '@nodedr-restaurant/types';
 import { AttemptLimiter } from '../auth/attempt-limiter';
 
 export { Args };
@@ -269,10 +270,11 @@ export class McpToolsBuilder {
    * references. Best-effort: the change already happened, so a failure to
    * write the row must not turn it into an error the agent would retry.
    */
-  private async recordCall(
+  async recordCall(
     actor: SessionUser,
     tool: string,
     args: Record<string, unknown>,
+    via: 'mcp' | 'ai' = 'mcp',
   ) {
     if (!this.audit) return;
     const id = (key: string) =>
@@ -281,10 +283,10 @@ export class McpToolsBuilder {
       await this.audit.record({
         userId: actor.id,
         restaurantId: actor.restaurantId,
-        action: `mcp.${tool}`,
+        action: `${via}.${tool}`,
         entity: 'McpTool',
         entityId: id('orderId') ?? id('itemId') ?? id('reservationId'),
-        metadata: { via: 'mcp', tool, branchId: id('branchId') },
+        metadata: { via, tool, branchId: id('branchId') },
       });
     } catch {
       // see above
@@ -1110,15 +1112,14 @@ export class McpToolsBuilder {
               `Invalid shape "${shape}". Must be one of: ${TABLE_SHAPE_VALUES.join(', ')}`,
             );
           }
-          return json(
-            await this.tables.createTables(branchId, {
-              floorId: args.string('floorId'),
-              numbers: args.stringArray('numbers'),
-              capacity: args.optionalInt('capacity', 1, 500) ?? 4,
-              shape: shape as never,
-              columns: 5,
-            }),
-          );
+          // Same limits as the Tables screen (at most 100 tables a call).
+          const dto = bulkTableCreateSchema.parse({
+            floorId: args.string('floorId'),
+            numbers: args.stringArray('numbers'),
+            capacity: args.optionalInt('capacity', 1, 500) ?? 4,
+            shape,
+          });
+          return json(await this.tables.createTables(branchId, dto));
         },
       },
       {

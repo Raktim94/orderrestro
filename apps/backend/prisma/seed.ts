@@ -91,6 +91,19 @@ async function main() {
     });
   }
 
+  // The demo owner has a published password, so it must never be added beside
+  // a real restaurant.
+  const realRestaurant = await prisma.restaurant.findFirst({
+    where: { id: { not: 'demo-restaurant' } },
+    select: { id: true },
+  });
+  if (realRestaurant && process.env.SEED_DEMO !== 'force') {
+    console.log(
+      'This install already has a restaurant, so the demo login was not created.',
+    );
+    return;
+  }
+
   console.log(
     'Creating demo owner user (login: owner@demo.local / password: Password123!)...',
   );

@@ -731,6 +731,13 @@ export class AiService {
               .join('\n\n'),
           };
         }
+        if (!matchedTool.readOnly)
+          await this.mcpToolsBuilder.recordCall(
+            user,
+            matchedTool.name,
+            toolArgs,
+            'ai',
+          );
 
         const textContent =
           toolRes.content?.[0]?.type === 'text' ? toolRes.content[0].text : '';

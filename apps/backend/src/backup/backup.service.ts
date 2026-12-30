@@ -42,6 +42,12 @@ import { openStored, sealStored } from '../integration-hub/secret-box';
 import { uploadsDir } from '../common/upload/image-upload.config';
 
 const execFileAsync = promisify(execFile);
+
+/** A failed pg_dump names its command line, which includes the database URL. */
+export const hideDbPassword = (message: string) =>
+  message
+    .replace(/(postgres(?:ql)?:\/\/[^:/@\s]*:)[^@\s]*@/gi, '$1***@')
+    .replace(/([?&]password=)[^&\s]*/gi, '$1***');
 const CONFIG_ID = 'singleton';
 const BACKUP_CTX = 'backup-config:s3';
 const RENEW_EVERY_MS = 60_000;
@@ -692,7 +698,7 @@ export class BackupService {
       });
       return completed;
     } catch (err) {
-      const failureReason = (err as Error).message;
+      const failureReason = hideDbPassword((err as Error).message);
       const failed = await this.prisma.backup.updateMany({
         where: { id: record.id, status: 'PENDING' },
         data: { status: 'FAILED', failureReason },
@@ -1041,7 +1047,7 @@ export class BackupService {
 
       return { ok: true, restoredFrom: record.id };
     } catch (err) {
-      const failureReason = (err as Error).message;
+      const failureReason = hideDbPassword((err as Error).message);
       await this.audit.record({
         userId: user.id,
         action: 'backup.restore_failed',

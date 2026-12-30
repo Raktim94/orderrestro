@@ -33,7 +33,7 @@ const PERMISSION: Record<ImportKind, string> = {
 
 const upload = FileInterceptor('file', {
   storage: memoryStorage(),
-  limits: { fileSize: MAX_BYTES, files: 1 },
+  limits: { fileSize: MAX_BYTES, files: 1, fields: 5, parts: 6 },
   fileFilter: (_req, file, cb) => {
     if (!/\.(csv|txt)$/i.test(file.originalname)) {
       cb(new BadRequestException('Choose a .csv file'), false);

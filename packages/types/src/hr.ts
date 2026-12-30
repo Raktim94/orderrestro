@@ -52,7 +52,11 @@ export const payrollRunSchema = z
   .refine((v) => v.periodEnd >= v.periodStart, {
     message: "Period end cannot be before start",
     path: ["periodEnd"],
-  });
+  })
+  .refine(
+    (v) => Date.parse(v.periodEnd) - Date.parse(v.periodStart) < 93 * 86_400_000,
+    { message: "A payroll run covers at most 3 months", path: ["periodEnd"] },
+  );
 export type PayrollRunDto = z.infer<typeof payrollRunSchema>;
 
 const money = z.coerce.number().min(0).max(10_000_000);

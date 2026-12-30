@@ -304,6 +304,7 @@ export class CustomersService {
     branchId: string,
     userId: string,
     dto: MergeCustomersDto,
+    restaurantId: string,
   ) {
     if (dto.survivorId === dto.duplicateId) {
       throw new BadRequestException('Choose two different profiles to merge');
@@ -457,6 +458,7 @@ export class CustomersService {
       await tx.auditLog.create({
         data: {
           userId,
+          restaurantId,
           action: 'customer.merged',
           entity: 'Customer',
           entityId: survivor.id,

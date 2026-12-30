@@ -377,9 +377,10 @@ export class AuthService {
         HttpStatus.TOO_MANY_REQUESTS,
       );
     }
+    // Counted before the slow compare, so parallel guesses cannot all slip past.
+    this.pinAttempts.recordFailure(user.id);
     const valid = await bcrypt.compare(dto.pin, user.pinHash);
     if (!valid) {
-      this.pinAttempts.recordFailure(user.id);
       throw new UnauthorizedException('Incorrect PIN');
     }
     this.pinAttempts.reset(user.id);

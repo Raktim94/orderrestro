@@ -73,6 +73,7 @@ export class CustomersController {
       branchId,
       user.id,
       body as MergeCustomersDto,
+      user.restaurantId,
     );
   }
 

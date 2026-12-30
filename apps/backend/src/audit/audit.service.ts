@@ -57,14 +57,20 @@ export class AuditService {
       });
       restaurantId = actor?.restaurantId ?? null;
     }
+    // Postgres refuses NUL characters. Left in, one in a request value would
+    // lose the audit row while the action itself still went through.
+    const clean = <T>(value: T): T =>
+      JSON.parse(JSON.stringify(value), (_key, v: unknown) =>
+        typeof v === 'string' ? v.replaceAll('\u0000', '') : v,
+      ) as T;
     await client.auditLog.create({
       data: {
         userId: input.userId ?? null,
         restaurantId,
         action: input.action,
         entity: input.entity,
-        entityId: input.entityId ?? null,
-        metadata: input.metadata ?? undefined,
+        entityId: input.entityId ? clean(input.entityId) : null,
+        metadata: input.metadata ? clean(input.metadata) : undefined,
       },
     });
   }

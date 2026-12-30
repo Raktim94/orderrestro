@@ -81,6 +81,7 @@ describe('AiService executeAction partial pipeline', () => {
           { name: 'tool_ok', requiredPermission: undefined, handler: ok },
           { name: 'tool_bad', requiredPermission: undefined, handler: bad },
         ]),
+        recordCall: jest.fn(),
       } as never,
       { assertAccess: jest.fn() } as never,
     );
@@ -112,7 +113,10 @@ describe('AiService executeAction branch scoping', () => {
       {
         branch: { findFirst: jest.fn().mockResolvedValue({ id: 'b-own' }) },
       } as never,
-      { toolDefs: jest.fn().mockReturnValue([tool]) } as never,
+      {
+        toolDefs: jest.fn().mockReturnValue([tool]),
+        recordCall: jest.fn(),
+      } as never,
       { assertAccess: jest.fn() } as never,
     );
     await svc.executeAction({
@@ -165,6 +169,7 @@ describe('AiService.executeAction tool matching', () => {
       {} as never,
       {} as never,
       {
+        recordCall: jest.fn(),
         toolDefs: () => [{ name: 'dashboard_summary', handler }],
       } as never,
       { assertAccess: jest.fn() } as never,

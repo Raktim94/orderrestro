@@ -109,10 +109,15 @@ function build(
 describe('CustomersService.mergeCustomers', () => {
   it('combines balances, fills gaps, moves history and retires the duplicate', async () => {
     const { svc, survivor, duplicate, tx } = build();
-    const merged: any = await svc.mergeCustomers('b1', 'staff-1', {
-      survivorId: 's1',
-      duplicateId: 'd1',
-    });
+    const merged: any = await svc.mergeCustomers(
+      'b1',
+      'staff-1',
+      {
+        survivorId: 's1',
+        duplicateId: 'd1',
+      },
+      'r1',
+    );
 
     expect(survivor.loyaltyPoints).toBe(140);
     expect(Number(survivor.walletBalance)).toBe(75.5);
@@ -203,6 +208,7 @@ describe('CustomersService.mergeCustomers', () => {
     expect(tx.auditLog.create).toHaveBeenCalledWith({
       data: expect.objectContaining({
         userId: 'staff-1',
+        restaurantId: 'r1',
         action: 'customer.merged',
         entityId: 's1',
         metadata: expect.objectContaining({ mergedFromId: 'd1' }),
@@ -212,20 +218,30 @@ describe('CustomersService.mergeCustomers', () => {
 
   it('drops the duplicate referred-row when the survivor already has one', async () => {
     const { svc, tx } = build({ survivorReferral: true });
-    await svc.mergeCustomers('b1', 'staff-1', {
-      survivorId: 's1',
-      duplicateId: 'd1',
-    });
+    await svc.mergeCustomers(
+      'b1',
+      'staff-1',
+      {
+        survivorId: 's1',
+        duplicateId: 'd1',
+      },
+      'r1',
+    );
     expect(tx.referral.delete).toHaveBeenCalledWith({ where: { id: 'rD' } });
     expect(tx.referral.update).not.toHaveBeenCalled();
   });
 
   it('deletes referrals directly between the pair before remapping referrals', async () => {
     const { svc, tx } = build();
-    await svc.mergeCustomers('b1', 'staff-1', {
-      survivorId: 's1',
-      duplicateId: 'd1',
-    });
+    await svc.mergeCustomers(
+      'b1',
+      'staff-1',
+      {
+        survivorId: 's1',
+        duplicateId: 'd1',
+      },
+      'r1',
+    );
     expect(tx.referral.deleteMany).toHaveBeenCalledWith({
       where: {
         OR: [
@@ -248,10 +264,15 @@ describe('CustomersService.mergeCustomers', () => {
 
   it('deletes the duplicate referral instead of moving it when the survivor already paid before it', async () => {
     const { svc, tx } = build({ paidBeforeReferral: true });
-    await svc.mergeCustomers('b1', 'staff-1', {
-      survivorId: 's1',
-      duplicateId: 'd1',
-    });
+    await svc.mergeCustomers(
+      'b1',
+      'staff-1',
+      {
+        survivorId: 's1',
+        duplicateId: 'd1',
+      },
+      'r1',
+    );
     expect(tx.order.findFirst).toHaveBeenCalledWith({
       where: {
         customerId: 's1',
@@ -270,10 +291,15 @@ describe('CustomersService.mergeCustomers', () => {
     const { svc, survivor, duplicate, tx } = build({
       survivorReferralCode: 'SURV1',
     });
-    await svc.mergeCustomers('b1', 'staff-1', {
-      survivorId: 's1',
-      duplicateId: 'd1',
-    });
+    await svc.mergeCustomers(
+      'b1',
+      'staff-1',
+      {
+        survivorId: 's1',
+        duplicateId: 'd1',
+      },
+      'r1',
+    );
     expect(survivor.referralCode).toBe('SURV1');
     expect(duplicate.referralCode).toBeNull();
     const preliminaryClear = tx.customer.update.mock.calls.some(
@@ -288,10 +314,15 @@ describe('CustomersService.mergeCustomers', () => {
   it('refuses merging a profile into itself', async () => {
     const { svc } = build();
     await expect(
-      svc.mergeCustomers('b1', 'staff-1', {
-        survivorId: 's1',
-        duplicateId: 's1',
-      }),
+      svc.mergeCustomers(
+        'b1',
+        'staff-1',
+        {
+          survivorId: 's1',
+          duplicateId: 's1',
+        },
+        'r1',
+      ),
     ).rejects.toThrow(/two different profiles/);
   });
 });

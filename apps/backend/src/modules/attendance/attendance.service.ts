@@ -159,6 +159,10 @@ export class AttendanceService {
   async clockOut(userId: string, note?: string, breakMinutes?: number) {
     const open = await this.current(userId);
     if (!open) throw new BadRequestException('Not clocked in');
+    if (Date.now() - open.clockInAt.getTime() > 24 * 3_600_000)
+      throw new BadRequestException(
+        'This shift is more than 24 hours old. Ask a manager to correct it.',
+      );
     return this.prisma.attendance.update({
       where: { id: open.id },
       data: {

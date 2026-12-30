@@ -86,7 +86,8 @@ if [ ! -f .env ]; then
     pg_password="$(head -c24 /dev/urandom | base64 | tr -dc 'a-zA-Z0-9' | head -c32)"
     updater_token="$(head -c32 /dev/urandom | base64 | tr -dc 'a-zA-Z0-9' | head -c48)"
   fi
-  cat > .env <<EOF
+  # .env holds the session key and database password: owner-only.
+  (umask 077; cat > .env) <<EOF
 POSTGRES_PASSWORD=${pg_password}
 JWT_SECRET=${jwt_secret}
 UPDATER_TOKEN=${updater_token}
@@ -94,6 +95,7 @@ FRONTEND_ORIGIN=http://localhost:1995
 HOST_PORT=1995
 COOKIE_SECURE=false
 EOF
+  chmod 600 .env
   echo ".env created with generated POSTGRES_PASSWORD, JWT_SECRET and UPDATER_TOKEN."
 fi
 

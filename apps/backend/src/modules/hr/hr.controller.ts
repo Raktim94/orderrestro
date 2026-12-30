@@ -2,6 +2,7 @@ import {
   Body,
   Controller,
   Delete,
+  ForbiddenException,
   Get,
   Header,
   Param,
@@ -165,6 +166,10 @@ export class HrController {
     @Body() body: StaffPayDto,
   ) {
     await this.access(u, branchId);
+    // Nobody who runs payroll sets their own rate; a role manager still can, so
+    // a one-person business is not locked out.
+    if (userId === u.id && !u.permissions.includes('roles.manage'))
+      throw new ForbiddenException('Ask an administrator to set your own pay');
     return this.hr.setPay(branchId, userId, body);
   }
 
