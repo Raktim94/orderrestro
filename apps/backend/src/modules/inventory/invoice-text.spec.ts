@@ -29,6 +29,12 @@ describe('parseDate', () => {
     expect(parseDate('31/02/2026')).toBeNull();
     expect(parseDate('hello')).toBeNull();
   });
+  it('follows MDY date order for US invoices and DMY otherwise', () => {
+    expect(parseDate('04/03/2026', 'MDY')).toBe('2026-04-03');
+    expect(parseDate('04/03/2026', 'DMY')).toBe('2026-03-04');
+    expect(parseDate('04/03/2026')).toBe('2026-03-04');
+    expect(parseDate('2026-04-03', 'MDY')).toBe('2026-04-03');
+  });
 });
 
 describe('parseAmount', () => {
@@ -36,10 +42,26 @@ describe('parseAmount', () => {
     expect(parseAmount('₹ 1,24,410.50')).toBe(124410.5);
     expect(parseAmount('Rs.250/-')).toBe(250);
   });
+  it('never treats a two-digit comma decimal as thousands', () => {
+    expect(parseAmount('12,50')).toBe(12.5);
+    expect(parseAmount('12,50', ',')).toBe(12.5);
+    expect(parseAmount('12,5')).toBe(12.5);
+  });
+  it('handles US, EU and Gulf amount formats', () => {
+    expect(parseAmount('€ 1.234,56')).toBe(1234.56);
+    expect(parseAmount('€ 1.234,56', ',')).toBe(1234.56);
+    expect(parseAmount('1.234.567,89', ',')).toBe(1234567.89);
+    expect(parseAmount('1 234,56 €', ',')).toBe(1234.56);
+    expect(parseAmount('1.234', ',')).toBe(1234);
+    expect(parseAmount('$1,234.56')).toBe(1234.56);
+    expect(parseAmount('AED 500.00')).toBe(500);
+    expect(parseAmount('SAR 1,250.75')).toBe(1250.75);
+  });
   it('rejects junk and non-positive', () => {
     expect(parseAmount('abc')).toBeNull();
     expect(parseAmount('0')).toBeNull();
     expect(parseAmount('1.234')).toBeNull();
+    expect(parseAmount('1,234', ',')).toBeNull();
   });
 });
 
@@ -115,5 +137,79 @@ describe('parseInvoiceText', () => {
       'Invoice No: ' + '9'.repeat(100_000) + '\n' + 'total '.repeat(5_000),
     );
     expect(Date.now() - t0).toBeLessThan(1500);
+  });
+  it.each([
+    ['Total: 12,50', 12.5, 'INR'],
+    ['Total: € 1.234,56', 1234.56, 'EUR'],
+    ['Total: $1,234.56', 1234.56, 'USD'],
+    ['Total: AED 500.00', 500, 'AED'],
+    ['Total: 1.234,56 €', 1234.56, 'EUR'],
+    ['Total: 1 234,56 EUR', 1234.56, 'EUR'],
+    ['Total: AED500.00', 500, 'AED'],
+  ])('parses %s -> %s %s', (line, amount, currency) => {
+    const r = parseInvoiceText(line);
+    expect(r.totalAmount).toBe(amount);
+    expect(r.currency).toBe(currency);
+  });
+  it('does not attach a currency code on the next line', () => {
+    const r = parseInvoiceText('Total: 100\nAED Foods LLC');
+    expect(r.totalAmount).toBe(100);
+    expect(r.currency).toBe('INR');
+  });
+  it('uses restaurant settings for US invoices (MDY dates, USD currency)', () => {
+    const r = parseInvoiceText(
+      `Sysco Restaurant Supply\nInvoice #: SYS-901\nDate: 04/03/2026\nDue Date: 04/18/2026\nTotal: 1,234.56`,
+      { country: 'US', currency: 'USD' },
+    );
+    expect(r.invoiceNumber).toBe('SYS-901');
+    expect(r.invoiceDate).toBe('2026-04-03');
+    expect(r.dueDate).toBe('2026-04-18');
+    expect(r.totalAmount).toBe(1234.56);
+    expect(r.currency).toBe('USD');
+    expect(r.requiresReview).toBe(false);
+  });
+  it('disambiguates $ using the restaurant dollar currency (e.g. CAD)', () => {
+    const r = parseInvoiceText('Total: $245.50', {
+      country: 'CA',
+      currency: 'CAD',
+    });
+    expect(r.totalAmount).toBe(245.5);
+    expect(r.currency).toBe('CAD');
+  });
+  it('uses restaurant settings for EU invoices (DMY dates, comma decimal, EUR)', () => {
+    const r = parseInvoiceText(
+      `Metro Deutschland GmbH\nInvoice No: DE-2026-11\nDate: 04/03/2026\nTotal: 1.234,50`,
+      { country: 'DE', currency: 'EUR' },
+    );
+    expect(r.invoiceDate).toBe('2026-03-04');
+    expect(r.totalAmount).toBe(1234.5);
+    expect(r.currency).toBe('EUR');
+    expect(r.requiresReview).toBe(false);
+    const thousandsOnly = parseInvoiceText('Total: 1.234', {
+      country: 'DE',
+      currency: 'EUR',
+    });
+    expect(thousandsOnly.totalAmount).toBe(1234);
+    expect(thousandsOnly.currency).toBe('EUR');
+  });
+  it('uses restaurant settings for Gulf invoices (DMY dates, dot decimal, AED)', () => {
+    const r = parseInvoiceText(
+      `Al Maya Foodstuff LLC\nInvoice No: AE-778\nDate: 04/03/2026\nTotal: AED 500.00`,
+      { country: 'AE', currency: 'AED' },
+    );
+    expect(r.invoiceDate).toBe('2026-03-04');
+    expect(r.totalAmount).toBe(500);
+    expect(r.currency).toBe('AED');
+    expect(r.requiresReview).toBe(false);
+    const noSymbol = parseInvoiceText('Total: 750.25', {
+      country: 'AE',
+      currency: 'AED',
+    });
+    expect(noSymbol.totalAmount).toBe(750.25);
+    expect(noSymbol.currency).toBe('AED');
+  });
+  it('does not glue a neighbouring number onto the total', () => {
+    expect(parseInvoiceText('Total 12 450.00').totalAmount).toBe(12);
+    expect(parseInvoiceText('Total: 100 2026').totalAmount).toBe(100);
   });
 });

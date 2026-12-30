@@ -44,6 +44,24 @@ import { Button } from "@/components/ui/button";
 import { api, ApiError } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
+// What a saved line costs and is called today. Kept outside the component: these branches inline made
+// the linter's path analysis run for tens of minutes.
+function reorderPricing(
+  mi: MenuItem,
+  item: { portion?: string | null; stockPerUnit?: string | null; weightGrams?: number | null },
+) {
+  const portionKind: "HALF" | "FULL" | undefined =
+    item.portion === "HALF" || item.portion === "FULL" ? item.portion : undefined;
+  // The same pour size is found again by the stock it takes.
+  const serving =
+    item.stockPerUnit == null ? undefined : mi.servings?.find((s) => Number(s.quantity) === Number(item.stockPerUnit));
+  let base = Number(mi.price);
+  if (serving) base = Number(serving.price);
+  else if (item.weightGrams != null) base = Math.round(((Number(mi.weightPricePerKg ?? 0) * item.weightGrams) / 1000) * 100) / 100;
+  else if (portionKind === "HALF" && mi.halfPrice != null) base = Number(mi.halfPrice);
+  return { portionKind, serving, base, name: serving ? `${mi.name} (${serving.name})` : mi.name };
+}
+
 export default function PosPage() {
   const { branchId } = useBranch();
   return (
@@ -325,17 +343,7 @@ function PosPageInner() {
           .find((m) => m.id === id);
         return sum + (mod ? Number(mod.priceAdjustment) : 0);
       }, 0);
-      const portionKind =
-        item.portion === "HALF" || item.portion === "FULL" ? item.portion : undefined;
-      const serving = item.stockPerUnit == null
-        ? undefined
-        : mi.servings?.find((s) => Number(s.quantity) === Number(item.stockPerUnit));
-      const base =
-        serving ? Number(serving.price) : item.weightGrams != null
-          ? (Math.round(((Number(mi.weightPricePerKg ?? 0) * item.weightGrams) / 1000) * 100) / 100)
-          : portionKind === "HALF" && mi.halfPrice != null
-            ? Number(mi.halfPrice)
-            : Number(mi.price);
+      const { portionKind, serving, base, name } = reorderPricing(mi, item);
       const courseId =
         item.courseId && activeCourses.some((c) => c.id === item.courseId)
           ? item.courseId
@@ -377,7 +385,7 @@ function PosPageInner() {
       rebuilt.push({
         key: lineKey,
         menuItemId: mi.id,
-        name: serving ? `${mi.name} (${serving.name})` : mi.name,
+        name,
         servingId: serving?.id,
         unitPrice: toInclusivePrice(base + modifierTotal, Number(mi.taxRatePercent ?? 0), taxMode),
         quantity: item.quantity,
@@ -481,11 +489,52 @@ function PosPageInner() {
     setCartAnnouncement(translate("{name} added to cart", { name }));
   };
 
+  // "Back to this table": leave the payment view but stay on the same table and
+  // the same bill, so staff can add another round now or take payment later.
+  // The sent items are already on the bill; unsent drafts of other tables stay.
+  const backToTable = () => {
+    if (!activeOrder || orderType !== "DINE_IN" || !tableId) return;
+    const billId = activeOrder.id;
+    setActiveOrder(null);
+    setActiveCustomer(null);
+    setCreatedWithCustomer(false);
+    setJustSent(false);
+    setLines([]);
+    setCartOpen(false);
+    setSelectedBillId(billId);
+  };
+
+  const resetForNewOrder = () => {
+    setJustSent(false);
+    setActiveOrder(null);
+    setAddTargetId(null);
+    setCartOpen(false);
+    // The sent cart is gone; other tables' unsent drafts stay.
+    setLines([]);
+    setSelectedBillId(null);
+    setTableIdRaw("");
+    setActiveCustomer(null);
+    setCartCustomer(null);
+    setRemovedCustomerDigits(null);
+    setCreatedWithCustomer(false);
+    setDineInPhone("");
+    setDelivery({ customerName: "", address: "", pincode: "", phone: "" });
+    setTakeaway({ customerName: "", phone: "" });
+    setScheduledFor("");
+  };
+
   const handleSelect = (item: MenuItem) => {
     const pause = pauseLabels.get(item.id);
     if (pause) {
       toast.warning(`${item.name} · ${pause}`);
       return;
+    }
+    // A dish tapped while the sent bill is showing went into a hidden cart that
+    // the "Back" buttons then emptied. Leave that view first, so it is kept:
+    // same table and bill for dine-in, otherwise a new order.
+    if (activeOrder) {
+      if (orderType === "DINE_IN" && tableId) backToTable();
+      else resetForNewOrder();
     }
     if (item.modifierGroups.length > 0 || item.halfPrice != null || !!item.servings?.length || item.soldByWeight || (item.isCombo && item.comboMaxSelect > 0)) {
       setPickerItem(item);
@@ -834,21 +883,6 @@ function PosPageInner() {
     }
   };
 
-  // "Back to this table": leave the payment view but stay on the same table and
-  // the same bill, so staff can add another round now or take payment later.
-  // The sent items are already on the bill; unsent drafts of other tables stay.
-  const backToTable = () => {
-    if (!activeOrder || orderType !== "DINE_IN" || !tableId) return;
-    const billId = activeOrder.id;
-    setActiveOrder(null);
-    setActiveCustomer(null);
-    setCreatedWithCustomer(false);
-    setJustSent(false);
-    setLines([]);
-    setCartOpen(false);
-    setSelectedBillId(billId);
-  };
-
   // Leave add-items mode and return to the bill's checkout view (from the
   // cart banner's "Back to bill"): unsent additions are discarded.
   const backToBill = () => {
@@ -862,24 +896,6 @@ function PosPageInner() {
     setCartOpen(true);
   };
 
-  const resetForNewOrder = () => {
-    setJustSent(false);
-    setActiveOrder(null);
-    setAddTargetId(null);
-    setCartOpen(false);
-    // The sent cart is gone; other tables' unsent drafts stay.
-    setLines([]);
-    setSelectedBillId(null);
-    setTableIdRaw("");
-    setActiveCustomer(null);
-    setCartCustomer(null);
-    setRemovedCustomerDigits(null);
-    setCreatedWithCustomer(false);
-    setDineInPhone("");
-    setDelivery({ customerName: "", address: "", pincode: "", phone: "" });
-    setTakeaway({ customerName: "", phone: "" });
-    setScheduledFor("");
-  };
 
   const handleTablePick = (table: RestaurantTable) => setTableId(table.id);
 

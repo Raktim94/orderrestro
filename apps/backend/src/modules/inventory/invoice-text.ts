@@ -4,6 +4,20 @@
 // string. Nothing here is trusted - the caller shows the result for a human
 // to confirm, and `warnings` says exactly what needs a second look.
 
+export type DateOrder = 'DMY' | 'MDY';
+export type DecimalSeparator = '.' | ',';
+
+export interface InvoiceParseOptions {
+  /** ISO 3166-1 alpha-2 branch country (e.g. 'IN', 'US', 'DE', 'AE'). */
+  country?: string;
+  /** ISO 4217 restaurant currency (e.g. 'INR', 'USD', 'EUR', 'AED'). */
+  currency?: string;
+  /** Override date order; otherwise derived from `country` (default 'DMY'). */
+  dateOrder?: DateOrder;
+  /** Override decimal separator; otherwise derived from `country` (default '.'). */
+  decimalSeparator?: DecimalSeparator;
+}
+
 export interface ParsedInvoice {
   invoiceNumber: string | null;
   invoiceDate: string | null; // YYYY-MM-DD
@@ -13,13 +27,160 @@ export interface ParsedInvoice {
   gstinValid: boolean | null;
   taxAmount: number | null;
   totalAmount: number | null;
-  currency: 'INR' | null;
+  currency: string | null;
   confidence: number; // 0..1, share of the four key fields found
   requiresReview: boolean;
   warnings: string[];
 }
 
 export const MAX_INVOICE_TEXT = 20_000;
+
+const MDY_COUNTRIES = new Set(['US', 'PH', 'FM', 'MH', 'PW']);
+
+const COMMA_DECIMAL_COUNTRIES = new Set([
+  'AD',
+  'AL',
+  'AM',
+  'AO',
+  'AR',
+  'AT',
+  'AZ',
+  'BA',
+  'BE',
+  'BG',
+  'BO',
+  'BR',
+  'BY',
+  'CL',
+  'CM',
+  'CO',
+  'CR',
+  'CU',
+  'CV',
+  'CY',
+  'CZ',
+  'DE',
+  'DK',
+  'DZ',
+  'EC',
+  'EE',
+  'ES',
+  'FI',
+  'FO',
+  'FR',
+  'GE',
+  'GR',
+  'HR',
+  'HU',
+  'ID',
+  'IS',
+  'IT',
+  'KZ',
+  'LT',
+  'LU',
+  'LV',
+  'MD',
+  'ME',
+  'MK',
+  'MZ',
+  'NL',
+  'NO',
+  'PE',
+  'PL',
+  'PT',
+  'PY',
+  'RO',
+  'RS',
+  'RU',
+  'SE',
+  'SI',
+  'SK',
+  'SM',
+  'TN',
+  'TR',
+  'UA',
+  'UY',
+  'UZ',
+  'VE',
+  'VN',
+  'ZA',
+]);
+
+const DOLLAR_CURRENCIES = new Set([
+  'USD',
+  'CAD',
+  'AUD',
+  'NZD',
+  'SGD',
+  'HKD',
+  'MXN',
+]);
+
+const CURRENCY_TOKEN_TO_CODE: Record<string, string> = {
+  '₹': 'INR',
+  rs: 'INR',
+  'rs.': 'INR',
+  inr: 'INR',
+  '€': 'EUR',
+  eur: 'EUR',
+  $: 'USD',
+  us$: 'USD',
+  usd: 'USD',
+  ca$: 'CAD',
+  cad: 'CAD',
+  a$: 'AUD',
+  aud: 'AUD',
+  s$: 'SGD',
+  sgd: 'SGD',
+  nz$: 'NZD',
+  nzd: 'NZD',
+  '£': 'GBP',
+  gbp: 'GBP',
+  '¥': 'JPY',
+  jpy: 'JPY',
+  cny: 'CNY',
+  aed: 'AED',
+  sar: 'SAR',
+  qar: 'QAR',
+  kwd: 'KWD',
+  bhd: 'BHD',
+  omr: 'OMR',
+  chf: 'CHF',
+  zar: 'ZAR',
+  brl: 'BRL',
+  r$: 'BRL',
+  mxn: 'MXN',
+  '₺': 'TRY',
+};
+
+export function resolveInvoiceFormat(options?: InvoiceParseOptions): {
+  country: string;
+  defaultCurrency: string;
+  dateOrder: DateOrder;
+  decimalSeparator: DecimalSeparator;
+} {
+  const country = (options?.country ?? 'IN').trim().toUpperCase() || 'IN';
+  const rawCurrency = (options?.currency ?? 'INR').trim().toUpperCase();
+  const defaultCurrency = /^[A-Z]{3}$/.test(rawCurrency) ? rawCurrency : 'INR';
+  const dateOrder: DateOrder =
+    options?.dateOrder ?? (MDY_COUNTRIES.has(country) ? 'MDY' : 'DMY');
+  const decimalSeparator: DecimalSeparator =
+    options?.decimalSeparator ??
+    (COMMA_DECIMAL_COUNTRIES.has(country) ? ',' : '.');
+  return { country, defaultCurrency, dateOrder, decimalSeparator };
+}
+
+function currencyFromToken(
+  token: string | undefined,
+  defaultCurrency: string,
+): string | null {
+  if (!token) return null;
+  const key = token.trim().toLowerCase();
+  if (key === '$') {
+    return DOLLAR_CURRENCIES.has(defaultCurrency) ? defaultCurrency : 'USD';
+  }
+  return CURRENCY_TOKEN_TO_CODE[key] ?? null;
+}
 
 const MONTHS: Record<string, number> = {
   jan: 1,
@@ -49,13 +210,23 @@ function iso(y: number, m: number, d: number): string | null {
   return dt.toISOString().slice(0, 10);
 }
 
-/** Parses 03/11/2026, 3-11-26, 2026-11-03, 3 Nov 2026, Nov 3, 2026. India = day first. */
-export function parseDate(raw: string): string | null {
+/**
+ * Parses 03/11/2026, 3-11-26, 2026-11-03, 3 Nov 2026, Nov 3, 2026.
+ * Numeric slash/dash/dot dates follow `dateOrder` (defaults to 'DMY').
+ */
+export function parseDate(
+  raw: string,
+  dateOrder: DateOrder = 'DMY',
+): string | null {
   const s = raw.trim();
   let m = s.match(/\b(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})\b/);
   if (m) return iso(+m[1], +m[2], +m[3]);
   m = s.match(/\b(\d{1,2})[-/.](\d{1,2})[-/.](\d{2,4})\b/);
-  if (m) return iso(+m[3], +m[2], +m[1]);
+  if (m) {
+    return dateOrder === 'MDY'
+      ? iso(+m[3], +m[1], +m[2])
+      : iso(+m[3], +m[2], +m[1]);
+  }
   m = s.match(
     /\b(\d{1,2})(?:st|nd|rd|th)?[\s-]+([A-Za-z]{3,9})\.?,?[\s-]+(\d{2,4})\b/,
   );
@@ -85,36 +256,118 @@ export function gstinChecksumOk(gstin: string): boolean {
   return GST_CHARS[(36 - (sum % 36)) % 36] === gstin[14];
 }
 
-/** "1,23,456.78", "₹ 4,500", "Rs.250/-" -> number. Null if not a sane amount. */
-export function parseAmount(raw: string): number | null {
-  const cleaned = raw
-    .replace(/rs\.?|inr/gi, '')
-    .replace(/[^\d.,]/g, '')
-    .replace(/,/g, '');
-  if (!/^\d+(\.\d{1,2})?$/.test(cleaned)) return null;
-  const n = Number(cleaned);
+function isValidThousandsGrouping(intPart: string, thou: '.' | ','): boolean {
+  if (!intPart.includes(thou)) return /^\d+$/.test(intPart);
+  if (thou === ',') {
+    // Standard 3-digit grouping OR Indian lakh grouping (e.g. 1,24,410).
+    return (
+      /^\d{1,3}(?:,\d{3})+$/.test(intPart) ||
+      /^\d{1,2}(?:,\d{2})*,\d{3}$/.test(intPart)
+    );
+  }
+  return /^\d{1,3}(?:\.\d{3})+$/.test(intPart);
+}
+
+/**
+ * Parses amounts across Indian, US, EU and Gulf formats:
+ * "1,23,456.78", "₹ 4,500", "Rs.250/-", "€ 1.234,56", "$1,234.56",
+ * "AED 500.00", "12,50". A lone comma followed by 1-2 digits is always treated
+ * as a decimal separator so "12,50" is never inflated to 1250.
+ */
+export function parseAmount(
+  raw: string,
+  decimalSeparator: DecimalSeparator = '.',
+): number | null {
+  const s = raw
+    .trim()
+    .replace(/\/-$/, '')
+    .replace(
+      /\b(?:us|ca|a|s|nz|r)\$|\b(?:rs\.?|inr|usd|eur|gbp|aed|sar|qar|kwd|bhd|omr|cad|aud|nzd|sgd|chf|jpy|cny|zar|brl|mxn)(?![A-Za-z])/gi,
+      '',
+    )
+    .replace(/[₹€$£¥₺]/g, '')
+    .replace(/[\u00a0\u202f\s]/g, '');
+
+  if (!/^\d[\d.,]*$/.test(s)) return null;
+
+  const hasDot = s.includes('.');
+  const hasComma = s.includes(',');
+  let normalized: string | null = null;
+
+  if (hasDot && hasComma) {
+    // Last separator is unambiguously the decimal marker.
+    const dec: '.' | ',' = s.lastIndexOf('.') > s.lastIndexOf(',') ? '.' : ',';
+    const thou: '.' | ',' = dec === '.' ? ',' : '.';
+    const parts = s.split(dec);
+    if (
+      parts.length === 2 &&
+      /^\d{1,2}$/.test(parts[1]) &&
+      isValidThousandsGrouping(parts[0], thou)
+    ) {
+      normalized = `${parts[0].replaceAll(thou, '')}.${parts[1]}`;
+    }
+  } else if (hasComma) {
+    const parts = s.split(',');
+    if (parts.length === 2 && /^\d{1,2}$/.test(parts[1])) {
+      normalized = `${parts[0]}.${parts[1]}`;
+    } else if (decimalSeparator === '.' && isValidThousandsGrouping(s, ',')) {
+      normalized = parts.join('');
+    }
+  } else if (hasDot) {
+    const parts = s.split('.');
+    if (parts.length === 2 && /^\d{1,2}$/.test(parts[1])) {
+      normalized = s;
+    } else if (decimalSeparator === ',' && isValidThousandsGrouping(s, '.')) {
+      normalized = parts.join('');
+    }
+  } else {
+    normalized = s;
+  }
+
+  if (normalized === null) return null;
+  const n = Number(normalized);
   return Number.isFinite(n) && n > 0 && n < 1_000_000_000 ? n : null;
 }
 
-const AMOUNT = String.raw`(?:₹|rs\.?|inr)?\s*([\d][\d,]*(?:\.\d{1,2})?)`;
+const CURRENCY_TOKEN = String.raw`(?:(?:US|CA|A|S|NZ|R)\$|[₹€$£¥₺]|\b(?:rs\.?|inr|usd|eur|gbp|aed|sar|qar|kwd|bhd|omr|cad|aud|nzd|sgd|chf|jpy|cny|zar|brl|mxn)(?![A-Za-z]))`;
+// A plain space groups thousands only before comma decimals ("1 234,56"):
+// otherwise "Total 12 450.00" (quantity, amount) would be read as 12450.
+const NUMBER = String.raw`(?:\d{1,3}(?:[\u00a0\u202f]\d{3})+(?:[.,]\d{1,2})?(?!\d)|\d{1,3}(?: \d{3})+,\d{1,2}(?!\d)|\d+(?:[.,]\d+)*)`;
+const AMOUNT = String.raw`(?:(${CURRENCY_TOKEN})[^\S\n]*)?(${NUMBER})(?:[^\S\n]*(${CURRENCY_TOKEN}))?`;
 
-function lastAmount(text: string, labels: string[]): number | null {
-  let found: number | null = null;
+interface AmountMatch {
+  amount: number;
+  currencyToken: string | undefined;
+}
+
+function lastAmount(
+  text: string,
+  labels: string[],
+  decimalSeparator: DecimalSeparator,
+): AmountMatch | null {
+  let found: AmountMatch | null = null;
   for (const label of labels) {
     const re = new RegExp(
       String.raw`\b${label}[^\S\n]*[:=-]?[^\S\n]*${AMOUNT}`,
       'gi',
     );
     for (const m of text.matchAll(re)) {
-      const n = parseAmount(m[1]);
-      if (n !== null) found = n;
+      const n = parseAmount(m[2], decimalSeparator);
+      if (n !== null) {
+        found = { amount: n, currencyToken: m[1] || m[3] };
+      }
     }
     if (found !== null) return found; // earlier label = more specific
   }
   return null;
 }
 
-export function parseInvoiceText(input: string): ParsedInvoice {
+export function parseInvoiceText(
+  input: string,
+  options?: InvoiceParseOptions,
+): ParsedInvoice {
+  const { defaultCurrency, dateOrder, decimalSeparator } =
+    resolveInvoiceFormat(options);
   const text = input.replace(/\r/g, '').slice(0, MAX_INVOICE_TEXT);
   const warnings: string[] = [];
 
@@ -127,13 +380,13 @@ export function parseInvoiceText(input: string): ParsedInvoice {
   for (const line of text.split('\n')) {
     if (/due|expir|valid/i.test(line)) continue;
     const m = line.match(/date\s*[:.-]?\s*(.{6,30})/i);
-    if (m && (invoiceDate = parseDate(m[1]))) break;
+    if (m && (invoiceDate = parseDate(m[1], dateOrder))) break;
   }
   if (!invoiceDate) {
     // Fall back to the first date anywhere that isn't labelled due/expiry.
     for (const line of text.split('\n')) {
       if (/due|expir|valid/i.test(line)) continue;
-      const d = parseDate(line);
+      const d = parseDate(line, dateOrder);
       if (d) {
         invoiceDate = d;
         break;
@@ -143,7 +396,7 @@ export function parseInvoiceText(input: string): ParsedInvoice {
   const dueMatch = text.match(
     /(?:due\s*date|payment\s*due|pay\s*by|due\s*on)\s*[:.-]?\s*([^\n]{6,30})/i,
   );
-  const dueDate = dueMatch ? parseDate(dueMatch[1]) : null;
+  const dueDate = dueMatch ? parseDate(dueMatch[1], dateOrder) : null;
 
   const gm = text.toUpperCase().match(GSTIN_RE);
   const gstin = gm ? gm[1] : null;
@@ -153,23 +406,40 @@ export function parseInvoiceText(input: string): ParsedInvoice {
 
   // Keep "Sub Total" and "Sub-Total" together so their second word cannot match "Total".
   const totalsText = text.replace(/\bsub[ \t\u00a0-]+total\b/gi, 'subtotal');
-  const totalAmount = lastAmount(totalsText, [
-    'grand\\s*total',
-    'net\\s*payable',
-    'amount\\s*payable',
-    'total\\s*amount\\s*due',
-    'amount\\s*due',
-    'invoice\\s*total',
-    'total\\s*invoice\\s*value',
-    'total\\s*amount',
-    'total',
-  ]);
-  const cgst = lastAmount(text, ['cgst(?:\\s*@?\\s*[\\d.]+%)?']);
-  const sgst = lastAmount(text, [
-    'sgst(?:\\s*@?\\s*[\\d.]+%)?',
-    'utgst(?:\\s*@?\\s*[\\d.]+%)?',
-  ]);
-  const igst = lastAmount(text, ['igst(?:\\s*@?\\s*[\\d.]+%)?']);
+  const totalMatch = lastAmount(
+    totalsText,
+    [
+      'grand\\s*total',
+      'net\\s*payable',
+      'amount\\s*payable',
+      'total\\s*amount\\s*due',
+      'amount\\s*due',
+      'invoice\\s*total',
+      'total\\s*invoice\\s*value',
+      'total\\s*amount',
+      'total',
+    ],
+    decimalSeparator,
+  );
+  const totalAmount = totalMatch?.amount ?? null;
+  const currency =
+    totalAmount !== null
+      ? (currencyFromToken(totalMatch?.currencyToken, defaultCurrency) ??
+        defaultCurrency)
+      : null;
+
+  const cgst =
+    lastAmount(text, ['cgst(?:\\s*@?\\s*[\\d.]+%)?'], decimalSeparator)
+      ?.amount ?? null;
+  const sgst =
+    lastAmount(
+      text,
+      ['sgst(?:\\s*@?\\s*[\\d.]+%)?', 'utgst(?:\\s*@?\\s*[\\d.]+%)?'],
+      decimalSeparator,
+    )?.amount ?? null;
+  const igst =
+    lastAmount(text, ['igst(?:\\s*@?\\s*[\\d.]+%)?'], decimalSeparator)
+      ?.amount ?? null;
   const taxParts = [cgst, sgst, igst].filter((v): v is number => v !== null);
   const taxAmount = taxParts.length
     ? Math.round(taxParts.reduce((a, b) => a + b, 0) * 100) / 100
@@ -209,7 +479,7 @@ export function parseInvoiceText(input: string): ParsedInvoice {
     gstinValid,
     taxAmount,
     totalAmount,
-    currency: totalAmount !== null ? 'INR' : null,
+    currency,
     confidence: key.filter((v) => v !== null).length / key.length,
     requiresReview:
       !invoiceNumber ||
