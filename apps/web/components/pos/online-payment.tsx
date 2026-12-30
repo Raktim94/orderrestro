@@ -26,10 +26,14 @@ declare global {
   }
 }
 
-/** In the Android app the page opens in the phone's browser; elsewhere in a new tab. */
+/**
+ * In the Android app the page opens in the phone's browser; elsewhere in a new tab.
+ * A wallet link (nano:) has no page: it is handed to the wallet app in place.
+ */
 function openPaymentPage(url: string) {
   const native = typeof window === "undefined" ? undefined : window.OrderRestroNative;
   if (native?.openExternal) native.openExternal(url);
+  else if (url.startsWith("nano:")) window.location.assign(url);
   else window.open(url, "_blank", "noopener,noreferrer");
 }
 

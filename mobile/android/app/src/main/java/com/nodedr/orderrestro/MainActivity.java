@@ -85,11 +85,15 @@ public class MainActivity extends BridgeActivity {
 
                 /**
                  * Opens a payment page (or any https link) in the phone's own browser so the
-                 * customer pays outside the app and the app keeps its place. https only.
+                 * customer pays outside the app and the app keeps its place. https only, plus
+                 * nano: wallet links, which the wallet app installed on the phone opens.
                  */
                 @android.webkit.JavascriptInterface
                 public void openExternal(String url) {
-                    if (url == null || !url.startsWith("https://") || !trustedPage()) return;
+                    // A payment page (https) or a Nano wallet link with an exact amount,
+                    // which the phone's wallet app opens. Nothing else leaves the app.
+                    if (url == null || !trustedPage()) return;
+                    if (!url.startsWith("https://") && !url.matches("nano:(nano|xrb)_[13][13456789abcdefghijkmnopqrstuwxyz]{59}(\\?amount=[0-9]{1,40})?")) return;
                     runOnUiThread(() -> {
                         try {
                             startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url)));

@@ -40,6 +40,8 @@ function setup(over: Partial<Row> = {}) {
   };
   const events = new Set<string>();
   const prisma: any = {
+    $transaction: jest.fn(async (fn: (tx: unknown) => unknown) => fn(prisma)),
+    $executeRaw: jest.fn(async () => 1),
     gatewayPayment: {
       findFirst: jest.fn(async () => pay),
       findUnique: jest.fn(async () => pay),
@@ -463,5 +465,40 @@ describe('stale pending refunds', () => {
     expect(row.note).toMatch(/settled outside the gateway/);
     expect(rows).toHaveLength(1);
     expect(rows[0].note).toMatch(/settled outside the gateway/);
+  });
+});
+
+describe('a provider payment that matches by amount', () => {
+  it('settles only one of our payments, and sends a second match to review', async () => {
+    const { svc, orders, pay, prisma } = setup();
+    fake.fetchStatus.mockResolvedValue(paid());
+    prisma.gatewayPayment.findFirst
+      .mockResolvedValueOnce(pay)
+      .mockResolvedValueOnce({ id: 'gp0' });
+    await svc.refresh('gp1');
+    expect(prisma.gatewayPayment.findFirst).toHaveBeenLastCalledWith({
+      where: {
+        provider: 'fake',
+        mode: 'LIVE',
+        providerPaymentId: 'pay_9',
+        id: { not: 'gp1' },
+      },
+      select: { id: true },
+    });
+    expect(prisma.$executeRaw).toHaveBeenCalledTimes(1);
+    expect(orders.checkout).not.toHaveBeenCalled();
+    expect(pay.status).toBe('NEEDS_REVIEW');
+  });
+
+  it('claims the provider payment under the lock before settling', async () => {
+    const { svc, pay, prisma } = setup();
+    fake.fetchStatus.mockResolvedValue(paid());
+    prisma.gatewayPayment.findFirst
+      .mockResolvedValueOnce(pay)
+      .mockResolvedValueOnce(null);
+    await svc.refresh('gp1');
+    expect(prisma.$transaction).toHaveBeenCalledTimes(1);
+    expect(prisma.$executeRaw).toHaveBeenCalledTimes(1);
+    expect(pay.providerPaymentId).toBe('pay_9');
   });
 });

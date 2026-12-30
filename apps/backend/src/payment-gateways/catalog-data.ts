@@ -364,6 +364,45 @@ export const BUILTIN_CATALOG: CatalogSeed[] = [
     sources: [S.openpix, S.openpixWh],
   },
   {
+    key: 'nano',
+    name: 'Nano (XNO)',
+    // Not tied to a country or a bank. Left out: Russia (rows listed there must
+    // ship switched off), China, Türkiye and Indonesia (crypto is banned as a
+    // means of payment) and India and Saudi Arabia (no clear legal basis).
+    countries: [
+      'US',
+      'DE',
+      'JP',
+      'GB',
+      'FR',
+      'IT',
+      'CA',
+      'BR',
+      'KR',
+      'AU',
+      'MX',
+      'ES',
+      'KE',
+      'NL',
+      'CH',
+      'AR',
+      'CL',
+      'CO',
+      'PE',
+      'UY',
+    ],
+    integration:
+      'Nano (XNO) to your own address: QR with the exact amount, confirmed on a Nano node',
+    docsUrl: 'https://docs.nano.org/commands/rpc-protocol/',
+    adapter: 'nano',
+    notes:
+      'No account or secret: payments go straight to your Nano address. Quotes expire after 15 minutes.',
+    sources: [
+      'https://docs.nano.org/commands/rpc-protocol/',
+      'https://docs.nano.org/integration-guides/the-basics/#uri-and-qr-code-standards',
+    ],
+  },
+  {
     key: 'mollie',
     name: 'Mollie',
     countries: ['NL', 'DE', 'FR', 'IT', 'ES', 'GB'],
