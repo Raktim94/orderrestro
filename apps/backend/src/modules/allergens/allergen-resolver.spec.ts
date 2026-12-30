@@ -153,6 +153,17 @@ describe('allergen composition', () => {
     expect(result.summary.complete).toBe(false);
     expect(result.summary.results[0].state).toBe('MAY_CONTAIN');
   });
+  it('finishes quickly on a tangle of recipes that loop', () => {
+    const g = graph(...Array.from({ length: 30 }, (_, i) => node(`n${i}`)));
+    for (const n of Object.values(g.nodes))
+      n.dependencies = Object.keys(g.nodes)
+        .filter((key) => key !== n.key)
+        .map((key) => ({ key, kind: 'recipe' }));
+    const started = Date.now();
+    const result = resolveAllergens(g, 'n0', NOW);
+    expect(Date.now() - started).toBeLessThan(2000);
+    expect(result.summary.complete).toBe(false);
+  });
   it('keeps competing revision heads incomplete and allows an explicit reconciliation', () => {
     const g = graph(node('a'));
     review(g, 'a');

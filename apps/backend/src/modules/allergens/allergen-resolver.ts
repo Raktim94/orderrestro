@@ -73,6 +73,29 @@ export function revisionHeads<T extends { id: string; parentIds: string[] }>(
     .sort((a, b) => a.id.localeCompare(b.id));
 }
 
+/** Every key whose composition leads into a loop, found in one pass. */
+function keysThatReachACycle(nodes: AllergenGraph['nodes']): Set<string> {
+  // Remove the keys that have no unresolved component until none are left to
+  // remove. Whatever remains is in a loop or depends on one.
+  const waiting = new Map<string, number>();
+  const usedBy = new Map<string, string[]>();
+  for (const [key, node] of Object.entries(nodes)) {
+    const children = node.dependencies.filter((d) => nodes[d.key]);
+    waiting.set(key, children.length);
+    for (const d of children)
+      usedBy.set(d.key, [...(usedBy.get(d.key) ?? []), key]);
+  }
+  const ready = [...waiting].filter(([, n]) => n === 0).map(([key]) => key);
+  for (const key of ready)
+    for (const parent of usedBy.get(key) ?? []) {
+      const left = waiting.get(parent)! - 1;
+      waiting.set(parent, left);
+      if (left === 0) ready.push(parent);
+    }
+  const done = new Set(ready);
+  return new Set(Object.keys(nodes).filter((key) => !done.has(key)));
+}
+
 /** One request-local resolver; no queries during recursive traversal. */
 export function createAllergenResolver(graph: AllergenGraph, now = new Date()) {
   const memo = new Map<string, AllergenResolution>();
@@ -91,13 +114,66 @@ export function createAllergenResolver(graph: AllergenGraph, now = new Date()) {
     review: null,
     reviewHeads: [],
   });
+  const looping = keysThatReachACycle(graph.nodes);
+  // A recipe that leads back to itself can never be complete. Walking it path by
+  // path takes exponential time, so read every reachable component once and keep
+  // the warnings they declare.
+  function cyclic(key: string): AllergenResolution {
+    const present = new Set<string>();
+    const mayContain = new Set<string>();
+    const legacy = new Set<string>();
+    const seen = new Set([key]);
+    const queue = [key];
+    for (const next of queue) {
+      const node = graph.nodes[next];
+      if (!node) continue;
+      for (const warning of node.legacy) legacy.add(warning);
+      for (const source of node.revisions.flatMap((r) => r.sources))
+        for (const [code, state] of Object.entries(source.results)) {
+          if (state === 'PRESENT') present.add(code);
+          if (state === 'MAY_CONTAIN') mayContain.add(code);
+        }
+      for (const d of node.dependencies)
+        if (!seen.has(d.key)) {
+          seen.add(d.key);
+          queue.push(d.key);
+        }
+    }
+    const lower = new Set([...legacy].map((v) => v.toLowerCase()));
+    const base = fallback(key, 'Composition cycle');
+    const node = graph.nodes[key];
+    return {
+      ...base,
+      summary: {
+        ...base.summary,
+        legacyWarnings: [...legacy].sort(),
+        results: graph.catalog.map((a) => ({
+          ...a,
+          state:
+            present.has(a.code) ||
+            lower.has(a.code.toLowerCase()) ||
+            lower.has(a.name.toLowerCase())
+              ? 'PRESENT'
+              : mayContain.has(a.code)
+                ? 'MAY_CONTAIN'
+                : 'UNKNOWN',
+        })),
+      },
+      // Keep this record's own heads, so a new declaration still replaces them.
+      heads: revisionHeads(node.revisions).map((r) => r.id),
+    };
+  }
   function visit(key: string, path: Set<string>): AllergenResolution {
-    if (path.has(key)) return fallback(key, 'Composition cycle');
     if (path.size >= 100)
       return fallback(key, 'Composition is too deep to review');
     if (memo.has(key)) return memo.get(key)!;
     const node = graph.nodes[key];
     if (!node) return fallback(key, 'Missing composition record');
+    if (looping.has(key)) {
+      const result = cyclic(key);
+      memo.set(key, result);
+      return result;
+    }
     const nextPath = new Set([...path, key]);
     const dependencies = [...node.dependencies].sort((a, b) =>
       canonical(a).localeCompare(canonical(b)),
@@ -269,9 +345,7 @@ export function createAllergenResolver(graph: AllergenGraph, now = new Date()) {
       review,
       reviewHeads: currentReviews.map((r) => r.id),
     };
-    // Cycles are path-dependent. Do not cache an incomplete cycle traversal.
-    if (!reasons.some((r) => r.includes('Composition cycle')))
-      memo.set(key, result);
+    memo.set(key, result);
     return result;
   }
   return (key: string) => visit(key, new Set());

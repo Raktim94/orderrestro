@@ -80,3 +80,22 @@ describe('looksLikeFormula', () => {
     }
   });
 });
+
+describe('parseCsv size limits', () => {
+  it('refuses a very wide header before padding any row', () => {
+    const file = `${'a,'.repeat(100_000)}a\n${'x\n'.repeat(100)}`;
+    expect(() => parseCsv(file)).toThrow('more than 100 columns');
+  });
+
+  it('refuses a file with too many lines', () => {
+    expect(() => parseCsv(`name\n${'x\n'.repeat(6000)}`)).toThrow(
+      'more than 5000 lines',
+    );
+  });
+
+  it('reads a long cell full of quote characters quickly', () => {
+    const started = Date.now();
+    parseCsv(`name\na${'"'.repeat(500_000)}`);
+    expect(Date.now() - started).toBeLessThan(2000);
+  });
+});

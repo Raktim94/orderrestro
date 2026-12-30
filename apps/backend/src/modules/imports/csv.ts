@@ -8,6 +8,12 @@
 
 export class CsvError extends Error {}
 
+// Every row is padded to the header width, so both sizes are capped while
+// reading. Without this a 2 MB file can ask for billions of cells. The row cap
+// sits above the importers' own limit, which gives the friendlier message.
+const MAX_CSV_COLUMNS = 100;
+const MAX_CSV_RECORDS = 5000;
+
 export interface ParsedCsv {
   delimiter: ',' | ';' | '\t';
   /** Header cells, trimmed, as written. */
@@ -51,17 +57,35 @@ export function parseCsv(input: string): ParsedCsv {
   let line = 1;
   let recordLine = 1;
   let wasQuoted = false; // the current cell started with a quote
+  // True while the cell holds only spaces. Tracked as we go, because trimming
+  // the whole cell at every quote character gets very slow on a long cell.
+  let blank = true;
+  const append = (ch: string) => {
+    cell += ch;
+    if (blank && ch.trim() !== '') blank = false;
+  };
 
   const endCell = () => {
     cells.push(wasQuoted ? cell : cell.trim());
+    if (cells.length > MAX_CSV_COLUMNS) {
+      throw new CsvError(
+        `Line ${recordLine} has more than ${MAX_CSV_COLUMNS} columns`,
+      );
+    }
     cell = '';
     wasQuoted = false;
+    blank = true;
   };
   const endRecord = () => {
     endCell();
     // Skip lines that are entirely empty.
     if (!(cells.length === 1 && cells[0] === '')) {
       records.push({ line: recordLine, cells });
+      if (records.length > MAX_CSV_RECORDS) {
+        throw new CsvError(
+          `The file has more than ${MAX_CSV_RECORDS} lines. Split it into smaller files.`,
+        );
+      }
     }
     cells = [];
   };
@@ -71,21 +95,22 @@ export function parseCsv(input: string): ParsedCsv {
     if (quoted) {
       if (ch === '"') {
         if (text[i + 1] === '"') {
-          cell += '"';
+          append('"');
           i++;
         } else {
           quoted = false;
         }
       } else {
         if (ch === '\n') line++;
-        cell += ch;
+        append(ch);
       }
       continue;
     }
-    if (ch === '"' && cell.trim() === '') {
+    if (ch === '"' && blank) {
       quoted = true;
       wasQuoted = true;
       cell = '';
+      blank = true;
     } else if (ch === delimiter) {
       endCell();
     } else if (ch === '\r' || ch === '\n') {
@@ -94,7 +119,7 @@ export function parseCsv(input: string): ParsedCsv {
       line++;
       recordLine = line;
     } else {
-      cell += ch;
+      append(ch);
     }
   }
   if (quoted) {

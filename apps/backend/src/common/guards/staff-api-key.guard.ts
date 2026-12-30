@@ -15,6 +15,7 @@ import {
   permissionInclude,
 } from '../../auth/effective-permissions';
 import type { AuthenticatedRequest } from '../types/authenticated-request';
+import { isRevoked } from '../../auth/jwt.strategy';
 import { envLimit, KeyRateLimiter } from './key-rate-limiter';
 
 // Authenticates the MCP server (src/mcp/) via a personal access token
@@ -60,6 +61,12 @@ export class StaffApiKeyGuard implements CanActivate {
     }
     if (!key.user.isActive) {
       throw new UnauthorizedException('Staff account is not active');
+    }
+    // A password change ends every session, and keys made before it too.
+    if (isRevoked(key.createdAt.getTime(), key.user.sessionsValidFrom)) {
+      throw new UnauthorizedException(
+        'This API key was made before the last password change. Create a new one.',
+      );
     }
 
     const retryAfter = this.limiter.hit(key.id, this.limit);

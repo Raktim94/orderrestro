@@ -39,6 +39,7 @@ import {
 import { HrService } from '../modules/hr/hr.service';
 import { AttendanceService } from '../modules/attendance/attendance.service';
 import { TablesService } from '../modules/tables/tables.service';
+import { AttemptLimiter } from '../auth/attempt-limiter';
 
 export { Args };
 export type { ToolDef };
@@ -137,6 +138,9 @@ const MCP_INSTRUCTIONS = [
  */
 @Injectable()
 export class McpToolsBuilder {
+  /** PINs tried while creating staff, per caller. */
+  private readonly pinTries = new AttemptLimiter(10, 15 * 60_000);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly branchAccess: BranchAccessService,
@@ -1558,31 +1562,6 @@ export class McpToolsBuilder {
           // (e.g. a manager making an OWNER). The AI must not be a way around it.
           assertMayManageRole(actor, role);
 
-          // Validate PIN format and uniqueness if provided
-          let pinHash: string | null = null;
-          if (pin) {
-            if (!/^\d{4,6}$/.test(pin)) {
-              throw new Error('PIN must be between 4 and 6 numeric digits.');
-            }
-            // Check PIN collision against active users in the restaurant
-            const activeUsers = await this.prisma.user.findMany({
-              where: {
-                restaurantId: actor.restaurantId,
-                isActive: true,
-                pinHash: { not: null },
-              },
-              select: { id: true, name: true, pinHash: true },
-            });
-            for (const u of activeUsers) {
-              if (u.pinHash && (await bcrypt.compare(pin, u.pinHash))) {
-                throw new Error(
-                  `PIN "${pin}" is already in use by another staff member (${u.name}). Please choose a unique PIN.`,
-                );
-              }
-            }
-            pinHash = await bcrypt.hash(pin, 10);
-          }
-
           // Resolve password: use manager-supplied password or generate an explicit temporary password
           let initialPassword = rawPassword;
           if (!initialPassword) {
@@ -1590,6 +1569,40 @@ export class McpToolsBuilder {
             initialPassword = `${crypto.randomBytes(9).toString('base64url')}-9a`;
           } else if (initialPassword.length < 8) {
             throw new Error('Password must be at least 8 characters long.');
+          }
+
+          // PIN last: saying "taken" tells the caller a PIN exists, so every
+          // other check must pass first, the answer must not say whose it is,
+          // and only a few tries are allowed.
+          let pinHash: string | null = null;
+          if (pin) {
+            if (!/^\d{4,6}$/.test(pin)) {
+              throw new Error('PIN must be between 4 and 6 numeric digits.');
+            }
+            if (this.pinTries.retryAfterSeconds(actor.id) > 0) {
+              throw new Error(
+                'Too many PIN attempts. Try again later, or create the account without a PIN.',
+              );
+            }
+            // Counted before the check, so parallel calls cannot all slip past.
+            this.pinTries.recordFailure(actor.id);
+            // Check PIN collision against active users in the restaurant
+            const activeUsers = await this.prisma.user.findMany({
+              where: {
+                restaurantId: actor.restaurantId,
+                isActive: true,
+                pinHash: { not: null },
+              },
+              select: { pinHash: true },
+            });
+            for (const u of activeUsers) {
+              if (u.pinHash && (await bcrypt.compare(pin, u.pinHash))) {
+                throw new Error(
+                  'That PIN cannot be used. Please choose another one.',
+                );
+              }
+            }
+            pinHash = await bcrypt.hash(pin, 10);
           }
 
           const passwordHash = await bcrypt.hash(initialPassword, 10);
