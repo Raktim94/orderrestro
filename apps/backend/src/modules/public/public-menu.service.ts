@@ -743,8 +743,17 @@ export class PublicMenuService {
     const lastPay = await this.prisma.gatewayPayment.findFirst({
       where: { orderId: order.id },
       orderBy: { createdAt: 'desc' },
-      select: { status: true },
+      select: { id: true, status: true, checkoutUrl: true },
     });
+    // A wallet link (nano:) has no webhook and no return page, so the guest's
+    // status poll is what asks whether the money arrived. Not awaited: the
+    // next poll shows the result.
+    if (
+      lastPay?.status === 'CREATED' &&
+      lastPay.checkoutUrl?.startsWith('nano:')
+    ) {
+      void this.gatewayPayments.refresh(lastPay.id).catch(() => undefined);
+    }
     const call = await this.prisma.buzzerCall.findFirst({
       where: { orderId: order.id },
       orderBy: { createdAt: 'desc' },

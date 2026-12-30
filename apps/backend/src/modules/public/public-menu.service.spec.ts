@@ -270,3 +270,44 @@ describe('PublicMenuService.requestPayment', () => {
     });
   });
 });
+
+describe('PublicMenuService.getStatus', () => {
+  const statusWith = async (lastPay: object) => {
+    const { service, prisma, gatewayPayments } = build();
+    Object.assign(prisma, {
+      tableRequest: { findMany: jest.fn().mockResolvedValue([]) },
+      buzzerCall: { findFirst: jest.fn().mockResolvedValue(null) },
+    });
+    Object.assign(prisma.gatewayPayment, {
+      findFirst: jest.fn().mockResolvedValue(lastPay),
+    });
+    prisma.order.findFirst.mockResolvedValue({
+      id: 'o1',
+      status: 'OPEN',
+      heldForPayment: true,
+      kots: [],
+    });
+    const refresh = jest.fn().mockRejectedValue(new Error('node down'));
+    Object.assign(gatewayPayments, { refresh });
+    await service.getStatus(QR_TOKEN);
+    return refresh;
+  };
+
+  it('checks an open wallet-link payment, which nothing else confirms', async () => {
+    const refresh = await statusWith({
+      id: 'gp1',
+      status: 'CREATED',
+      checkoutUrl: 'nano:nano_x?amount=1',
+    });
+    expect(refresh).toHaveBeenCalledWith('gp1');
+  });
+
+  it('leaves hosted and finished payments alone', async () => {
+    for (const lastPay of [
+      { id: 'gp1', status: 'CREATED', checkoutUrl: 'https://pay.example/x' },
+      { id: 'gp1', status: 'SUCCEEDED', checkoutUrl: 'nano:nano_x?amount=1' },
+    ]) {
+      expect(await statusWith(lastPay)).not.toHaveBeenCalled();
+    }
+  });
+});
