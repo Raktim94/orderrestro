@@ -186,7 +186,7 @@ orderrestro/
 - ESC/POS USB printing: kernel-driver detach + usblp char-device-first
   transport (`/dev/usb/lp0`) as the primary path, libusb class-7 as
   fallback only.
-- Currency/tax rounding discipline: round2 + `set`, never DB `increment`,
-  on any running balance.
+- Money rounding: round to 2 places, then change the balance with a database
+  `increment`/`decrement` (the columns are `Decimal`, points are whole numbers).
 - Docker Compose service-split (only the component needing device
   passthrough gets elevated privileges).

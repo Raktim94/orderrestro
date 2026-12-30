@@ -159,9 +159,11 @@ OrderRestro covers 20 product modules. The full field-level detail is in [`ROADM
 | 19 | **Integrations** | UPI QR payments, customer-facing second screen, USB ESC/POS printing and cash drawer, signed webhooks, SMTP email, REST and Swagger, an [API and MCP server](./docs/integrations-api.md), payment gateways by country ([docs](./docs/PAYMENT-GATEWAYS.md)), and accounting export ([docs](docs/ACCOUNTING-EXPORT.md)). |
 | 20 | **Admin** | Restaurant and branch settings, per-branch tax regime, UPI payee, roles and permissions. |
 
-The staff dashboard and the guest QR ordering page are available in English, Spanish, French, Italian and Brazilian Portuguese. Staff switch language from the top bar and the browser remembers the choice.
+You can switch the staff dashboard, the guest QR ordering page and the kiosk between 21 languages. Some staff screens are not translated in every language yet and show English there. The browser remembers your choice.
 
 ### Recent releases
+
+**1.59.0.** Please update: it closes security holes I found in my own audit. Also bottles and pour sizes for bars, UrbanPiper orders and Nano payments. One database change, applied on start. [Changelog](docs/CHANGELOG-1.59.0.md).
 
 **1.58.3.** Square tables now look square, booths are drawn as sofas, bar seats as a counter with stools, and rectangles seat people along the long sides. The phone app's standalone mode lets you choose a table type. No database changes. [Changelog](docs/CHANGELOG-1.58.3.md).
 
@@ -334,7 +336,7 @@ Coding conventions and the pull request process are in [`CONTRIBUTING.md`](./CON
 ### Update
 
 - **Ubuntu / Debian package:** run the one-line installer again.
-- **Pre-built images (CasaOS, Portainer, your own compose file):** set both image tags to the new version (currently `1.58.3`) and recreate the containers.
+- **Pre-built images (CasaOS, Portainer, your own compose file):** set both image tags to the new version (currently `1.59.0`) and recreate the containers.
 - **Docker install:** `git pull && ./install.sh`. This never overwrites your `.env` or data. The backend runs `prisma migrate deploy` on start, so new migrations apply before it accepts traffic. For a manual install, run `git pull && docker compose up -d --build`.
 - **Local development:** `git pull && pnpm install && pnpm --filter @nodedr-restaurant/types build`, then `cd apps/backend && npx prisma migrate dev`, then `pnpm dev`.
 
@@ -403,7 +405,7 @@ docs/           Screenshots, changelogs and guides
 ### Engineering notes
 
 - **Pricing is server-authoritative.** Menu prices are tax-inclusive by default and tax is backed out, never added on top. A branch set to `taxMode: EXCLUSIVE` (the US sales tax preset) is converted to an inclusive figure at one point, `toEffectiveInclusiveUnitPrice`, and everything downstream works from that amount. See `apps/backend/src/modules/orders/pricing.ts` and `packages/types/src/tax.ts`.
-- **Balances are `set`, never `increment`.** Loyalty points, gift-card balances and wallet credit use a rounded read-modify-write, because database-side increments drift on floating-point columns.
+- **Balances change inside the database.** Points are whole numbers, wallet and gift-card money are `Decimal(12,2)`, and they move with `increment` and `decrement`, so two tills at the same moment cannot overwrite each other. Round the amount first.
 - **One schema per DTO.** Zod schemas in `packages/types` drive both the NestJS validation pipe and the frontend form resolvers.
 - **Realtime updates replace polling.** `RealtimeGateway` pushes kitchen, table and order events to a per-branch room, and the `useRealtime` hook invalidates the matching TanStack Query caches.
 - **Inventory uses weighted-average costing**, recomputed on every goods receipt. Waste is drawn from the oldest batch first, so waste cost reflects the stock that actually spoiled. See `goods-receipts.service.ts` and `waste.service.ts`.

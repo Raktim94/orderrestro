@@ -139,11 +139,10 @@ merge, regardless of otherwise-good code:
   math is computed server-side — never trust a total/amount from the
   client. Menu prices are tax-inclusive; GST/VAT is backed out, never
   added on top (see `apps/backend/src/modules/orders/pricing.ts`).
-- **Round, then `set` — never DB-side `increment`.** Any running money
-  balance (loyalty points, gift card balance, wallet credit) is updated
-  via a rounded read-modify-write `set`. `increment` on a Float column
-  drifts over many transactions — this is a real bug this project
-  inherited a lesson from, not a style preference.
+- **Change balances inside the database.** Points are whole numbers, wallet and
+  gift-card money are `Decimal(12,2)`. Round the amount, then use `increment` or
+  `decrement`, with a condition in the `where` when it must not go below zero.
+  Reading the balance and writing it back loses money when two tills act together.
 - **One Zod schema per DTO, shared.** Validation schemas live in
   `packages/types` and drive both the NestJS `ZodValidationPipe` and the
   frontend's `react-hook-form` resolvers. Don't hand-roll a parallel
@@ -257,11 +256,10 @@ a breaking change (`feat(api)!: ...`). Scopes are optional and free-form
 Good:
 
 ```
-fix(orders): round loyalty balance with a read-modify-write set
+fix(orders): change the wallet balance inside the database
 
-Running balance was updated with a DB-side increment on a Float column,
-which compounds rounding error over many transactions. Switched to a
-rounded set, matching the rule inherited from nodedr-pos.
+Two tills read the same balance and the second write undid the first.
+Switched to a conditional decrement.
 
 Closes #88
 ```
