@@ -1,4 +1,4 @@
-import { demoRestricted } from './demo.module';
+import { demoRestricted, routedPath } from './demo.module';
 
 describe('demo restrictions', () => {
   it('blocks API-key and MCP issuance for demo visitors', () => {
@@ -23,5 +23,34 @@ describe('demo restrictions', () => {
     expect(demoRestricted('/v1/system/update/apply', 'POST')).toBe(true);
     expect(demoRestricted('/v1/system/update/apply', 'GET')).toBe(true);
     expect(demoRestricted('/v1/system/update/progress', 'GET')).toBe(false);
+  });
+
+  it.each([
+    '/api/v1/users',
+    '/api/v1/Users/',
+    '/API/V1/USERS?branchId=x',
+    'http://demo.example/api/v1/users',
+  ])('matches %s the way the router does', (url) => {
+    expect(demoRestricted(routedPath(url), 'POST')).toBe(true);
+  });
+
+  it.each([
+    '/v1/ai/execute-action',
+    '/v1/report-schedules',
+    '/v1/report-schedules/abc/send',
+    '/v1/integration-hub/abc/enable',
+    '/v1/verifactu/certificate',
+    '/v1/mydata/send',
+    '/v1/marketing/campaigns/abc/send',
+    '/v1/reservations/reminders/send',
+    '/v1/operations/documents/abc/files',
+  ])('blocks writes to %s', (path) => {
+    expect(demoRestricted(path, 'POST')).toBe(true);
+  });
+
+  it('keeps the rest of those areas usable', () => {
+    expect(demoRestricted('/v1/ai/chat', 'POST')).toBe(false);
+    expect(demoRestricted('/v1/marketing/coupons', 'POST')).toBe(false);
+    expect(demoRestricted('/v1/reservations', 'POST')).toBe(false);
   });
 });

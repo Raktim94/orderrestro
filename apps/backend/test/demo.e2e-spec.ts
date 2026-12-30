@@ -80,11 +80,23 @@ run('Public demo mode (e2e)', () => {
       ['post', '/api/v1/display/media'],
       ['post', '/api/v1/inventory/waste/photo'],
       ['post', '/api/v1/api-keys'],
+      ['post', '/api/v1/Users/'],
+      ['post', '/api/v1/ai/execute-action'],
+      ['post', '/api/v1/report-schedules'],
     ] as const) {
       const r = await visitor[m](`${path}${q}`).send({});
       expect(r.status).toBe(403);
       expect(r.body.code).toBe('DEMO_RESTRICTED');
     }
+    // quoting the cookie still signs in, so it must still be fenced
+    const token = /nodedr_session=([^;]+)/.exec(
+      String(login.headers['set-cookie']),
+    )![1];
+    const quoted = await request(app.getHttpServer())
+      .post(`/api/v1/webhooks${q}`)
+      .set('Cookie', `nodedr_session="${token}"`)
+      .send({});
+    expect(quoted.status).toBe(403);
     // a webhook buzzer cannot be pointed at an address the visitor chooses
     const wh = await visitor.post(`/api/v1/paging/buzzers${q}`).send({
       name: `Hook ${Date.now()}`,

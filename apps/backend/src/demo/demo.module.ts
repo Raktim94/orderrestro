@@ -17,10 +17,12 @@ export const isDemo = () => process.env.DEMO_MODE === 'true';
 // Anything a public visitor could use to hurt the server or other people. Matched against the path under /api.
 // Writes to these are blocked; reads are allowed except where DENY_READ says otherwise.
 const DENY = [
-  /^\/v1\/(users|roles|api-keys|staff-api-keys|integration-api-keys|mcp|webhooks|backups?|sync|integrations?|payment-gateways|updates?|reports\/schedules)(\/|$)/,
+  /^\/v1\/(users|roles|api-keys|staff-api-keys|integration-api-keys|mcp|webhooks|backups?|sync|integrations?|integration-hub|payment-gateways|updates?|report-schedules|verifactu|mydata)(\/|$)/,
+  /^\/v1\/ai\/execute-action$/, // runs MCP tools, including ones that create staff accounts
+  /^\/v1\/(marketing\/campaigns\/[^/]+|reservations\/reminders)\/send$/, // messages real people
   /^\/v1\/auth\/(password|change-password|two-factor|2fa|pin|me)(\/|$)/,
   /^\/v1\/settings\/(email|smtp|printers?)(\/|$)/,
-  /upload|\/media\b|\/photo\b|\/import/,
+  /upload|\/media\b|\/photo\b|\/import|\/documents\/[^/]+\/files/,
   /^\/v1\/paging\/buzzers\/[^/]+\/test$/, // test calls could hit a webhook address
 ];
 
@@ -35,6 +37,19 @@ const DENY_READ = [
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 
+/**
+ * The path the router will match, under /api. Express ignores letter case and a
+ * trailing slash, and accepts `http://host/path` as a request target, so the
+ * deny list has to ignore them too.
+ */
+export const routedPath = (originalUrl: string) =>
+  originalUrl
+    .replace(/^[a-z][a-z0-9+.-]*:\/\/[^/]*/i, '')
+    .split(/[?#]/)[0]
+    .toLowerCase()
+    .replace(/\/+$/, '')
+    .replace(/^\/api/, '');
+
 /** Exposed for tests: is this path/method off-limits in the public demo? */
 export const demoRestricted = (path: string, method: string) => {
   const deny = SAFE_METHODS.has(method) ? DENY_READ : [...DENY, ...DENY_READ];
@@ -46,9 +61,10 @@ export class DemoGuardMiddleware implements NestMiddleware {
   constructor(private readonly jwt: JwtService) {}
   use(req: Request, res: Response, next: NextFunction) {
     if (!isDemo()) return next();
-    const raw = /(?:^|;\s*)nodedr_session=([^;]+)/.exec(
-      req.headers.cookie ?? '',
-    )?.[1];
+    // Read the cookie exactly as JwtStrategy does (cookie-parser). A second parser
+    // here would let a quoted or encoded cookie sign in without being fenced.
+    const raw = (req.cookies as Record<string, string> | undefined)
+      ?.nodedr_session;
     if (!raw) return next();
     let demo = false;
     try {
@@ -58,7 +74,7 @@ export class DemoGuardMiddleware implements NestMiddleware {
     }
     if (!demo) return next();
     // originalUrl, not req.path: inside middleware mounted on '*', path is relative to the mount point.
-    const path = req.originalUrl.split('?')[0].replace(/^\/api/, '');
+    const path = routedPath(req.originalUrl);
     if (demoRestricted(path, req.method)) {
       return void res.status(403).json({
         message: 'This is switched off in the public demo.',
