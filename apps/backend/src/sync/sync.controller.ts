@@ -3,6 +3,7 @@ import {
   Body,
   Controller,
   Get,
+  ForbiddenException,
   Param,
   Post,
   Put,
@@ -170,7 +171,12 @@ export class SyncController {
   @InstanceAuth('settings.manage')
   @Put('settings')
   @UsePipes(new ZodValidationPipe(syncSettingsSchema))
-  async enable(@Body() body: SyncSettingsDto) {
+  async enable(
+    @Body() body: SyncSettingsDto,
+    @CurrentUser() user: SessionUser,
+  ) {
+    if (user.roleName !== 'OWNER')
+      throw new ForbiddenException('Only an owner can enable sync');
     try {
       await this.sync.enable(body.serverUrl, body.apiKey, body.mode);
     } catch (e) {
