@@ -150,6 +150,14 @@ async function run() {
     assert.equal(fullSnapshots, 1);
     await page.reload();
     await add.waitFor();
+    // Let the launch sync finish before the test moves the fake clock in big
+    // steps: a jump past its request timeout aborts it, and on a slow runner the
+    // snapshot then never arrives. Small steps are enough for its timers.
+    for (let i = 0; i < 100 && fullSnapshots < 2; i++) {
+      await page.clock.runFor(50);
+      await page.waitForTimeout(100);
+    }
+    assert.equal(fullSnapshots, 2);
     await updatePause(true);
     await page.locator('#cartbtn').click();
     await page.locator('#charge').click();
@@ -187,13 +195,6 @@ async function run() {
     assert.equal(result.resumed.staffName, firstSale.staffName);
     assert.equal(result.resumed.staffServerId, firstSale.staffServerId);
     assert.equal(result.resumed.payLater, undefined);
-    // The reload's snapshot pull is the last step of its sync; under the
-    // fake clock it lands only once timers advance far enough. Wait for
-    // it instead of asserting the count mid-flight.
-    for (let i = 0; i < 20 && fullSnapshots < 2; i++) {
-      await page.clock.fastForward(5000);
-      await page.waitForTimeout(100);
-    }
     assert.equal(fullSnapshots, 2); // One full snapshot per launch, including the explicit reload.
 
     // Fail the real final transaction after the sale has committed. The same bill must finish once on restart.
