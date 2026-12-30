@@ -381,6 +381,19 @@ jobs:
           }
           Write-Host "First-run secret generation and Postgres initdb both verified." -ForegroundColor Green
 
+      - name: Reject a wrong local PostgreSQL password
+        shell: pwsh
+        run: |
+          $psql = Join-Path $env:LOCALAPPDATA 'OrderRestro\server\server-runtime\postgres\bin\psql.exe'
+          $env:PGPASSWORD = 'wrong-password-for-test'
+          $env:PGCONNECT_TIMEOUT = '5'
+          try {
+              & $psql -w -h 127.0.0.1 -p 55432 -U orderrestro -d postgres -c 'SELECT 1' 2>&1 | Out-String | Write-Host
+              if ($LASTEXITCODE -eq 0) { throw 'PostgreSQL accepted an incorrect password' }
+          } finally {
+              Remove-Item Env:PGPASSWORD, Env:PGCONNECT_TIMEOUT -ErrorAction SilentlyContinue
+          }
+
       - name: Web app serves its login page and every file the page loads
         shell: pwsh
         timeout-minutes: 5
