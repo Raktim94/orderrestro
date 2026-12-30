@@ -238,6 +238,31 @@ export class MenuService {
     }
   }
 
+  private async assertItemRelationsInBranch(
+    branchId: string,
+    categoryId?: string,
+    stationId?: string | null,
+  ) {
+    if (
+      categoryId &&
+      !(await this.prisma.menuCategory.findFirst({
+        where: { id: categoryId, branchId },
+        select: { id: true },
+      }))
+    ) {
+      throw new BadRequestException('Category not found in this branch');
+    }
+    if (
+      stationId &&
+      !(await this.prisma.kitchenStation.findFirst({
+        where: { id: stationId, branchId },
+        select: { id: true },
+      }))
+    ) {
+      throw new BadRequestException('Station not found in this branch');
+    }
+  }
+
   async createItem(branchId: string, dto: CreateMenuItemDto) {
     const { modifierGroupIds, stock, ...rest } = dto;
     if (stock) {
@@ -248,6 +273,11 @@ export class MenuService {
       if (!found)
         throw new BadRequestException('Stock item not found in this branch');
     }
+    await this.assertItemRelationsInBranch(
+      branchId,
+      rest.categoryId,
+      rest.stationId,
+    );
     this.assertWeightedItem(rest);
     await this.assertDefaultCourseInBranch(branchId, rest.defaultCourseId);
     await this.assertModifierGroupsInBranch(branchId, modifierGroupIds);
@@ -282,6 +312,11 @@ export class MenuService {
     const existing = await this.getItem(branchId, id);
     // Editors may send an entire cached item. Only the pause endpoint changes the pause.
     const { modifierGroupIds, pausedUntil: _pause, ...rest } = dto; // eslint-disable-line @typescript-eslint/no-unused-vars
+    await this.assertItemRelationsInBranch(
+      branchId,
+      rest.categoryId,
+      rest.stationId,
+    );
     this.assertWeightedItem({
       soldByWeight: rest.soldByWeight ?? existing.soldByWeight,
       weightPricePerKg:
