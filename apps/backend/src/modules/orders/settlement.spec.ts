@@ -343,6 +343,16 @@ describe('assertManualDiscountAllowed', () => {
     ).not.toThrow();
   });
 
+  it('counts percentage and flat discounts together', () => {
+    expect(() =>
+      assertManualDiscountAllowed({
+        ...base,
+        discountPercent: 8,
+        discountFlat: 20,
+      }),
+    ).toThrow(/above 10%/);
+  });
+
   it('refuses a percentage over the cap', () => {
     expect(() =>
       assertManualDiscountAllowed({ ...base, discountPercent: 11 }),

@@ -273,10 +273,11 @@ export function assertManualDiscountAllowed(args: {
     args.discountFlat ?? 0,
   );
   if (!entry) return;
-  const percent =
-    entry.type === 'PERCENT'
-      ? entry.value
-      : discountPercentOf(args.subtotal, entry.value);
+  const percent = discountPercentOf(
+    args.subtotal,
+    round2((args.subtotal * (args.discountPercent ?? 0)) / 100) +
+      (args.discountFlat ?? 0),
+  );
   if (!args.mayExceedCap && percent > args.maxPercent) {
     throw new BadRequestException(
       `Discounts above ${args.maxPercent}% need a manager - this one is ${percent}%`,
