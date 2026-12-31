@@ -48,8 +48,10 @@ export default function CustomersPage() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-[32px] font-semibold tracking-tight text-foreground">{t("Customers")}</h1>
-          <Link href="/ratings" className="mt-1 inline-block text-sm underline">{t("Customer ratings")}</Link>
-          <Link href="/customers/dues" className="ml-3 mt-1 inline-block text-sm underline">{t("Customer dues")}</Link>
+          <div className="flex flex-wrap gap-x-4">
+            <Link href="/ratings" className="inline-flex items-center text-sm underline underline-offset-4">{t("Customer ratings")}</Link>
+            <Link href="/customers/dues" className="inline-flex items-center text-sm underline underline-offset-4">{t("Customer dues")}</Link>
+          </div>
           <p className="text-sm text-muted-foreground">{t("Profiles, loyalty, and order history")}</p>
         </div>
         <AddCustomerDialog branchId={branchId} />

@@ -143,7 +143,7 @@ export function ModelSelector({
         <span className="font-semibold truncate max-w-[110px] sm:max-w-[140px]">
           {currentModel.name}
         </span>
-        <span className="text-[10px] text-muted-foreground hidden sm:inline tabular-nums">
+        <span className="text-[12px] text-muted-foreground hidden sm:inline tabular-nums">
           ({currentModel.quota.used}/{currentModel.quota.total})
         </span>
         <ChevronDown className="h-3 w-3 text-muted-foreground ml-0.5" />
@@ -153,15 +153,15 @@ export function ModelSelector({
         {/* Active Model Quota Progress Card */}
         <div className="p-2.5 rounded-lg bg-muted/40 border border-border/60 mb-2">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-semibold text-foreground flex items-center gap-1.5">
+            <span className="text-[12px] font-semibold text-foreground flex items-center gap-1.5">
               <Gauge className="h-3.5 w-3.5 text-primary" /> Active Model Quota
             </span>
-            <span className="text-[10px] text-muted-foreground tabular-nums">
+            <span className="text-[12px] text-muted-foreground tabular-nums">
               Resets in {currentModel.quota.resetIn}
             </span>
           </div>
 
-          <div className="mt-2 flex items-center justify-between text-[11px]">
+          <div className="mt-2 flex items-center justify-between text-[12px]">
             <span className="text-muted-foreground">Requests consumed:</span>
             <span className="font-mono font-medium text-foreground tabular-nums">
               {currentModel.quota.used} / {currentModel.quota.total} {currentModel.quota.unit}
@@ -184,7 +184,7 @@ export function ModelSelector({
           </div>
         </div>
 
-        <DropdownMenuLabel className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider px-1">
+        <DropdownMenuLabel className="text-[12px] font-semibold text-muted-foreground uppercase tracking-wider px-1">
           Switch AI Model & Engine
         </DropdownMenuLabel>
 
@@ -211,21 +211,21 @@ export function ModelSelector({
                       {m.name}
                     </span>
                     {m.visionSupport && (
-                      <Badge variant="outline" className="text-[9px] px-1 py-0 h-3.5 border-border/60 font-mono">
+                      <Badge variant="outline" className="text-[12px] px-1 py-0 h-3.5 border-border/60 font-mono">
                         Vision
                       </Badge>
                     )}
                   </div>
-                  <span className="text-[10px] text-muted-foreground block mt-0.5">
+                  <span className="text-[12px] text-muted-foreground block mt-0.5">
                     {m.provider} · {m.contextWindow}
                   </span>
                 </div>
 
                 <div className="text-right shrink-0">
-                  <span className="text-[10px] font-mono tabular-nums block text-foreground">
+                  <span className="text-[12px] font-mono tabular-nums block text-foreground">
                     {m.quota.used}/{m.quota.total}
                   </span>
-                  <span className="text-[9px] text-muted-foreground block">
+                  <span className="text-[12px] text-muted-foreground block">
                     {percent}% used
                   </span>
                 </div>
@@ -236,11 +236,11 @@ export function ModelSelector({
 
         <DropdownMenuSeparator className="my-2" />
 
-        <div className="px-2 py-1 text-[11px] text-muted-foreground flex items-center justify-between">
+        <div className="px-2 py-1 text-[12px] text-muted-foreground flex items-center justify-between">
           <span className="flex items-center gap-1">
             <Key className="h-3 w-3 text-muted-foreground" /> API Keys configured in
           </span>
-          <span className="font-mono text-[10px] bg-muted px-1.5 py-0.5 rounded">
+          <span className="font-mono text-[12px] bg-muted px-1.5 py-0.5 rounded">
             .env
           </span>
         </div>

@@ -190,7 +190,7 @@ function TrackingForm({
           <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{t("Inventory & Stock Tracking")}</h3>
           <p className="text-xs text-muted-foreground/90 mt-0.5">{t(MODES.find((m) => m.value === mode)?.hint ?? "")}</p>
         </div>
-        <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-primary/10 text-primary">
+        <span className="text-[12px] font-medium px-2 py-0.5 rounded-full bg-primary/10 text-primary">
           {t("Auto-deduct on sale")}
         </span>
       </div>
@@ -284,7 +284,7 @@ function TrackingForm({
                     placeholder={t("Qty")}
                   />
                   {unit(line.ingredientId) && (
-                    <span className="absolute right-2 text-[10px] text-muted-foreground pointer-events-none uppercase font-semibold">
+                    <span className="absolute right-2 text-[12px] text-muted-foreground pointer-events-none uppercase font-semibold">
                       {unit(line.ingredientId)}
                     </span>
                   )}
@@ -315,12 +315,12 @@ function TrackingForm({
       )}
 
       {mode === "DIRECT" && !directId && (
-        <p className="text-[11px] text-amber-500 font-medium bg-amber-500/10 p-2 rounded-lg border border-amber-500/20">
+        <p className="text-[12px] text-amber-500 font-medium bg-amber-500/10 p-2 rounded-lg border border-amber-500/20">
           {t("⚠️ Please select the stock item to deduct on checkout.")}
         </p>
       )}
       {mode === "RECIPE" && lines.filter((l) => l.ingredientId).length === 0 && (
-        <p className="text-[11px] text-amber-500 font-medium bg-amber-500/10 p-2 rounded-lg border border-amber-500/20">
+        <p className="text-[12px] text-amber-500 font-medium bg-amber-500/10 p-2 rounded-lg border border-amber-500/20">
           {t("⚠️ Add at least one ingredient line so recipe stock is deducted when ordered.")}
         </p>
       )}

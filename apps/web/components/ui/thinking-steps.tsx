@@ -51,7 +51,7 @@ export function ThinkingStepsDisplay({
           <span className={cn(running && "animate-pulse text-foreground font-semibold")}>
             {running ? t("Thinking…") : t("Thought")}
           </span>
-          <span className="text-[11px] text-muted-foreground/70">
+          <span className="text-[12px] text-muted-foreground/70">
             ({stepCount} {stepCount === 1 ? t("step") : t("steps")})
           </span>
         </div>

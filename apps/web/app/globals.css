@@ -5,11 +5,24 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
+  /* One type scale for every screen: a step larger than Tailwind's default (this is read at arm's length on a
+     counter), with Apple-style tracking that tightens as text grows. */
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.45;
+  --text-xs--letter-spacing: 0.002em;
+  --text-sm: 0.9375rem;
+  --text-sm--line-height: 1.45;
+  --text-sm--letter-spacing: -0.006em;
+  --text-base--letter-spacing: -0.011em;
+  --text-lg--letter-spacing: -0.014em;
+  --text-xl--letter-spacing: -0.018em;
+  --text-2xl--letter-spacing: -0.022em;
+  --text-3xl--letter-spacing: -0.028em;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
+  --font-sans: -apple-system, BlinkMacSystemFont, var(--font-inter), "Segoe UI", Roboto, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono);
-  --font-heading: var(--font-geist-sans);
+  --font-heading: -apple-system, BlinkMacSystemFont, var(--font-inter), "Segoe UI", Roboto, system-ui, sans-serif;
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -163,7 +176,7 @@
   --ring: #3C82F6;
   /* Explicit system fallbacks so the kiosk never renders in a serif face if the
      bundled web font is unavailable (offline start-up, blocked fonts CDN). */
-  font-family: var(--font-geist-sans), ui-sans-serif, system-ui, "Segoe UI", Roboto,
+  font-family: var(--font-inter), ui-sans-serif, system-ui, "Segoe UI", Roboto,
     "Helvetica Neue", Arial, sans-serif;
   --primary-hover: #5B3BE8;
   --info: #2863B8;
@@ -267,7 +280,8 @@
   html {
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
-    font-feature-settings: "cv11", "ss01";
+    font-feature-settings: "cv11";
+    font-optical-sizing: auto;
   }
   body {
     background-color: var(--background);
@@ -358,3 +372,31 @@
 /* Large headings: tight tracking, Latin-style scripts only. */
 .display-title { letter-spacing: -0.04em; }
 .display-title:is(:lang(ar), :lang(ur), :lang(hi), :lang(mr), :lang(bn), :lang(ta), :lang(te), :lang(ja), :lang(ko), :lang(zh)) { letter-spacing: normal; }
+
+/* Screen titles (32px and up) always carry -0.04em. Unlayered on purpose so it beats `tracking-tight`. */
+h1, [class*="text-[32px]"], [class*="text-[3rem]"], [class*="text-[2.75rem]"] {
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+}
+/* Joined and complex scripts must not be tracked. */
+:is(:lang(ar), :lang(ur), :lang(hi), :lang(mr), :lang(bn), :lang(ta), :lang(te), :lang(ja), :lang(ko), :lang(zh)) * {
+  letter-spacing: normal !important;
+}
+
+@layer base {
+  /* Money and counts line up in columns and do not jitter when they change. */
+  table, [data-slot="table"], [data-slot="card"] { font-variant-numeric: tabular-nums; }
+}
+
+@layer components {
+  /* Answer the finger on press, not on release. */
+  :is(button, [role="button"], a[data-slot="button"]):not(:disabled):active { scale: 0.98; }
+  [data-slot="card"] { border-radius: 1rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(button, [role="button"], a):active { scale: 1; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  header, nav { backdrop-filter: none !important; background-color: var(--background) !important; }
+}

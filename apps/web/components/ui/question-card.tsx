@@ -77,7 +77,7 @@ export function QuestionCard({
       {/* Header Row */}
       <div className="flex flex-col gap-0.5 px-4 pt-3.5 pb-2">
         {data.header && (
-          <span className="text-[11px] font-medium tracking-wide uppercase text-muted-foreground flex items-center gap-1.5">
+          <span className="text-[12px] font-medium tracking-wide uppercase text-muted-foreground flex items-center gap-1.5">
             <Sparkles className="h-3 w-3 text-primary" />
             {data.header}
           </span>
@@ -110,7 +110,7 @@ export function QuestionCard({
               {/* Option Number or Check Badge */}
               <div
                 className={cn(
-                  "flex h-5 w-5 shrink-0 items-center justify-center rounded-md text-[11px] font-bold transition-colors mt-0.5",
+                  "flex h-5 w-5 shrink-0 items-center justify-center rounded-md text-[12px] font-bold transition-colors mt-0.5",
                   isSelected
                     ? "bg-primary text-primary-foreground"
                     : option.isRecommended
@@ -130,7 +130,7 @@ export function QuestionCard({
                   {option.isRecommended && (
                     <Badge
                       variant="default"
-                      className="text-[9px] px-1.5 py-0 h-4 bg-primary text-primary-foreground font-medium rounded-full"
+                      className="text-[12px] px-1.5 py-0 h-4 bg-primary text-primary-foreground font-medium rounded-full"
                     >
                       {t("Recommended")}
                     </Badge>
@@ -161,7 +161,7 @@ export function QuestionCard({
               disabled && selectedIndex !== null && "opacity-50 cursor-not-allowed"
             )}
           >
-            <div className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md text-[11px] font-bold bg-muted text-muted-foreground group-hover:bg-primary/20 group-hover:text-primary transition-colors">
+            <div className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md text-[12px] font-bold bg-muted text-muted-foreground group-hover:bg-primary/20 group-hover:text-primary transition-colors">
               {otherIndex}
             </div>
             <div className="flex-1 min-w-0">
@@ -174,7 +174,7 @@ export function QuestionCard({
         ) : (
           <div className="flex flex-col gap-2 p-3 rounded-lg border border-primary/40 bg-accent/20 animate-in fade-in-50 duration-150">
             <div className="flex items-center gap-2">
-              <div className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md text-[11px] font-bold bg-primary text-primary-foreground">
+              <div className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md text-[12px] font-bold bg-primary text-primary-foreground">
                 {otherIndex}
               </div>
               <span className="text-xs font-semibold text-foreground">

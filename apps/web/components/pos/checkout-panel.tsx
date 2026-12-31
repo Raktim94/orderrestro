@@ -693,7 +693,7 @@ export function CheckoutPanel({
             </div>
           )}
           {!canDiscount && (
-            <p className="text-[11px] text-muted-foreground">{t("Your role cannot apply discounts.")}</p>
+            <p className="text-[12px] text-muted-foreground">{t("Your role cannot apply discounts.")}</p>
           )}
           {canDiscount && !locked && Number(discountValue) > 0 && (
             <Input
@@ -850,7 +850,7 @@ export function CheckoutPanel({
                 <>
                   <QRCodeSVG value={upiUri} size={176} level="M" marginSize={1} />
                   <p className="text-xs font-medium text-[#17251d]">{t("Scan with any {scheme} app · {formatCurrency} pre-filled", { scheme: qrLabel, formatCurrency: fmt.currency(upiAmount) })}</p>
-                  <p className="text-[11px] text-neutral-500">{t("Also shown on the customer display")}</p>
+                  <p className="text-[12px] text-neutral-500">{t("Also shown on the customer display")}</p>
                 </>
               ) : (
                 <p className="text-center text-xs text-neutral-600">

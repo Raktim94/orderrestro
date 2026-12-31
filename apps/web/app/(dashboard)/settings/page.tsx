@@ -349,7 +349,7 @@ function GeneralSettingsForm({
                   className="flex h-16 w-16 shrink-0 flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-border text-muted-foreground hover:border-primary hover:text-primary"
                 >
                   <ImagePlus className="h-4 w-4" />
-                  <span className="text-[10px]">
+                  <span className="text-[12px]">
                     {uploadLogo.isPending ? t("Uploading…") : t("Upload")}
                   </span>
                 </button>

@@ -153,14 +153,14 @@ export function ProductGrid({
               <span className="mt-auto flex w-full items-baseline justify-between gap-2">
                 <span className="text-base font-semibold tabular-nums text-foreground">{price}</span>
                 {item.halfPrice != null && (
-                  <span className="truncate text-[11px] tabular-nums text-muted-foreground">
+                  <span className="truncate text-[12px] tabular-nums text-muted-foreground">
                     {t("Half {formatCurrency}", { formatCurrency: fmt.currency(toInclusivePrice(Number(item.halfPrice), Number(item.taxRatePercent ?? 0), taxMode)) })}
                   </span>
                 )}
               </span>
               {showCost && (
                 <span
-                  className="block h-8 w-full overflow-hidden border-t border-border/70 pt-1 text-[11px] leading-snug text-muted-foreground"
+                  className="block h-8 w-full overflow-hidden border-t border-border/70 pt-1 text-[12px] leading-snug text-muted-foreground"
                   data-testid={c ? "pos-production-cost" : undefined}
                   title={c ? t("Difference {formatCurrency} before expenses, discounts and tax", { formatCurrency: fmt.currency(c.indicativeDifference) }) : undefined}
                 >

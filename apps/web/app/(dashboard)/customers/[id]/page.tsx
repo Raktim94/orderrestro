@@ -171,7 +171,7 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ id: s
               <div key={o.id} className="flex items-center justify-between py-2.5 text-sm">
                 <div className="flex flex-col">
                   <span className="font-medium text-foreground">#{o.orderNumber}</span>
-                  <Badge variant="secondary" className="mt-0.5 w-fit text-[11px] font-normal">
+                  <Badge variant="secondary" className="mt-0.5 w-fit text-[12px] font-normal">
                     {new Date(o.billedAt).toLocaleDateString(fmt.localeTag)}
                   </Badge>
                 </div>

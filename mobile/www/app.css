@@ -3,7 +3,7 @@
 :root{--brand:#9f1239;--brand-d:#7a0e2c;--bg:#faf7f5;--card:#fff;--ink:#1c1917;--mute:#6b6560;--line:#e7e1dc;--ok:#15803d;--bad:#b91c1c}
 @media (prefers-color-scheme:dark){:root{--bg:#141110;--card:#1f1b19;--ink:#f5f1ee;--mute:#a8a29e;--line:#34302d}}
 *{box-sizing:border-box}
-html,body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font:16px/1.5 "Atkinson",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font:17px/1.5 -apple-system,BlinkMacSystemFont,system-ui,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
 main{max-width:30rem;margin:0 auto;padding:max(2.5rem,env(safe-area-inset-top)) 1.25rem max(1.5rem,env(safe-area-inset-bottom))}
 .logo{display:block;width:56px;height:56px;border-radius:14px;margin:0 auto .75rem}
 h1{font-size:1.6rem;line-height:1.2;text-align:center;margin:.25rem 0}
@@ -48,3 +48,10 @@ h1:focus{outline:0}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 @media (prefers-reduced-motion:no-preference){.choice{transition:transform .12s}#who,.step{animation:in .22s cubic-bezier(.22,1,.36,1)}@keyframes in{from{opacity:0;transform:translateY(8px)}}}
 [hidden]{display:none!important}
+/* Type and touch: system font (San Francisco / Roboto), tracking by size, a response on press. */
+html{-webkit-font-smoothing:antialiased;font-optical-sizing:auto}
+body{letter-spacing:-.011em;font-variant-numeric:tabular-nums}
+h1{letter-spacing:-.04em}h2,h3{letter-spacing:-.022em}
+button:not(:disabled):active{transform:scale(.97)}
+:lang(ar) *,:lang(ur) *,:lang(hi) *,:lang(mr) *,:lang(bn) *,:lang(ta) *,:lang(te) *,:lang(ja) *,:lang(ko) *,:lang(zh) *,:lang(ar),:lang(ur),:lang(hi),:lang(mr),:lang(bn),:lang(ta),:lang(te),:lang(ja),:lang(ko),:lang(zh){letter-spacing:normal!important}
+@media (prefers-reduced-motion:reduce){button:active{transform:none!important}}

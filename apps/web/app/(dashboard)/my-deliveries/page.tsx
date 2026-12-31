@@ -286,7 +286,7 @@ export default function MyDeliveriesPage() {
         ] as const).map(([label, n]) => (
           <div key={String(label)} className="rounded-xl border border-border p-3">
             <dd className="text-2xl font-semibold tabular-nums text-foreground">{n}</dd>
-            <dt className="text-[11px] text-muted-foreground">{t(label)}</dt>
+            <dt className="text-[12px] text-muted-foreground">{t(label)}</dt>
           </div>
         ))}
       </dl>

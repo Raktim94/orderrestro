@@ -204,7 +204,7 @@ export function TableVisual({ table }: { table: RestaurantTable }) {
           {timed && <ElapsedTimer since={table.statusSince} className="flex items-center gap-1" />}
         </span>
         {/* The status in words, so it never depends on colour alone. */}
-        <span className={compact ? "sr-only" : "text-[11px] font-medium"}>{fmt.label(STATUS_LABEL[table.status])}</span>
+        <span className={compact ? "sr-only" : "text-[12px] font-medium"}>{fmt.label(STATUS_LABEL[table.status])}</span>
       </span>
     </span>
   );

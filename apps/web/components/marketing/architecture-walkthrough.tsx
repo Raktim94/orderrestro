@@ -168,10 +168,10 @@ export function ArchitectureWalkthrough() {
           <div className="rounded-3xl border border-[#164a4d] bg-[#073a3e] p-4 text-[#fff9ed] shadow-[0_24px_60px_-32px_rgba(3,39,42,0.65)] sm:p-6">
             <div className="flex items-center justify-between gap-3">
               <div>
-                <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#b9d3cc]">OrderRestro network</p>
+                <p className="text-[12px] font-semibold uppercase tracking-[0.18em] text-[#b9d3cc]">OrderRestro network</p>
                 <p className="mt-1 text-sm font-medium text-[#fff9ed]">Restaurant WiFi / local network</p>
               </div>
-              <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-2.5 py-1 text-[11px] text-[#d9e8e2]">
+              <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-2.5 py-1 text-[12px] text-[#d9e8e2]">
                 <Wifi className="size-3.5" aria-hidden="true" /> Local
               </span>
             </div>
@@ -211,7 +211,7 @@ export function ArchitectureWalkthrough() {
 
           <div className="rounded-3xl border border-[#e1dbce] bg-white p-5 shadow-[0_18px_50px_-36px_rgba(16,47,50,0.45)] sm:p-7 lg:p-8">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#e9f2ee] px-2.5 py-1 text-[11px] font-semibold text-[#075056]">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#e9f2ee] px-2.5 py-1 text-[12px] font-semibold text-[#075056]">
                 {active.id === "owner" ? <Cloud className="size-3.5" /> : <Wifi className="size-3.5" />}
                 {active.status}
               </span>
@@ -284,7 +284,7 @@ function DeviceCard({ icon: Icon, label }: { icon: typeof Smartphone; label: str
   return (
     <div className="flex min-h-[76px] flex-col items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/[0.06] px-1.5 py-3 text-center sm:min-h-[86px]">
       <Icon className="size-5 text-[#f2d9b7]" aria-hidden="true" />
-      <span className="text-[10px] font-medium leading-tight text-[#dce9e3] sm:text-xs">{label}</span>
+      <span className="text-[12px] font-medium leading-tight text-[#dce9e3] sm:text-xs">{label}</span>
     </div>
   );
 }

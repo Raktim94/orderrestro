@@ -104,7 +104,7 @@ export function BudgetsTab({ branchId }: { branchId: string | null }) {
                           style={{ width: `${Math.min(100, r.percentUsed)}%` }}
                         />
                       </div>
-                      <span className="text-[11px] text-muted-foreground">{r.percentUsed}%</span>
+                      <span className="text-[12px] text-muted-foreground">{r.percentUsed}%</span>
                     </td>
                     <td className="text-right">
                       <button type="button" className="text-xs text-muted-foreground hover:text-destructive" onClick={() => remove.mutate(r.id)}>{t("Remove")}</button>
@@ -260,7 +260,7 @@ export function BankTab({ branchId }: { branchId: string | null }) {
                   </td>
                   <td className={cn("text-right tabular-nums", t.amount < 0 ? "text-foreground" : "text-emerald-600")}>{fmt.currency(t.amount)}</td>
                   <td>
-                    <span className={cn("rounded-full px-2 py-0.5 text-[11px]", t.status === "MATCHED" ? "bg-emerald-500/15 text-emerald-600" : t.status === "IGNORED" ? "bg-secondary text-muted-foreground" : "bg-amber-500/15 text-amber-600")}>
+                    <span className={cn("rounded-full px-2 py-0.5 text-[12px]", t.status === "MATCHED" ? "bg-emerald-500/15 text-emerald-600" : t.status === "IGNORED" ? "bg-secondary text-muted-foreground" : "bg-amber-500/15 text-amber-600")}>
                       {fmt.code(t.status)}
                     </span>
                   </td>

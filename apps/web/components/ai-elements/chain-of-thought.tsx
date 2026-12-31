@@ -185,7 +185,7 @@ export function ChainOfThoughtSearchResult({
     <Badge
       variant="secondary"
       className={cn(
-        "cursor-pointer text-[11px] font-normal transition-colors hover:bg-secondary/80",
+        "cursor-pointer text-[12px] font-normal transition-colors hover:bg-secondary/80",
         className
       )}
     >
@@ -235,7 +235,7 @@ export function ChainOfThoughtImage({
         />
       </div>
       {caption && (
-        <figcaption className="p-2 text-center text-[11px] text-muted-foreground">
+        <figcaption className="p-2 text-center text-[12px] text-muted-foreground">
           {caption}
         </figcaption>
       )}

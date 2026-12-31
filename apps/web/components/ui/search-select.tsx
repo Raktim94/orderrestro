@@ -144,7 +144,7 @@ export function SearchSelect({
               {grouped
                 ? (g: Group) => (
                     <Combobox.Group key={g.value} items={g.items}>
-                      {g.value && <Combobox.GroupLabel className="px-2 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{g.value}</Combobox.GroupLabel>}
+                      {g.value && <Combobox.GroupLabel className="px-2 pb-1 pt-2 text-[12px] font-semibold uppercase tracking-wide text-muted-foreground">{g.value}</Combobox.GroupLabel>}
                       <Combobox.Collection>{(o: SearchOption) => renderItem(o)}</Combobox.Collection>
                     </Combobox.Group>
                   )

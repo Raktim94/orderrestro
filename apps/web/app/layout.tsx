@@ -1,12 +1,14 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Inter, Geist_Mono } from "next/font/google";
 import { headers } from "next/headers";
 import { AppProviders } from "@/components/providers/app-providers";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
+// Inter with its optical-size axis: the closest match to Apple's San Francisco on Windows, Android and Linux.
+const inter = Inter({
+  variable: "--font-inter",
+  subsets: ["latin", "latin-ext"],
+  axes: ["opsz"],
 });
 
 const geistMono = Geist_Mono({
@@ -40,7 +42,7 @@ export default async function RootLayout({
   // through a cache. Next reads the request CSP for its own bootstrap scripts.
   const nonce = (await headers()).get("x-csp-nonce") ?? undefined;
   return (
-    <html lang="en" suppressHydrationWarning className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
+    <html lang="en" suppressHydrationWarning className={`${inter.variable} ${geistMono.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col">
         <AppProviders nonce={nonce}>{children}</AppProviders>
       </body>

@@ -74,7 +74,7 @@ export function TableTile({
         >
           <TableVisual table={table} />
           {paymentRequest && (
-            <span className="absolute -right-1.5 -top-1.5 z-10 flex h-5 items-center gap-1 rounded-full border border-border bg-primary px-1.5 text-[10px] font-semibold text-primary-foreground shadow-sm">
+            <span className="absolute -right-1.5 -top-1.5 z-10 flex h-5 items-center gap-1 rounded-full border border-border bg-primary px-1.5 text-[12px] font-semibold text-primary-foreground shadow-sm">
               <Receipt className="h-3 w-3" aria-hidden />
               {paymentLabel}
             </span>

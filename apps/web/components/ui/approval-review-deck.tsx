@@ -87,13 +87,13 @@ export function ApprovalReviewDeck({
       {/* Header Container */}
       <div className="flex flex-col gap-0.5 px-4 pt-3.5 pb-2">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-[11px] font-medium tracking-wide uppercase text-muted-foreground truncate">
+          <span className="text-[12px] font-medium tracking-wide uppercase text-muted-foreground truncate">
             {proposal.toolName || t("Action Proposal")}
           </span>
           <Badge
             variant={isCompleted ? "default" : isRejected ? "destructive" : "secondary"}
             className={cn(
-              "text-[10px] px-2 py-0.5 font-medium shrink-0 rounded-full",
+              "text-[12px] px-2 py-0.5 font-medium shrink-0 rounded-full",
               isCompleted && "bg-emerald-600 hover:bg-emerald-600 text-white"
             )}
           >
@@ -119,7 +119,7 @@ export function ApprovalReviewDeck({
         {/* Case A: Staff Member Proposal */}
         {isStaffProposal && (
           <div className="rounded-lg border border-border/80 overflow-hidden bg-background/50 divide-y divide-border/40 text-xs">
-            <div className="flex items-center justify-between px-3 py-2 bg-muted/40 font-semibold text-[11px] uppercase tracking-wider text-muted-foreground">
+            <div className="flex items-center justify-between px-3 py-2 bg-muted/40 font-semibold text-[12px] uppercase tracking-wider text-muted-foreground">
               <span>{t("Staff Profile")}</span>
               <span>{t("Account Configuration")}</span>
             </div>
@@ -135,7 +135,7 @@ export function ApprovalReviewDeck({
             )}
             <div className="flex items-center justify-between px-3 py-2.5">
               <span className="text-muted-foreground font-medium">{t("Assigned Role")}</span>
-              <span className="font-medium px-2 py-0.5 rounded-md bg-primary/10 text-primary border border-primary/20 text-[11px]">
+              <span className="font-medium px-2 py-0.5 rounded-md bg-primary/10 text-primary border border-primary/20 text-[12px]">
                 {rawParams.role || t("KITCHEN_STAFF")}
               </span>
             </div>
@@ -151,7 +151,7 @@ export function ApprovalReviewDeck({
         {/* Case B: Dining Tables / Floor Proposal */}
         {isTableProposal && (
           <div className="rounded-lg border border-border/80 overflow-hidden bg-background/50 divide-y divide-border/40 text-xs">
-            <div className="flex items-center justify-between px-3 py-2 bg-muted/40 font-semibold text-[11px] uppercase tracking-wider text-muted-foreground">
+            <div className="flex items-center justify-between px-3 py-2 bg-muted/40 font-semibold text-[12px] uppercase tracking-wider text-muted-foreground">
               <span>{t("Section / Floor")}</span>
               <span>{t("Table Plan")}</span>
             </div>
@@ -164,7 +164,7 @@ export function ApprovalReviewDeck({
                 <span className="text-muted-foreground font-medium">{t("Generated Table Numbers")}</span>
                 <div className="flex flex-wrap gap-1 justify-end">
                   {(rawParams.numbers as string[]).map((num: string, idx: number) => (
-                    <span key={idx} className="font-mono font-semibold px-1.5 py-0.5 rounded bg-muted text-[11px]">
+                    <span key={idx} className="font-mono font-semibold px-1.5 py-0.5 rounded bg-muted text-[12px]">
                       {num}
                     </span>
                   ))}
@@ -183,16 +183,16 @@ export function ApprovalReviewDeck({
         {/* Case C: Multi-Action Pipeline Preview */}
         {isMultiAction && (
           <div className="rounded-lg border border-border/80 overflow-hidden bg-background/50 divide-y divide-border/40 text-xs">
-            <div className="px-3 py-2 bg-muted/40 font-semibold text-[11px] uppercase tracking-wider text-muted-foreground">{t("Pipeline Execution Plan ({count} Steps)", { count: actions?.length })}</div>
+            <div className="px-3 py-2 bg-muted/40 font-semibold text-[12px] uppercase tracking-wider text-muted-foreground">{t("Pipeline Execution Plan ({count} Steps)", { count: actions?.length })}</div>
             {actions?.map((act, idx) => (
               <div key={idx} className="flex items-center justify-between px-3 py-2.5">
                 <div className="flex items-center gap-2">
-                  <span className="h-5 w-5 rounded-full bg-primary/10 text-primary flex items-center justify-center font-bold text-[10px]">
+                  <span className="h-5 w-5 rounded-full bg-primary/10 text-primary flex items-center justify-center font-bold text-[12px]">
                     {idx + 1}
                   </span>
-                  <span className="font-mono text-[11px] text-foreground font-medium">{act.toolName}</span>
+                  <span className="font-mono text-[12px] text-foreground font-medium">{act.toolName}</span>
                 </div>
-                <span className="text-muted-foreground text-[11px] truncate max-w-[200px]">
+                <span className="text-muted-foreground text-[12px] truncate max-w-[200px]">
                   {JSON.stringify(act.parameters)}
                 </span>
               </div>
@@ -205,7 +205,7 @@ export function ApprovalReviewDeck({
           <div className="rounded-lg border border-border/80 overflow-hidden bg-background/50">
             {items.length > 0 && (
               <>
-                <div className="grid grid-cols-[1.5fr_1fr_1fr] items-center gap-2 px-3 py-2 bg-muted/40 border-b border-border/80 text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
+                <div className="grid grid-cols-[1.5fr_1fr_1fr] items-center gap-2 px-3 py-2 bg-muted/40 border-b border-border/80 text-[12px] font-semibold text-muted-foreground uppercase tracking-wider">
                   <span>{t("Dish / Menu Item")}</span>
                   <span>{t("Category")}</span>
                   <span className="text-right">{t("Price")}</span>
@@ -220,7 +220,7 @@ export function ApprovalReviewDeck({
                       <span className="h-1.5 w-1.5 rounded-full bg-primary shrink-0" />
                       <span className="truncate">{item.name}</span>
                     </div>
-                    <div className="text-muted-foreground truncate text-[11px]">
+                    <div className="text-muted-foreground truncate text-[12px]">
                       {item.category || proposal.category || t("Menu Item")}
                     </div>
                     <div className="text-right font-medium text-primary tabular-nums">
@@ -234,7 +234,7 @@ export function ApprovalReviewDeck({
             {/* BOM Ingredients */}
             {bomLines.length > 0 && (
               <div className="p-3 bg-muted/15 border-t border-border/40">
-                <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider block mb-2">
+                <span className="text-[12px] font-bold text-muted-foreground uppercase tracking-wider block mb-2">
                   {t("Recipe Bill of Materials (Automatic Stock Deduction):")}
                 </span>
                 <div className="flex flex-wrap gap-1.5">

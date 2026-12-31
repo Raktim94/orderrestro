@@ -794,17 +794,17 @@ export default function AskAssistantPage() {
                     <span className="truncate text-xs font-medium text-foreground">
                       {threadTitle(thread)}
                     </span>
-                    <span className="text-[10px] text-muted-foreground shrink-0">
+                    <span className="text-[12px] text-muted-foreground shrink-0">
                       {thread.time && thread.time !== "Just now" ? thread.time : translate("Just now")}
                     </span>
                   </div>
-                  <p className="line-clamp-1 text-[11px] text-muted-foreground">
+                  <p className="line-clamp-1 text-[12px] text-muted-foreground">
                     {threadPreview(thread)}
                   </p>
                   <div className="flex items-center justify-between pt-1">
                     <Badge
                       variant={thread.status === "active" ? "default" : "secondary"}
-                      className="text-[9px] px-1 py-0 h-3.5 font-normal"
+                      className="text-[12px] px-1 py-0 h-3.5 font-normal"
                     >
                       {fmt.code(thread.status)}
                     </Badge>
@@ -886,7 +886,7 @@ export default function AskAssistantPage() {
               {translate("How can I help you today?")}
             </h2>
             <p className="text-xs sm:text-sm text-muted-foreground mt-1.5 mb-6 max-w-md">
-              {translate("Ask about live floor tables, KDS orders, recipe ingredients, or paste an invoice image directly with")} <kbd className="px-1.5 py-0.5 rounded bg-muted text-[10px] font-mono border border-border">Ctrl+V</kbd>.
+              {translate("Ask about live floor tables, KDS orders, recipe ingredients, or paste an invoice image directly with")} <kbd className="px-1.5 py-0.5 rounded bg-muted text-[12px] font-mono border border-border">Ctrl+V</kbd>.
             </p>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 w-full text-left">
@@ -933,7 +933,7 @@ export default function AskAssistantPage() {
                       <span className="text-xs font-medium text-foreground block group-hover:text-primary transition-colors">
                         {translate(item.title)}
                       </span>
-                      <span className="text-[11px] text-muted-foreground block truncate mt-0.5">
+                      <span className="text-[12px] text-muted-foreground block truncate mt-0.5">
                         {translate(item.desc)}
                       </span>
                     </div>
@@ -1012,7 +1012,7 @@ export default function AskAssistantPage() {
                             <span className="text-sm font-bold text-foreground leading-tight">
                               {translate("OrderRestro Assistant")}
                             </span>
-                            <span className="text-[11px] text-muted-foreground">
+                            <span className="text-[12px] text-muted-foreground">
                               {translate("Kitchen & Operations Copilot")}
                             </span>
                           </div>
@@ -1142,7 +1142,7 @@ export default function AskAssistantPage() {
                                     <Badge
                                       variant={denied ? "destructive" : "default"}
                                       className={cn(
-                                        "text-[10px] px-1.5 py-0 h-4 font-normal",
+                                        "text-[12px] px-1.5 py-0 h-4 font-normal",
                                         !denied && "bg-emerald-600 hover:bg-emerald-600 text-white"
                                       )}
                                     >
@@ -1300,7 +1300,7 @@ export default function AskAssistantPage() {
                     />
                     <DropdownMenuContent align="end" className="w-36 text-xs">
                       <DropdownMenuGroup>
-                        <DropdownMenuLabel className="text-[10px] text-muted-foreground uppercase">{translate("Effort")}</DropdownMenuLabel>
+                        <DropdownMenuLabel className="text-[12px] text-muted-foreground uppercase">{translate("Effort")}</DropdownMenuLabel>
                         <DropdownMenuRadioGroup
                           value={effort}
                           onValueChange={setEffort}

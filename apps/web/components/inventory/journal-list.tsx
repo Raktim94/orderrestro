@@ -183,7 +183,7 @@ export function JournalList({ branchId, onNew, onEdit, onEditProduction, notice 
                     <td className="px-3 py-2.5 tabular-nums">{fmtDate(fmt, r.date)}</td>
                     <td className="px-3 py-2.5">
                       <button type="button" className="font-medium text-foreground underline-offset-4 hover:underline focus-visible:underline" onClick={(e) => { e.stopPropagation(); setOpen({ id: r.id, kind: r.kind }); }}>{r.entryNo}</button>
-                      <span className={cn("mt-1 block w-fit rounded px-1.5 py-0.5 text-[11px] font-medium", KIND_TONE[r.kind])}>{fmt.label(KIND_LABEL[r.kind])}</span>
+                      <span className={cn("mt-1 block w-fit rounded px-1.5 py-0.5 text-[12px] font-medium", KIND_TONE[r.kind])}>{fmt.label(KIND_LABEL[r.kind])}</span>
                     </td>
                     <td className="px-3 py-2.5"><Lines lines={r.out} sign="−" /></td>
                     <td className="px-3 py-2.5">
@@ -210,7 +210,7 @@ export function JournalList({ branchId, onNew, onEdit, onEditProduction, notice 
                 <button type="button" onClick={() => setOpen({ id: r.id, kind: r.kind })} className={cn("flex w-full flex-col gap-2 rounded-2xl border border-border/80 bg-card shadow-2xs p-3 text-left text-sm active:bg-muted/50", r.status === "VOIDED" && "opacity-70")}>
                   <span className="flex w-full items-center gap-2">
                     <span className="font-semibold">{r.entryNo}</span>
-                    <span className={cn("rounded px-1.5 py-0.5 text-[11px] font-medium", KIND_TONE[r.kind])}>{fmt.label(KIND_LABEL[r.kind])}</span>
+                    <span className={cn("rounded px-1.5 py-0.5 text-[12px] font-medium", KIND_TONE[r.kind])}>{fmt.label(KIND_LABEL[r.kind])}</span>
                     <span className="ml-auto"><StatusBadge status={r.status} /></span>
                   </span>
                   <span className="text-xs text-muted-foreground">{fmtDate(fmt, r.date)}{r.places.length ? ` · ${r.places.join(", ")}` : ""}</span>

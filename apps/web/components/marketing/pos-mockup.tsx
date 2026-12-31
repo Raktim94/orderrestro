@@ -44,7 +44,7 @@ export function PosMockup() {
             >
               <div className="flex items-center justify-between">
                 <span className="text-sm font-semibold text-foreground">{t.table}</span>
-                <span className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${statusColor[t.status]}`}>
+                <span className={`rounded-full px-2 py-0.5 text-[12px] font-medium ${statusColor[t.status]}`}>
                   {t.status}
                 </span>
               </div>
@@ -68,7 +68,7 @@ export function PosMockup() {
         transition={{ duration: 0.4, delay: 0.55, ease: [0.22, 1, 0.36, 1] }}
         className="absolute -right-4 -bottom-6 hidden w-40 rounded-xl border border-border/60 bg-card p-3 shadow-lg sm:block"
       >
-        <p className="text-[11px] font-medium text-muted-foreground">Table occupancy</p>
+        <p className="text-[12px] font-medium text-muted-foreground">Table occupancy</p>
         <p className="mt-1 text-2xl font-semibold tabular-nums text-foreground">72%</p>
         <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-muted">
           <motion.div

@@ -59,7 +59,7 @@ export function MarkdownRenderer({ content, className }: MarkdownRendererProps) 
     elements.push(
       <div key={`table-${keyPrefix}`} className="my-3 overflow-x-auto rounded-lg border border-border bg-card/60">
         <table className="w-full text-left text-xs">
-          <thead className="bg-muted/50 border-b border-border text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
+          <thead className="bg-muted/50 border-b border-border text-[12px] font-semibold text-muted-foreground uppercase tracking-wider">
             <tr>
               {headers.map((h, hIdx) => (
                 <th key={hIdx} className="px-3 py-2">
@@ -245,7 +245,7 @@ function renderFormattedText(text: string): React.ReactNode[] {
       return (
         <code
           key={index}
-          className="rounded-md bg-muted px-1.5 py-0.5 font-mono text-[11px] text-foreground border border-border/50"
+          className="rounded-md bg-muted px-1.5 py-0.5 font-mono text-[12px] text-foreground border border-border/50"
         >
           {part.slice(1, -1)}
         </code>

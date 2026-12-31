@@ -79,7 +79,7 @@ export default function KdsPage() {
         {announcements.assertive}
       </div>
       <div>
-        <h1 className="text-2xl font-semibold sm:text-[32px] tracking-tight text-foreground">
+        <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-[32px]">
           {translate("Kitchen Display")}
         </h1>
         <p className="text-sm text-muted-foreground">{translate("Live order tickets by station")}</p>

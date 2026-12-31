@@ -70,7 +70,7 @@ export function ResponsiveTabs({
         className="flex min-h-12 w-full items-center gap-3 rounded-xl border border-border bg-card px-4 text-left shadow-sm transition-colors active:bg-secondary lg:hidden"
       >
         <span className="flex min-w-0 flex-1 flex-col">
-          <span className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">{label}</span>
+          <span className="text-[12px] font-medium uppercase tracking-wide text-muted-foreground">{label}</span>
           <span className="truncate text-sm font-semibold text-foreground">{current?.label}</span>
         </span>
         {current?.hint !== undefined && (

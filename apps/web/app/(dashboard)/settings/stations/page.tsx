@@ -81,7 +81,7 @@ export default function StationsPage() {
                   </TableCell>
                   <TableCell className="text-sm text-muted-foreground">
                     {s.printerName ? (
-                      <Badge variant="secondary" className="rounded-lg text-[11px] font-medium">
+                      <Badge variant="secondary" className="rounded-lg text-[12px] font-medium">
                         {s.printerName}
                       </Badge>
                     ) : (

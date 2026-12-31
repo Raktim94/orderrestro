@@ -148,7 +148,7 @@ function BranchMenu({ branchId }: { branchId: string | null }) {
       </div>
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">{t("Menu")}</h1>
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-[32px]">{t("Menu")}</h1>
           <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">
             {canManage ? t("Categories, items, and pricing") : t("Categories, items, and pricing (view only)")}
           </p>
@@ -163,7 +163,7 @@ function BranchMenu({ branchId }: { branchId: string | null }) {
               {t("Categories")}
             </h2>
             {categories && (
-              <span className="text-[11px] font-semibold text-muted-foreground tabular-nums">
+              <span className="text-[12px] font-semibold text-muted-foreground tabular-nums">
                 {categories.length}
               </span>
             )}
@@ -194,7 +194,7 @@ function BranchMenu({ branchId }: { branchId: string | null }) {
                   <span className="flex min-w-0 flex-col">
                     <span className="truncate text-xs font-semibold text-foreground">{selectedCategory.name}</span>
                     {!selectedCategory.showOnWebsite && (
-                      <span className="flex items-center gap-1 text-[11px] text-muted-foreground">
+                      <span className="flex items-center gap-1 text-[12px] text-muted-foreground">
                         <EyeOff className="h-3 w-3" /> {t("Hidden from website")}
                       </span>
                     )}
@@ -240,7 +240,7 @@ function BranchMenu({ branchId }: { branchId: string | null }) {
                   <span>{label}</span>
                   {count !== undefined && (
                     <span className={cn(
-                      "rounded-full px-2 py-0.5 text-[11px] tabular-nums font-mono",
+                      "rounded-full px-2 py-0.5 text-[12px] tabular-nums font-mono",
                       view === id ? "bg-white/20 text-white" : "text-muted-foreground"
                     )}>
                       {count}
@@ -456,7 +456,7 @@ function BranchMenu({ branchId }: { branchId: string | null }) {
                       <TableCell className="text-xs text-muted-foreground font-medium py-2.5">{item.category.name}</TableCell>
                       <TableCell className="text-xs text-muted-foreground py-2.5">
                         {item.station ? (
-                          <Badge variant="secondary" className="font-medium text-[11px] rounded-lg">
+                          <Badge variant="secondary" className="font-medium text-[12px] rounded-lg">
                             {item.station.name}
                           </Badge>
                         ) : (

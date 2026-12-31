@@ -157,7 +157,7 @@ export function AiAssistantSheet({
               <SheetTitle className="text-sm sm:text-base font-bold tracking-tight text-foreground truncate">
                 OrderRestro AI
               </SheetTitle>
-              <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+              <div className="flex items-center gap-1.5 text-[12px] text-muted-foreground">
                 <span className="flex h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
                 <span>Live Assistant</span>
               </div>
@@ -219,7 +219,7 @@ export function AiAssistantSheet({
                           <span className="text-muted-foreground">{m.confirmation.title}</span>
                           <Badge
                             variant={m.confirmation.status === "confirmed" ? "default" : "secondary"}
-                            className="text-[10px] uppercase font-semibold"
+                            className="text-[12px] uppercase font-semibold"
                           >
                             {m.confirmation.status}
                           </Badge>

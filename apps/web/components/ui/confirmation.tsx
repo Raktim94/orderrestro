@@ -51,7 +51,7 @@ export function Confirmation({
         <div className="flex-1 min-w-0">
           <p className="font-semibold text-foreground tracking-tight text-xs sm:text-sm">{title}</p>
           {description && (
-            <p className="mt-1 text-[11px] sm:text-xs text-muted-foreground leading-relaxed whitespace-pre-wrap">
+            <p className="mt-1 text-[12px] sm:text-xs text-muted-foreground leading-relaxed whitespace-pre-wrap">
               {description}
             </p>
           )}

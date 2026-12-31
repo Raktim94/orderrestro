@@ -180,7 +180,7 @@ export default function DashboardPage() {
           <div className="mb-1 flex items-center gap-2">
             <span
               className={cn(
-                "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold",
+                "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[12px] font-semibold",
                 realtime === "live"
                   ? "border-success/25 bg-success/10 text-success"
                   : "border-warning/25 bg-warning/10 text-warning"
@@ -201,7 +201,7 @@ export default function DashboardPage() {
             </span>
             <span className="text-xs text-muted-foreground hidden sm:inline">· {today}</span>
           </div>
-          <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-[32px]">
             {greeting}
             {firstName ? `, ${firstName}` : ""}
           </h1>
@@ -419,7 +419,7 @@ export default function DashboardPage() {
                       <Badge
                         variant="secondary"
                         className={cn(
-                          "mt-0.5 w-fit text-[10px] font-semibold tracking-wide",
+                          "mt-0.5 w-fit text-[12px] font-semibold tracking-wide",
                           isOnline && "border-primary/20 bg-primary/10 text-primary",
                         )}
                       >
@@ -448,7 +448,7 @@ export default function DashboardPage() {
               <ReceiptText className="h-[18px] w-[18px] text-primary" />
               {t("Order channels")}
             </h2>
-            <p className="text-[11px] text-muted-foreground mt-0.5"></p>
+            <p className="text-[12px] text-muted-foreground mt-0.5"></p>
           </div>
           {data && (
             <>

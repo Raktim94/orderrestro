@@ -39,7 +39,7 @@ export function Reasoning({
           <Brain className="h-3.5 w-3.5 text-primary" />
           <span>{fmt.label("Thought process")}</span>
           {durationMs !== undefined && (
-            <span className="text-[11px] text-muted-foreground tabular-nums">
+            <span className="text-[12px] text-muted-foreground tabular-nums">
               ({fmt.number(durationMs / 1000, 1)} s)
             </span>
           )}

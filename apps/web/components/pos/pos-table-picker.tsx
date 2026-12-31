@@ -110,15 +110,15 @@ export function PosTablePicker({
             >
               <TableShapeIcon shape={table.shape} capacity={table.capacity} className="h-6 w-6 lg:h-8 lg:w-8" />
               <span className="text-sm font-semibold lg:text-lg">{table.name ?? `T${table.number}`}</span>
-              <span className="flex items-center gap-1 text-[11px] opacity-80">
+              <span className="flex items-center gap-1 text-[12px] opacity-80">
                 <Users className="h-3 w-3" />
                 {table.capacity}
               </span>
-              <span className="hidden rounded-full bg-background/60 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide lg:inline">
+              <span className="hidden rounded-full bg-background/60 px-2 py-0.5 text-[12px] font-semibold uppercase tracking-wide lg:inline">
                 {table.status === "OUT_OF_SERVICE" ? translate("Out of service") : fmt.code(table.status)}
               </span>
               {(table.status === "OCCUPIED" || table.status === "RESERVED") && (
-                <ElapsedTimer since={table.statusSince} className="flex items-center gap-1 text-[10px] opacity-70" />
+                <ElapsedTimer since={table.statusSince} className="flex items-center gap-1 text-[12px] opacity-70" />
               )}
             </button>
           );
