@@ -100,10 +100,19 @@ export class CustomersService {
   // fast path at any table size; the sweep below it only runs when the
   // keyed rows yield no actual match, covering rows written before the
   // key existed (or with a stale key) without penalizing the fast path.
+  private async branchCountry(branchId: string): Promise<string | null> {
+    const branch = await this.prisma.branch.findUnique({
+      where: { id: branchId },
+      select: { country: true },
+    });
+    return branch?.country ?? null;
+  }
+
   private async phoneMatches(
     db: CustomerDb,
     branchId: string,
     rawPhone: string | null | undefined,
+    country?: string | null,
   ) {
     const key = phoneKey(rawPhone);
     if (!key) return [];
@@ -112,7 +121,9 @@ export class CustomersService {
       orderBy: { createdAt: 'asc' },
       take: 50,
     });
-    const matched = keyed.filter((r) => phonesMatch(r.phone, rawPhone));
+    const matched = keyed.filter((r) =>
+      phonesMatch(r.phone, rawPhone, country),
+    );
     if (matched.length > 0) return matched;
     const sweep = await db.customer.findMany({
       where: {
@@ -123,7 +134,7 @@ export class CustomersService {
       orderBy: { createdAt: 'asc' },
       take: 50,
     });
-    return sweep.filter((r) => phonesMatch(r.phone, rawPhone));
+    return sweep.filter((r) => phonesMatch(r.phone, rawPhone, country));
   }
 
   // Till lookup in one round trip: exact matches for the full number
@@ -135,6 +146,7 @@ export class CustomersService {
   async findByPhone(branchId: string, rawPhone: string) {
     const digits = phoneDigits(rawPhone);
     const key = phoneKey(rawPhone);
+    const country = await this.branchCountry(branchId);
     const select: Prisma.CustomerSelect = {
       id: true,
       name: true,
@@ -163,7 +175,9 @@ export class CustomersService {
         take: 50,
         select,
       });
-      let matched = keyed.filter((r) => phonesMatch(r.phone, rawPhone));
+      let matched = keyed.filter((r) =>
+        phonesMatch(r.phone, rawPhone, country),
+      );
       if (matched.length === 0) {
         const sweep = await this.prisma.customer.findMany({
           where: {
@@ -175,7 +189,7 @@ export class CustomersService {
           take: 50,
           select,
         });
-        matched = sweep.filter((r) => phonesMatch(r.phone, rawPhone));
+        matched = sweep.filter((r) => phonesMatch(r.phone, rawPhone, country));
       }
       customers = matched.map((r) => ({
         ...r,
@@ -238,7 +252,8 @@ export class CustomersService {
     if (!key) return null;
     // Serialize same-number first-time orders across tills (see create()).
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${branchId}), hashtext(${key}))`;
-    const matches = await this.phoneMatches(tx, branchId, input.phone);
+    const country = await this.branchCountry(branchId);
+    const matches = await this.phoneMatches(tx, branchId, input.phone, country);
     if (matches.length === 1) {
       const [customer] = matches;
       if (!customer.name && input.name?.trim()) {
@@ -273,9 +288,15 @@ export class CustomersService {
     if (typeof data.phone === 'string' && data.phone.trim() !== '') {
       const key = phoneKey(data.phone);
       if (key) {
+        const country = await this.branchCountry(branchId);
         return this.prisma.$transaction(async (tx) => {
           await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${branchId}), hashtext(${key}))`;
-          const existing = await this.phoneMatches(tx, branchId, data.phone);
+          const existing = await this.phoneMatches(
+            tx,
+            branchId,
+            data.phone,
+            country,
+          );
           if (existing.length > 0) return existing[0];
           return tx.customer.create({ data: { ...data, branchId } });
         });

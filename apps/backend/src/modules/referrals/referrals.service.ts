@@ -2,18 +2,16 @@ import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { randomBytes } from 'node:crypto';
 import { PrismaService } from '../../prisma/prisma.service';
+import { phonesMatch } from '../../common/phone';
 
 // Unambiguous characters only (no 0/O, 1/I): codes get read out and typed.
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 export const CODE_RE = /^[A-Z0-9]{6,12}$/;
 
 const digits = (p: string | null | undefined) => (p ?? '').replace(/\D/g, '');
-/** Compare phones by their last 10 digits so +91 / 0 prefixes do not hide a self-referral. */
-const samePhone = (a: string | null, b: string | null) => {
-  const x = digits(a).slice(-10);
-  const y = digits(b).slice(-10);
-  return x.length >= 6 && x === y;
-};
+// Phone identity comparison uses the shared country-aware phonesMatch
+// (E.164 normalisation with a last-10 fallback) so +91 / 0 / country-code
+// prefixes do not hide a self-referral across formats.
 
 export type AttachResult =
   | { applied: true; referrerName: string | null }
@@ -111,9 +109,15 @@ export class ReferralsService {
     });
     if (!referred) return no('Unknown customer');
 
+    const referredBranch = await this.prisma.branch.findUnique({
+      where: { id: referred.branchId },
+      select: { country: true },
+    });
+    const country = referredBranch?.country ?? null;
+
     if (
       referrer.id === referred.id ||
-      samePhone(referrer.phone, referred.phone)
+      phonesMatch(referrer.phone, referred.phone, country)
     ) {
       return no('You cannot use your own referral code');
     }
@@ -135,14 +139,17 @@ export class ReferralsService {
     if (referred.phone) {
       const tail = digits(referred.phone).slice(-10);
       if (tail.length >= 6) {
-        const others = await this.prisma.customer.findMany({
+        const candidates = await this.prisma.customer.findMany({
           where: {
             branch: { restaurantId },
             id: { not: referred.id },
             phone: { endsWith: tail },
           },
-          select: { id: true },
+          select: { id: true, phone: true },
         });
+        const others = candidates.filter((c) =>
+          phonesMatch(c.phone, referred.phone, country),
+        );
         if (others.length) {
           const paid = await this.prisma.order.count({
             where: {

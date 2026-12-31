@@ -32,6 +32,9 @@ function build(rows: unknown[] = []) {
       findMany: jest.fn().mockResolvedValue([]),
       create: jest.fn(async ({ data }: any) => ({ id: 'a1', ...data })),
     },
+    branch: {
+      findUnique: jest.fn(async () => ({ country: 'IN' })),
+    },
   };
   const svc = new CustomersService(prisma as never);
   return { svc, prisma, tx: prisma as never };
