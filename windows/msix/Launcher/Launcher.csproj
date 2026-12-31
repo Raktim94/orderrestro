@@ -64,4 +64,10 @@
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.2957.106" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- Pictures on the first-run screen (rendered from apps/web/public/onboarding/*.svg). -->
+    <EmbeddedResource Include="Art\till.png" LogicalName="till.png" />
+    <EmbeddedResource Include="Art\staff.png" LogicalName="staff.png" />
+  </ItemGroup>
+
 </Project>
