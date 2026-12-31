@@ -808,6 +808,12 @@ function renderUnlock(message) {
       }
     }
     await eraseLocalAccount();
+    clearInterval(autoBackupTimer);
+    autoBackupTimer = null;
+    clearInterval(refreshPausesTimer);
+    refreshPausesTimer = null;
+    clearInterval(gatedSyncTimer);
+    gatedSyncTimer = null;
     S.snap = null;
     S.unlocked = false;
     renderSetup();
@@ -1230,6 +1236,14 @@ function renderPinLock(message) {
 
 async function switchUser() {
   await flushPersist();
+  clearInterval(idleLockTimer);
+  idleLockTimer = null;
+  clearInterval(autoBackupTimer);
+  autoBackupTimer = null;
+  clearInterval(refreshPausesTimer);
+  refreshPausesTimer = null;
+  clearInterval(gatedSyncTimer);
+  gatedSyncTimer = null;
   S.who = null;
   S.ownerUnlock = false; // the owner-password bypass ends with that person
   S.cart = new Map();
@@ -1242,7 +1256,7 @@ async function switchUser() {
 // Idle lock: with staff set up and an auto-lock time chosen, the phone asks for a PIN again after that long untouched.
 S.lastTouch = Date.now();
 ['pointerdown', 'keydown'].forEach((t) => document.addEventListener(t, () => (S.lastTouch = Date.now()), { capture: true, passive: true }));
-setInterval(() => {
+idleLockTimer = setInterval(() => {
   if (S.who && staffOn() && S.autoLockMin > 0 && Date.now() - S.lastTouch > S.autoLockMin * 60000 && !document.querySelector('.pinlayer')) switchUser();
 }, 20000);
 
@@ -3232,7 +3246,7 @@ async function autoBackup(force = false) {
     return false;
   }
 }
-setInterval(() => autoBackup(), 60 * 60000);
+autoBackupTimer = setInterval(() => autoBackup(), 60 * 60000);
 
 // -------------------------------------------------------------------- sync ---
 // About, help and share. Links go to the maker's site; the Play listing is the one place a rating can be left.
@@ -3291,6 +3305,10 @@ async function viewSyncLocal() {
 // See lib/nearby.js for what travels and why. Android app only; needs Google Play services.
 let nearby = null;
 let nearbyTimer = null;
+let idleLockTimer = null;
+let autoBackupTimer = null;
+let refreshPausesTimer = null;
+let gatedSyncTimer = null;
 let nearbyReady = null; // { supported, permission }
 function nearbyTransport() {
   const np = plugins().Nearby;
@@ -4164,6 +4182,12 @@ async function start() {
   if (!localStorage.getItem('orderrestro.billed') && (await sales.count())) localStorage.setItem('orderrestro.billed', '1');
   await loadStaff();
   S.snap = await kv.get('snapshot');
+  idleLockTimer = setInterval(() => {
+    if (S.who && staffOn() && S.autoLockMin > 0 && Date.now() - S.lastTouch > S.autoLockMin * 60000 && !document.querySelector('.pinlayer')) switchUser();
+  }, 20000);
+  autoBackupTimer = setInterval(() => autoBackup(), 60 * 60000);
+  refreshPausesTimer = setInterval(() => document.visibilityState === 'visible' && S.view === 'sell' && refreshLinkedPauses(), 15000);
+  gatedSyncTimer = setInterval(() => S.snap && document.visibilityState === 'visible' && $('sheet').hidden && gatedSync({ refreshMenu: false }), 60000);
   S.setupDismissed = !!(await kv.get('setupDismissed'));
   if (!S.snap) return renderLogin();
   if (S.snap.local) {
@@ -4181,16 +4205,7 @@ async function start() {
 // without this, a browser-based phone may evict them. Harmless where it is already granted or unsupported.
 try {
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
-} catch {
-  /* unsupported */
-}
-
-// Quietly try again when the phone is back online or the app is reopened.
-window.addEventListener('online', () => gatedSync());
-document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && S.snap && gatedSync());
-setInterval(() => document.visibilityState === 'visible' && S.view === 'sell' && refreshLinkedPauses(), 15000);
-setInterval(() => S.snap && document.visibilityState === 'visible' && $('sheet').hidden && gatedSync({ refreshMenu: false }), 60000);
-
+} catch { /* unsupported */ }
 
 startTranslating();
 start().catch((e) => {
