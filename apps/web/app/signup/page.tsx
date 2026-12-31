@@ -3,12 +3,13 @@
 import { registerSchema, type RegisterDto } from "@nodedr-restaurant/types";
 import { useSetupStatus } from "@/hooks/use-setup-status";
 import { useQueryClient } from "@tanstack/react-query";
+import { ArrowRight } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { useForm, useWatch } from "react-hook-form";
+import { useForm } from "react-hook-form";
 import { StatusNote, useNoteToast } from "@/components/ui/status-note";
 import { Logo } from "@/components/layout/logo";
 import { Button } from "@/components/ui/button";
@@ -64,10 +65,12 @@ function SignupNotice({ title, body, children }: { title: string; body: string; 
   );
 }
 
-const BUSINESS_TYPES = [
-  { value: "RESTAURANT", art: "restaurant" },
-  { value: "BAR", art: "bar" },
-  { value: "RESTAURANT_BAR", art: "both" },
+/** What people call their place. A café runs exactly like a restaurant, so it is saved as one. */
+const PLACES = [
+  { key: "RESTAURANT", value: "RESTAURANT", art: "restaurant" },
+  { key: "CAFE", value: "RESTAURANT", art: "cafe" },
+  { key: "BAR", value: "BAR", art: "bar" },
+  { key: "RESTAURANT_BAR", value: "RESTAURANT_BAR", art: "both" },
 ] as const;
 
 /** The fields each step checks before moving on. */
@@ -103,11 +106,9 @@ function SignupForm({ setupTokenRequired }: { setupTokenRequired: boolean }) {
     setError,
     setFocus,
     trigger,
-    control,
     formState: { dirtyFields, errors },
   } = form;
-  const businessType = useWatch({ control, name: "businessType" });
-  const art = BUSINESS_TYPES.find((type) => type.value === businessType)?.art ?? "restaurant";
+  const [art, setArt] = useState<(typeof PLACES)[number]["art"]>("restaurant");
 
   useEffect(() => {
     if (!dirtyFields.branchName) resetField("branchName", { defaultValue: defaultBranch });
@@ -151,7 +152,7 @@ function SignupForm({ setupTokenRequired }: { setupTokenRequired: boolean }) {
         <LanguageSwitcher compact />
       </div>
 
-      <div className={`w-full ${step === 1 ? "max-w-3xl" : "max-w-4xl"}`}>
+      <div className="w-full max-w-4xl">
         <ol className="mx-auto mb-6 flex w-40 gap-1.5" aria-label={t("signup.step", { n: step })}>
           {[1, 2, 3].map((n) => (
             <li key={n} aria-current={n === step ? "step" : undefined} className={`h-1 flex-1 rounded-full transition-colors duration-200 ${n <= step ? "bg-primary" : "bg-border"}`} />
@@ -172,16 +173,23 @@ function SignupForm({ setupTokenRequired }: { setupTokenRequired: boolean }) {
             </h1>
 
             {step === 1 && (
-              <div className="grid gap-3 sm:grid-cols-3">
-                {BUSINESS_TYPES.map((type) => (
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                {PLACES.map((place) => (
                   <button
-                    key={type.value}
+                    key={place.key}
                     type="button"
-                    onClick={() => { setValue("businessType", type.value); setStep(2); }}
-                    className="flex items-center gap-4 rounded-2xl border border-border bg-card p-3 text-start transition-[border-color,transform] duration-150 hover:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:scale-[0.98] sm:flex-col sm:gap-2 sm:p-4 sm:text-center"
+                    onClick={() => { setValue("businessType", place.value); setArt(place.art); setStep(2); }}
+                    className="group flex cursor-pointer items-center gap-4 rounded-2xl border-2 border-border bg-card p-3 text-start transition-[border-color,box-shadow,transform] duration-150 hover:border-primary hover:shadow-lg focus-visible:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:scale-[0.98] motion-safe:hover:-translate-y-1 sm:flex-col sm:gap-3 sm:p-4 sm:text-center"
                   >
-                    <Scene name={type.art} className="h-auto w-28 shrink-0 sm:w-full" />
-                    <span className="text-base font-semibold text-foreground">{t(`signup.type.${type.value}`)}</span>
+                    <Scene name={place.art} className="h-auto w-24 shrink-0 sm:w-full" />
+                    <span className="flex min-w-0 flex-1 flex-col items-start gap-2 sm:items-stretch sm:self-stretch">
+                      <span className="text-base font-semibold text-balance text-foreground sm:flex sm:min-h-12 sm:items-center sm:justify-center">{t(`signup.type.${place.key}`)}</span>
+                      {/* The visible "where to click". Part of the card's button, not a second control. */}
+                      <span aria-hidden="true" className="inline-flex h-10 items-center justify-center gap-1.5 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground">
+                        {t("signup.choose")}
+                        <ArrowRight className="size-4 transition-transform duration-150 group-hover:translate-x-0.5 rtl:rotate-180" />
+                      </span>
+                    </span>
                   </button>
                 ))}
               </div>

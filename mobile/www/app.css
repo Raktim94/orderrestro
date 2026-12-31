@@ -37,6 +37,7 @@ label.gap{margin-top:1.1rem}
 .choice img{width:100%;max-width:12.5rem;height:auto}
 .choice b{font-size:1.35rem;line-height:1.2;margin-top:.25rem}.choice span{color:var(--mute);font-size:.95rem;line-height:1.35;margin-top:.15rem}
 .choice:active{transform:scale(.98)}
+.choice .pick{align-self:stretch;margin-top:.8rem;padding:.75rem 1rem;border-radius:13px;background:var(--brand,#9f1239);color:#fff;font-style:normal;font-weight:600;font-size:1rem}.choice .pick::after{content:" \2192"}[dir=rtl] .choice .pick::after{content:" \2190"}
 #who h1,.step h1{font-size:2rem;letter-spacing:-.04em;text-wrap:balance;margin-bottom:1.1rem}
 h1:lang(ar),h1:lang(ur),h1:lang(hi),h1:lang(mr),h1:lang(bn),h1:lang(ta),h1:lang(te),h1:lang(ja),h1:lang(ko),h1:lang(zh){letter-spacing:normal}
 h1:focus{outline:0}
