@@ -808,6 +808,10 @@ function renderUnlock(message) {
       }
     }
     await eraseLocalAccount();
+    clearInterval(idleLockTimer);
+    idleLockTimer = null;
+    clearInterval(nearbyTimer);
+    nearbyTimer = null;
     clearInterval(autoBackupTimer);
     autoBackupTimer = null;
     clearInterval(refreshPausesTimer);
@@ -1238,6 +1242,8 @@ async function switchUser() {
   await flushPersist();
   clearInterval(idleLockTimer);
   idleLockTimer = null;
+  clearInterval(nearbyTimer);
+  nearbyTimer = null;
   clearInterval(autoBackupTimer);
   autoBackupTimer = null;
   clearInterval(refreshPausesTimer);
