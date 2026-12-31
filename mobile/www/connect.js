@@ -17,7 +17,9 @@
   // The catalogue lookup is installed by the module script (translate.js);
   // before that, or on an English phone, the English key is the text.
   function tr(key, params) {
-    return window.ocTr ? window.ocTr(key, params) : key;
+    if (window.ocTr) return window.ocTr(key, params);
+    // The catalogue is not loaded yet: fill the placeholders in the English text ourselves.
+    return key.replace(/\{(\w+)\}/g, function (m, name) { return params && name in params ? params[name] : m; });
   }
 
   function say(kind, text) {
