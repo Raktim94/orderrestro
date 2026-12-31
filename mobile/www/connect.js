@@ -180,8 +180,9 @@
   if (native && P.ServerLink) {
     P.ServerLink.current().then(function (r) {
       // The phone was left in standalone mode: go straight back to the POS.
+      if (r.identityMismatch || r.localUrl || r.externalUrl) join(true);
       if (r.identityMismatch) say('bad', tr('The computer at {address} is not the server this phone was paired with, so it was not opened. Join the restaurant WiFi and reopen the app. If you replaced or reinstalled the server, press Connect again.', { address: r.identityMismatch }));
-      if (r.startMode === 'standalone' && !/[?&]stay=1/.test(location.search)) { location.replace('pos/index.html'); return; } document.getElementById('ver').textContent = tr('Version {version}', { version: r.version }); if (r.localUrl && !inLocal.value) inLocal.value = r.localUrl; if (r.externalUrl && !inOnline.value) inOnline.value = r.externalUrl; }).catch(function () {});
+      if (r.startMode === 'standalone' && !/[?&]stay=1/.test(location.search)) { location.replace('pos/index.html'); return; } document.getElementById('ver').textContent = tr('Version {version}', { version: r.version }); if (r.localUrl && !inLocal.value) inLocal.value = r.localUrl; if (r.externalUrl && !inOnline.value) { inOnline.value = r.externalUrl; document.getElementById('more').open = true; } }).catch(function () {});
   }
   var qs = new URLSearchParams(location.search);
   if (qs.get('server')) { var q = qs.get('server'); if (isLocal(q)) inLocal.value = q; else inOnline.value = q; }
@@ -191,6 +192,15 @@
     else location.href = 'pos/index.html';
   }
   document.getElementById('pick-offline').addEventListener('click', useOffline);
+
+  // Staff see the connection form only after saying they are staff.
+  function join(open) {
+    document.getElementById('who').hidden = open;
+    document.getElementById('join').hidden = !open;
+    if (open && inOnline.value) document.getElementById('more').open = true;
+  }
+  document.getElementById('pick-server').addEventListener('click', function () { join(true); document.getElementById('join-title').focus(); });
+  document.getElementById('join-back').addEventListener('click', function () { join(false); });
 
   // Check the connection while the address is typed, so the user knows before pressing Connect.
   var statusEl = document.getElementById('status');
@@ -212,5 +222,7 @@
   function schedule() { clearTimeout(timer); say('', ''); timer = setTimeout(liveCheck, 700); }
   inLocal.addEventListener('input', schedule);
   inOnline.addEventListener('input', schedule);
+  // Someone who already has a server, or came back to change it, goes straight to the form.
+  if (recent().length || inLocal.value || inOnline.value || qs.get('stay')) join(true);
   if (inLocal.value || inOnline.value) liveCheck();
 })();

@@ -1,6 +1,5 @@
 {
   "order.serviceCharge": "Phí dịch vụ",
-  "signup.title": "Thiết lập nhà hàng của bạn",
   "signup.restaurant": "Tên nhà hàng",
   "signup.branch": "Tên chi nhánh đầu tiên",
   "signup.owner": "Tên của bạn",
@@ -12,8 +11,6 @@
   "signup.creating": "Đang tạo tài khoản…",
   "signup.create": "Tạo tài khoản",
   "signup.haveAccount": "Bạn đã có tài khoản?",
-  "signup.regional": "Cài đặt khu vực",
-  "signup.regionalHint": "Hãy xem lại các gợi ý cho nhà hàng và chi nhánh đầu tiên. Bạn có thể thay đổi sau trong phần Cài đặt.",
   "signup.country": "Quốc gia của chi nhánh",
   "signup.chooseCountry": "Chọn quốc gia",
   "signup.currency": "Đơn vị tiền tệ của nhà hàng",
@@ -489,5 +486,21 @@
   "order.back": "Quay lại",
   "order.close": "Đóng",
   "order.done": "Xong",
-  "{table} requested to pay with {method}.": "{table} muốn thanh toán bằng {method}."
+  "{table} requested to pay with {method}.": "{table} muốn thanh toán bằng {method}.",
+  "signup.who": "Dành cho ai?",
+  "signup.type.RESTAURANT": "Nhà hàng hoặc quán cà phê",
+  "signup.type.BAR": "Quán bar hoặc pub",
+  "signup.type.RESTAURANT_BAR": "Nhà hàng có quầy bar",
+  "signup.place": "Quán của bạn",
+  "signup.you": "Thông tin đăng nhập",
+  "signup.next": "Tiếp tục",
+  "signup.back": "Quay lại",
+  "signup.change": "Thay đổi",
+  "signup.step": "Bước {n}/3",
+  "mobile.who": "Điện thoại này dành cho ai?",
+  "mobile.owner": "Chủ quán",
+  "mobile.ownerHint": "Tính tiền ngay trên điện thoại này. Không cần máy chủ.",
+  "mobile.staff": "Nhân viên",
+  "mobile.staffHint": "Kết nối với nhà hàng của bạn.",
+  "mobile.country": "Quốc gia"
 }

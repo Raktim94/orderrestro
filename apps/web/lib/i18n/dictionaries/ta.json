@@ -1,6 +1,5 @@
 {
   "order.serviceCharge": "சேவை கட்டணம்",
-  "signup.title": "உங்கள் உணவகத்தை அமைக்கவும்",
   "signup.restaurant": "உணவகத்தின் பெயர்",
   "signup.branch": "முதல் கிளையின் பெயர்",
   "signup.owner": "உங்கள் பெயர்",
@@ -12,8 +11,6 @@
   "signup.creating": "உங்கள் கணக்கு உருவாக்கப்படுகிறது…",
   "signup.create": "கணக்கை உருவாக்குக",
   "signup.haveAccount": "ஏற்கெனவே கணக்கு உள்ளதா?",
-  "signup.regional": "பிராந்திய அமைப்புகள்",
-  "signup.regionalHint": "உங்கள் உணவகம் மற்றும் முதல் கிளைக்குப் பரிந்துரைக்கப்பட்ட அமைப்புகளைச் சரிபார்க்கவும். இவற்றைப் பின்னர் அமைப்புகளில் மாற்றிக்கொள்ளலாம்.",
   "signup.country": "கிளையின் நாடு",
   "signup.chooseCountry": "நாட்டைத் தேர்ந்தெடுக்கவும்",
   "signup.currency": "உணவகத்தின் நாணயம்",
@@ -489,5 +486,21 @@
   "order.back": "பின்செல்",
   "order.close": "மூடு",
   "order.done": "முடிந்தது",
-  "{table} requested to pay with {method}.": "{table} மேசை {method} மூலம் பணம் செலுத்த கேட்டுள்ளது."
+  "{table} requested to pay with {method}.": "{table} மேசை {method} மூலம் பணம் செலுத்த கேட்டுள்ளது.",
+  "signup.who": "இது யாருக்காக?",
+  "signup.type.RESTAURANT": "உணவகம் அல்லது கஃபே",
+  "signup.type.BAR": "பார் அல்லது பப்",
+  "signup.type.RESTAURANT_BAR": "பாருடன் கூடிய உணவகம்",
+  "signup.place": "உங்கள் இடம்",
+  "signup.you": "உங்கள் உள்நுழைவு",
+  "signup.next": "தொடரவும்",
+  "signup.back": "பின்செல்",
+  "signup.change": "மாற்று",
+  "signup.step": "படி {n}/3",
+  "mobile.who": "இந்த ஃபோன் யாருக்காக?",
+  "mobile.owner": "உரிமையாளர்",
+  "mobile.ownerHint": "இந்த ஃபோனிலேயே பில் போடுங்கள். சர்வர் தேவையில்லை.",
+  "mobile.staff": "ஊழியர்",
+  "mobile.staffHint": "உங்கள் உணவகத்துடன் இணையுங்கள்.",
+  "mobile.country": "நாடு"
 }

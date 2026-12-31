@@ -1,6 +1,5 @@
 {
   "order.serviceCharge": "서비스 요금",
-  "signup.title": "레스토랑을 설정하세요",
   "signup.restaurant": "레스토랑 이름",
   "signup.branch": "첫 번째 지점 이름",
   "signup.owner": "이름",
@@ -12,8 +11,6 @@
   "signup.creating": "계정을 만드는 중…",
   "signup.create": "계정 만들기",
   "signup.haveAccount": "이미 계정이 있으신가요?",
-  "signup.regional": "지역 설정",
-  "signup.regionalHint": "레스토랑과 첫 지점에 맞춰 추천한 설정을 확인하세요. 나중에 설정에서 바꿀 수 있어요.",
   "signup.country": "지점 국가",
   "signup.chooseCountry": "국가 선택",
   "signup.currency": "레스토랑 통화",
@@ -489,5 +486,21 @@
   "order.back": "뒤로",
   "order.close": "닫기",
   "order.done": "완료",
-  "{table} requested to pay with {method}.": "{table} 테이블이 {method}(으)로 결제를 요청했습니다."
+  "{table} requested to pay with {method}.": "{table} 테이블이 {method}(으)로 결제를 요청했습니다.",
+  "signup.who": "누가 사용하나요?",
+  "signup.type.RESTAURANT": "레스토랑 또는 카페",
+  "signup.type.BAR": "바 또는 펍",
+  "signup.type.RESTAURANT_BAR": "바가 있는 레스토랑",
+  "signup.place": "매장 정보",
+  "signup.you": "로그인 정보",
+  "signup.next": "계속",
+  "signup.back": "뒤로",
+  "signup.change": "변경",
+  "signup.step": "{n}/3단계",
+  "mobile.who": "이 휴대폰은 누가 사용하나요?",
+  "mobile.owner": "사장님",
+  "mobile.ownerHint": "이 휴대폰에서 계산하세요. 서버가 필요 없습니다.",
+  "mobile.staff": "직원",
+  "mobile.staffHint": "매장 서버에 연결하세요.",
+  "mobile.country": "국가"
 }

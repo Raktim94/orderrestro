@@ -354,3 +354,7 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Large headings: tight tracking, Latin-style scripts only. */
+.display-title { letter-spacing: -0.04em; }
+.display-title:is(:lang(ar), :lang(ur), :lang(hi), :lang(mr), :lang(bn), :lang(ta), :lang(te), :lang(ja), :lang(ko), :lang(zh)) { letter-spacing: normal; }

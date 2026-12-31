@@ -1,6 +1,5 @@
 {
   "order.serviceCharge": "サービス料金",
-  "signup.title": "レストランを設定しましょう",
   "signup.restaurant": "レストラン名",
   "signup.branch": "最初の店舗名",
   "signup.owner": "お名前",
@@ -12,8 +11,6 @@
   "signup.creating": "アカウントを作成しています…",
   "signup.create": "アカウントを作成",
   "signup.haveAccount": "すでにアカウントをお持ちですか？",
-  "signup.regional": "地域設定",
-  "signup.regionalHint": "レストランと最初の店舗に合わせた推奨設定をご確認ください。あとから「設定」で変更できます。",
   "signup.country": "店舗の国",
   "signup.chooseCountry": "国を選択",
   "signup.currency": "レストランの通貨",
@@ -489,5 +486,21 @@
   "order.back": "戻る",
   "order.close": "閉じる",
   "order.done": "完了",
-  "{table} requested to pay with {method}.": "{table} が {method} での支払いを希望しています。"
+  "{table} requested to pay with {method}.": "{table} が {method} での支払いを希望しています。",
+  "signup.who": "どなた向けですか？",
+  "signup.type.RESTAURANT": "レストラン・カフェ",
+  "signup.type.BAR": "バー・パブ",
+  "signup.type.RESTAURANT_BAR": "バー併設レストラン",
+  "signup.place": "お店の情報",
+  "signup.you": "ログイン情報",
+  "signup.next": "次へ",
+  "signup.back": "戻る",
+  "signup.change": "変更",
+  "signup.step": "ステップ {n}/3",
+  "mobile.who": "このスマホは誰が使いますか？",
+  "mobile.owner": "オーナー",
+  "mobile.ownerHint": "このスマホで会計。サーバー不要。",
+  "mobile.staff": "スタッフ",
+  "mobile.staffHint": "お店のサーバーに接続します。",
+  "mobile.country": "国"
 }

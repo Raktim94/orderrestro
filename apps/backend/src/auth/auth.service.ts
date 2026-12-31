@@ -285,6 +285,7 @@ export class AuthService {
         data: {
           restaurantId: restaurant.id,
           name: dto.branchName,
+          businessType: dto.businessType,
           country: region?.country,
           taxRegime: region?.taxRegime,
           taxMode: region && TAX_REGIME_PRESETS[region.taxRegime].defaultMode,

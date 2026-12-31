@@ -1,6 +1,5 @@
 {
   "order.serviceCharge": "Biaya layanan",
-  "signup.title": "Siapkan restoran Anda",
   "signup.restaurant": "Nama restoran",
   "signup.branch": "Nama cabang pertama",
   "signup.owner": "Nama Anda",
@@ -12,8 +11,6 @@
   "signup.creating": "Membuat akun Anda…",
   "signup.create": "Buat akun",
   "signup.haveAccount": "Sudah punya akun?",
-  "signup.regional": "Pengaturan regional",
-  "signup.regionalHint": "Periksa saran pengaturan untuk restoran dan cabang pertama Anda. Anda dapat mengubahnya nanti di Pengaturan.",
   "signup.country": "Negara cabang",
   "signup.chooseCountry": "Pilih negara",
   "signup.currency": "Mata uang restoran",
@@ -489,5 +486,21 @@
   "order.back": "Kembali",
   "order.close": "Tutup",
   "order.done": "Selesai",
-  "{table} requested to pay with {method}.": "{table} meminta membayar dengan {method}."
+  "{table} requested to pay with {method}.": "{table} meminta membayar dengan {method}.",
+  "signup.who": "Untuk siapa ini?",
+  "signup.type.RESTAURANT": "Restoran atau kafe",
+  "signup.type.BAR": "Bar atau pub",
+  "signup.type.RESTAURANT_BAR": "Restoran dengan bar",
+  "signup.place": "Tempat Anda",
+  "signup.you": "Akun masuk Anda",
+  "signup.next": "Lanjutkan",
+  "signup.back": "Kembali",
+  "signup.change": "Ubah",
+  "signup.step": "Langkah {n} dari 3",
+  "mobile.who": "Ponsel ini untuk siapa?",
+  "mobile.owner": "Pemilik",
+  "mobile.ownerHint": "Buat tagihan di ponsel ini. Tanpa server.",
+  "mobile.staff": "Staf",
+  "mobile.staffHint": "Gabung dengan restoran Anda.",
+  "mobile.country": "Negara"
 }

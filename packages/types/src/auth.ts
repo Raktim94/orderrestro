@@ -28,6 +28,7 @@ export const registerSchema = z.object({
   email: z.string().email(),
   password: z.string().min(8),
   regionalSettings: regionalSettingsSchema.optional(),
+  businessType: z.enum(["RESTAURANT", "BAR", "RESTAURANT_BAR"]).optional(),
   // First-run only: the token the server operator can read on the server.
   setupToken: z.string().trim().max(200).optional(),
 });

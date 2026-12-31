@@ -1,6 +1,5 @@
 {
   "order.serviceCharge": "Service charge",
-  "signup.title": "Set up your restaurant",
   "signup.restaurant": "Restaurant name",
   "signup.branch": "First branch name",
   "signup.owner": "Your name",
@@ -12,8 +11,6 @@
   "signup.creating": "Creating your account…",
   "signup.create": "Create account",
   "signup.haveAccount": "Already have an account?",
-  "signup.regional": "Regional settings",
-  "signup.regionalHint": "Review the suggestions for your restaurant and first branch. You can change them later in Settings.",
   "signup.country": "Branch country",
   "signup.chooseCountry": "Choose a country",
   "signup.currency": "Restaurant currency",
@@ -489,5 +486,21 @@
   "order.back": "Back",
   "order.close": "Close",
   "order.done": "Done",
-  "{table} requested to pay with {method}.": "{table} requested to pay with {method}."
+  "{table} requested to pay with {method}.": "{table} requested to pay with {method}.",
+  "signup.who": "Who is this for?",
+  "signup.type.RESTAURANT": "Restaurant or café",
+  "signup.type.BAR": "Bar or pub",
+  "signup.type.RESTAURANT_BAR": "Restaurant with a bar",
+  "signup.place": "Your place",
+  "signup.you": "Your sign-in",
+  "signup.next": "Continue",
+  "signup.back": "Back",
+  "signup.change": "Change",
+  "signup.step": "Step {n} of 3",
+  "mobile.who": "Who is this phone for?",
+  "mobile.owner": "Owner",
+  "mobile.ownerHint": "Bill on this phone. No server needed.",
+  "mobile.staff": "Staff",
+  "mobile.staffHint": "Join your restaurant.",
+  "mobile.country": "Country"
 }

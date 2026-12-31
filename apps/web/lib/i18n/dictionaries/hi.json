@@ -1,6 +1,5 @@
 {
   "order.serviceCharge": "सेवा शुल्क",
-  "signup.title": "अपना रेस्तरां सेट अप करें",
   "signup.restaurant": "रेस्तरां का नाम",
   "signup.branch": "पहली शाखा का नाम",
   "signup.owner": "आपका नाम",
@@ -12,8 +11,6 @@
   "signup.creating": "आपका खाता बनाया जा रहा है…",
   "signup.create": "खाता बनाएँ",
   "signup.haveAccount": "पहले से खाता है?",
-  "signup.regional": "क्षेत्रीय सेटिंग",
-  "signup.regionalHint": "अपने रेस्तरां और पहली शाखा के लिए सुझाई गई सेटिंग देख लें। इन्हें आप बाद में सेटिंग में बदल सकते हैं।",
   "signup.country": "शाखा का देश",
   "signup.chooseCountry": "देश चुनें",
   "signup.currency": "रेस्तरां की मुद्रा",
@@ -489,5 +486,21 @@
   "order.back": "वापस",
   "order.close": "बंद करें",
   "order.done": "हो गया",
-  "{table} requested to pay with {method}.": "{table} ने {method} से भुगतान करने का अनुरोध किया है।"
+  "{table} requested to pay with {method}.": "{table} ने {method} से भुगतान करने का अनुरोध किया है।",
+  "signup.who": "यह किसके लिए है?",
+  "signup.type.RESTAURANT": "रेस्तराँ या कैफ़े",
+  "signup.type.BAR": "बार या पब",
+  "signup.type.RESTAURANT_BAR": "बार वाला रेस्तराँ",
+  "signup.place": "आपका प्रतिष्ठान",
+  "signup.you": "आपका साइन-इन",
+  "signup.next": "आगे बढ़ें",
+  "signup.back": "वापस",
+  "signup.change": "बदलें",
+  "signup.step": "चरण {n}/3",
+  "mobile.who": "यह फ़ोन किसके लिए है?",
+  "mobile.owner": "मालिक",
+  "mobile.ownerHint": "इसी फ़ोन पर बिल बनाएँ। सर्वर की ज़रूरत नहीं।",
+  "mobile.staff": "स्टाफ़",
+  "mobile.staffHint": "अपने रेस्तराँ से जुड़ें।",
+  "mobile.country": "देश"
 }

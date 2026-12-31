@@ -1,6 +1,5 @@
 {
   "order.serviceCharge": "Сервисный сбор",
-  "signup.title": "Настройте свой ресторан",
   "signup.restaurant": "Название ресторана",
   "signup.branch": "Название первого филиала",
   "signup.owner": "Ваше имя",
@@ -12,8 +11,6 @@
   "signup.creating": "Создаём аккаунт…",
   "signup.create": "Создать аккаунт",
   "signup.haveAccount": "Уже есть аккаунт?",
-  "signup.regional": "Региональные настройки",
-  "signup.regionalHint": "Проверьте рекомендуемые настройки для ресторана и первого филиала. Позже их можно изменить в разделе «Настройки».",
   "signup.country": "Страна филиала",
   "signup.chooseCountry": "Выберите страну",
   "signup.currency": "Валюта ресторана",
@@ -489,5 +486,21 @@
   "order.back": "Назад",
   "order.close": "Закрыть",
   "order.done": "Готово",
-  "{table} requested to pay with {method}.": "{table} просит оплатить через {method}."
+  "{table} requested to pay with {method}.": "{table} просит оплатить через {method}.",
+  "signup.who": "Для кого это?",
+  "signup.type.RESTAURANT": "Ресторан или кафе",
+  "signup.type.BAR": "Бар или паб",
+  "signup.type.RESTAURANT_BAR": "Ресторан с баром",
+  "signup.place": "Ваше заведение",
+  "signup.you": "Ваш вход",
+  "signup.next": "Продолжить",
+  "signup.back": "Назад",
+  "signup.change": "Изменить",
+  "signup.step": "Шаг {n} из 3",
+  "mobile.who": "Для кого этот телефон?",
+  "mobile.owner": "Владелец",
+  "mobile.ownerHint": "Счета на этом телефоне. Без сервера.",
+  "mobile.staff": "Сотрудник",
+  "mobile.staffHint": "Подключитесь к своему ресторану.",
+  "mobile.country": "Страна"
 }

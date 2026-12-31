@@ -1,6 +1,5 @@
 {
   "order.serviceCharge": "服务费",
-  "signup.title": "设置您的餐厅",
   "signup.restaurant": "餐厅名称",
   "signup.branch": "第一家门店名称",
   "signup.owner": "您的姓名",
@@ -12,8 +11,6 @@
   "signup.creating": "正在创建账户…",
   "signup.create": "创建账户",
   "signup.haveAccount": "已有账户？",
-  "signup.regional": "地区设置",
-  "signup.regionalHint": "请查看为您的餐厅和第一家门店推荐的设置，之后可以随时在“设置”中修改。",
   "signup.country": "门店所在国家/地区",
   "signup.chooseCountry": "选择国家/地区",
   "signup.currency": "餐厅币种",
@@ -489,5 +486,21 @@
   "order.back": "返回",
   "order.close": "关闭",
   "order.done": "完成",
-  "{table} requested to pay with {method}.": "{table} 请求使用 {method} 付款。"
+  "{table} requested to pay with {method}.": "{table} 请求使用 {method} 付款。",
+  "signup.who": "这是给谁用的？",
+  "signup.type.RESTAURANT": "餐厅或咖啡馆",
+  "signup.type.BAR": "酒吧",
+  "signup.type.RESTAURANT_BAR": "带吧台的餐厅",
+  "signup.place": "您的门店",
+  "signup.you": "您的登录信息",
+  "signup.next": "继续",
+  "signup.back": "返回",
+  "signup.change": "更改",
+  "signup.step": "第 {n} 步，共 3 步",
+  "mobile.who": "这部手机给谁用？",
+  "mobile.owner": "店主",
+  "mobile.ownerHint": "用这部手机收银，无需服务器。",
+  "mobile.staff": "员工",
+  "mobile.staffHint": "连接到您的餐厅。",
+  "mobile.country": "国家/地区"
 }

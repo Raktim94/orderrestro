@@ -1,6 +1,5 @@
 {
   "order.serviceCharge": "సేవా రుసుము",
-  "signup.title": "మీ రెస్టారెంట్‌ను సెటప్ చేయండి",
   "signup.restaurant": "రెస్టారెంట్ పేరు",
   "signup.branch": "మొదటి బ్రాంచ్ పేరు",
   "signup.owner": "మీ పేరు",
@@ -12,8 +11,6 @@
   "signup.creating": "మీ ఖాతా సృష్టించబడుతోంది…",
   "signup.create": "ఖాతా సృష్టించండి",
   "signup.haveAccount": "ఇప్పటికే ఖాతా ఉందా?",
-  "signup.regional": "ప్రాంతీయ సెట్టింగ్‌లు",
-  "signup.regionalHint": "మీ రెస్టారెంట్ మరియు మొదటి బ్రాంచ్ కోసం సూచించిన సెట్టింగ్‌లను చూడండి. వీటిని తర్వాత సెట్టింగ్‌లలో మార్చుకోవచ్చు.",
   "signup.country": "బ్రాంచ్ దేశం",
   "signup.chooseCountry": "దేశాన్ని ఎంచుకోండి",
   "signup.currency": "రెస్టారెంట్ కరెన్సీ",
@@ -489,5 +486,21 @@
   "order.back": "వెనుకకు",
   "order.close": "మూసివేయి",
   "order.done": "పూర్తయింది",
-  "{table} requested to pay with {method}.": "{table} {method} తో చెల్లించాలని అభ్యర్థించింది."
+  "{table} requested to pay with {method}.": "{table} {method} తో చెల్లించాలని అభ్యర్థించింది.",
+  "signup.who": "ఇది ఎవరి కోసం?",
+  "signup.type.RESTAURANT": "రెస్టారెంట్ లేదా కేఫ్",
+  "signup.type.BAR": "బార్ లేదా పబ్",
+  "signup.type.RESTAURANT_BAR": "బార్ ఉన్న రెస్టారెంట్",
+  "signup.place": "మీ వ్యాపారం",
+  "signup.you": "మీ సైన్-ఇన్",
+  "signup.next": "కొనసాగించు",
+  "signup.back": "వెనుకకు",
+  "signup.change": "మార్చు",
+  "signup.step": "దశ {n}/3",
+  "mobile.who": "ఈ ఫోన్ ఎవరి కోసం?",
+  "mobile.owner": "యజమాని",
+  "mobile.ownerHint": "ఈ ఫోన్‌లోనే బిల్లు చేయండి. సర్వర్ అవసరం లేదు.",
+  "mobile.staff": "సిబ్బంది",
+  "mobile.staffHint": "మీ రెస్టారెంట్‌కు కనెక్ట్ అవ్వండి.",
+  "mobile.country": "దేశం"
 }

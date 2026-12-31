@@ -1,6 +1,5 @@
 {
   "order.serviceCharge": "সার্ভিস চার্জ",
-  "signup.title": "আপনার রেস্তোরাঁ সেট আপ করুন",
   "signup.restaurant": "রেস্তোরাঁর নাম",
   "signup.branch": "প্রথম শাখার নাম",
   "signup.owner": "আপনার নাম",
@@ -12,8 +11,6 @@
   "signup.creating": "আপনার অ্যাকাউন্ট তৈরি হচ্ছে…",
   "signup.create": "অ্যাকাউন্ট তৈরি করুন",
   "signup.haveAccount": "আগে থেকেই অ্যাকাউন্ট আছে?",
-  "signup.regional": "আঞ্চলিক সেটিংস",
-  "signup.regionalHint": "আপনার রেস্তোরাঁ ও প্রথম শাখার জন্য প্রস্তাবিত সেটিংস দেখে নিন। এগুলো পরে সেটিংসে গিয়ে বদলাতে পারবেন।",
   "signup.country": "শাখার দেশ",
   "signup.chooseCountry": "একটি দেশ বেছে নিন",
   "signup.currency": "রেস্তোরাঁর মুদ্রা",
@@ -489,5 +486,21 @@
   "order.back": "পিছনে",
   "order.close": "বন্ধ করুন",
   "order.done": "সম্পন্ন",
-  "{table} requested to pay with {method}.": "{table} {method} দিয়ে পরিশোধ করতে চেয়েছে।"
+  "{table} requested to pay with {method}.": "{table} {method} দিয়ে পরিশোধ করতে চেয়েছে।",
+  "signup.who": "এটি কার জন্য?",
+  "signup.type.RESTAURANT": "রেস্তোরাঁ বা ক্যাফে",
+  "signup.type.BAR": "বার বা পাব",
+  "signup.type.RESTAURANT_BAR": "বার সহ রেস্তোরাঁ",
+  "signup.place": "আপনার প্রতিষ্ঠান",
+  "signup.you": "আপনার সাইন-ইন",
+  "signup.next": "এগিয়ে যান",
+  "signup.back": "পিছনে",
+  "signup.change": "পরিবর্তন",
+  "signup.step": "ধাপ {n}/3",
+  "mobile.who": "এই ফোনটি কার জন্য?",
+  "mobile.owner": "মালিক",
+  "mobile.ownerHint": "এই ফোনেই বিল করুন। সার্ভার লাগবে না।",
+  "mobile.staff": "কর্মী",
+  "mobile.staffHint": "আপনার রেস্তোরাঁয় যোগ দিন।",
+  "mobile.country": "দেশ"
 }

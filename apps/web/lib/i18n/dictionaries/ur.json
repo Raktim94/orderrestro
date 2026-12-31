@@ -1,6 +1,5 @@
 {
   "order.serviceCharge": "سروس چارج",
-  "signup.title": "اپنا ریستوران سیٹ اپ کریں",
   "signup.restaurant": "ریستوران کا نام",
   "signup.branch": "پہلی برانچ کا نام",
   "signup.owner": "آپ کا نام",
@@ -12,8 +11,6 @@
   "signup.creating": "آپ کا اکاؤنٹ بنایا جا رہا ہے…",
   "signup.create": "اکاؤنٹ بنائیں",
   "signup.haveAccount": "پہلے سے اکاؤنٹ ہے؟",
-  "signup.regional": "علاقائی سیٹنگز",
-  "signup.regionalHint": "اپنے ریستوران اور پہلی برانچ کے لیے تجویز کردہ سیٹنگز دیکھ لیں۔ آپ انہیں بعد میں سیٹنگز میں بدل سکتے ہیں۔",
   "signup.country": "برانچ کا ملک",
   "signup.chooseCountry": "ملک منتخب کریں",
   "signup.currency": "ریستوران کی کرنسی",
@@ -489,5 +486,21 @@
   "order.back": "واپس",
   "order.close": "بند کریں",
   "order.done": "مکمل",
-  "{table} requested to pay with {method}.": "{table} نے {method} سے ادائیگی کی درخواست کی ہے۔"
+  "{table} requested to pay with {method}.": "{table} نے {method} سے ادائیگی کی درخواست کی ہے۔",
+  "signup.who": "یہ کس کے لیے ہے؟",
+  "signup.type.RESTAURANT": "ریستوران یا کیفے",
+  "signup.type.BAR": "بار یا پب",
+  "signup.type.RESTAURANT_BAR": "بار والا ریستوران",
+  "signup.place": "آپ کا ادارہ",
+  "signup.you": "آپ کا سائن اِن",
+  "signup.next": "جاری رکھیں",
+  "signup.back": "واپس",
+  "signup.change": "تبدیل کریں",
+  "signup.step": "مرحلہ {n}/3",
+  "mobile.who": "یہ فون کس کے لیے ہے؟",
+  "mobile.owner": "مالک",
+  "mobile.ownerHint": "اسی فون پر بل بنائیں۔ سرور کی ضرورت نہیں۔",
+  "mobile.staff": "عملہ",
+  "mobile.staffHint": "اپنے ریستوران سے جڑیں۔",
+  "mobile.country": "ملک"
 }

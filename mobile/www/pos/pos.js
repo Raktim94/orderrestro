@@ -7,7 +7,7 @@ import { dayOf, daysAgo, storedZone, today } from './lib/calendar.js';
 import { currencyCode, formatMoney, saleCurrency, supportsUpi } from './lib/money.js';
 import { setupLanguage, setupText } from './lib/setup-language.js';
 import { menuMatchLocale, menuMatchText, menuMismatchReason, menuMatchSummary } from './lib/menu-match-i18n.js';
-import { suggestCurrency, suggestRegion } from './lib/region-currency.js';
+import { suggestCurrency, suggestRegion, dialCode, DIAL_REGIONS } from './lib/region-currency.js';
 import { escposReceipt, htmlReceipt, toBase64 } from './lib/receipt.js';
 import { completeCheckout, events, reservations, expenses, kots, kv, newId, nextKotNumber, nextLocalNumber, nextOrderNumber, orders, readEverything, refunds, replaceEverything, sales, saveKotWithOrder, savePendingSale, shifts } from './lib/store.js';
 import { startTranslating, tr } from './lib/translate.js';
@@ -653,16 +653,39 @@ async function renderLogin(message) {
 
 
 // ------------------------------------------------- on this phone (no server) ---
+const phoneLanguage = () => navigator.languages?.[0] || 'en';
+function displayNames(type) {
+  try { return new Intl.DisplayNames([phoneLanguage()], { type }); } catch { return null; }
+}
+/** Every country a phone can name, as "🇮🇳 India (+91)", in the phone's language. */
+function countryChoices(chosen) {
+  const names = displayNames('region');
+  const flag = (code) => String.fromCodePoint(...[...code].map((c) => 0x1f1a5 + c.charCodeAt(0)));
+  return [...new Set([...DIAL_REGIONS, chosen].filter(Boolean))]
+    .map((code) => ({ code, name: names?.of(code) || code }))
+    .sort((a, b) => a.name.localeCompare(b.name, phoneLanguage()))
+    .map(({ code, name }) => `<option value="${esc(code)}" ${code === chosen ? 'selected' : ''}>${flag(code)} ${esc(name)} ${dialCode(code)}</option>`)
+    .join('');
+}
+/** A value already saved stays selectable even if this WebView's list spells it differently. */
+function choices(values, chosen, label = (v) => v) {
+  return (chosen && !values.includes(chosen) ? [chosen, ...values] : values)
+    .map((v) => `<option value="${esc(v)}" ${v === chosen ? 'selected' : ''}>${esc(label(v))}</option>`)
+    .join('');
+}
+const regionSummary = (currency, timezone) => [currency, timezone.replaceAll('_', ' ')].filter(Boolean).join(' · ');
+
 function regionFields({ country, currency, timezone, upiVpa }) {
-  const options = (values) => values.map((v) => `<option value="${esc(v)}"></option>`).join('');
-  return `<label for="region-country">${setupText('Country code')}</label>
-    <input id="region-country" maxlength="2" autocapitalize="characters" placeholder="${setupText('e.g. BR')}" value="${esc(country)}">
-    <label for="region-currency">${setupText('Currency')}</label>
-    <input id="region-currency" maxlength="3" list="currencies" autocapitalize="characters" placeholder="${setupText('e.g. BRL')}" value="${esc(currency)}">
-    <datalist id="currencies">${options(Intl.supportedValuesOf?.('currency') || [])}</datalist>
-    <label for="region-timezone">${setupText('Time zone')}</label>
-    <input id="region-timezone" list="timezones" autocapitalize="none" placeholder="${setupText('e.g. America/Sao_Paulo')}" value="${esc(timezone)}">
-    <datalist id="timezones">${options(['UTC', ...(Intl.supportedValuesOf?.('timeZone') || [])])}</datalist>
+  const currencyName = displayNames('currency');
+  return `<label for="region-country">${setupText('Country')}</label>
+    <select id="region-country"><option value="">${setupText('Choose a country')}</option>${countryChoices(country)}</select>
+    <details class="region" ${currency && timezone ? '' : 'open'}>
+      <summary><span id="region-summary">${esc(regionSummary(currency, timezone))}</span> <b>${setupText('Change')}</b></summary>
+      <label for="region-currency">${setupText('Currency')}</label>
+      <select id="region-currency"><option value=""></option>${choices(Intl.supportedValuesOf?.('currency') || [], currency, (c) => `${c} · ${currencyName?.of(c) || c}`)}</select>
+      <label for="region-timezone">${setupText('Time zone')}</label>
+      <select id="region-timezone">${choices(['UTC', ...(Intl.supportedValuesOf?.('timeZone') || [])], timezone, (z) => z.replaceAll('_', ' '))}</select>
+    </details>
     <div id="region-upi" ${supportsUpi(currency) ? '' : 'hidden'}>
       <label for="u">${setupText('UPI id')} <span class="mute">${setupText('(optional, for Scan to pay)')}</span></label>
       <input id="u" autocapitalize="none" placeholder="${setupText('name@bank')}" value="${esc(upiVpa)}">
@@ -671,12 +694,16 @@ function regionFields({ country, currency, timezone, upiVpa }) {
 
 function bindRegionFields() {
   const currency = $('region-currency');
-  const showUpi = () => { $('region-upi').hidden = !supportsUpi(currency.value); };
-  $('region-country').onchange = (event) => {
-    currency.value = suggestCurrency(event.target.value.trim().toUpperCase());
-    showUpi();
+  const show = () => {
+    $('region-upi').hidden = !supportsUpi(currency.value);
+    $('region-summary').textContent = regionSummary(currency.value, $('region-timezone').value);
   };
-  currency.oninput = showUpi;
+  $('region-country').onchange = (event) => {
+    currency.value = suggestCurrency(event.target.value);
+    show();
+  };
+  currency.onchange = show;
+  $('region-timezone').onchange = show;
 }
 
 function readRegionFields() {
@@ -684,33 +711,59 @@ function readRegionFields() {
     timezone: $('region-timezone').value, upiVpa: $('u').value };
 }
 
-function renderSetup(message, v = {}) {
+function renderSetup(message, v = {}, step = 1) {
   const country = suggestRegion(navigator.languages);
   const region = { country, currency: suggestCurrency(country), timezone: Intl.DateTimeFormat().resolvedOptions().timeZone, ...v };
   $('app').innerHTML = `
-  <form class="login" id="sf" lang="${setupLanguage}" novalidate>
-    <img src="../assets/logo.png" alt="">
-    <h1 class="center">${setupText('Create your account')}</h1>
-    <p class="mute center">${setupText('No server needed. Your menu and sales stay on this phone. You can connect a restaurant server later and your sales will be sent to it.')}</p>
+  <form class="login onboard" id="sf" lang="${setupLanguage}" novalidate>
+    <div class="dots" aria-hidden="true"><i class="on"></i><i></i></div>
+    <img class="art" src="../assets/onboarding/till.svg" alt="">
     ${message ? `<div class="note bad" role="alert">${esc(setupText(message))}</div>` : ''}
-    <label for="n">${setupText('Your name')}</label>
-    <input id="n" autocomplete="name" value="${esc(v.name)}">
-    <label for="e">Email <span class="mute">${setupText('(optional)')}</span></label>
-    <input id="e" type="email" autocomplete="email" autocapitalize="none" value="${esc(v.email)}">
-    <label for="r">${setupText('Restaurant or shop name')}</label>
-    <input id="r" value="${esc(v.restaurant)}">
-    ${regionFields(region)}
-    <label for="p">Password <span class="mute">${setupText('(at least 6 characters)')}</span></label>
-    <input id="p" type="password" autocomplete="new-password">
-    <button class="btn block mt" id="go" type="submit">${setupText('Create account and start')}</button>
-    <p class="center mt"><a href="#" id="back" class="mute">${setupText('I already have a server')}</a></p>
-    <p class="center"><a href="#" id="from-backup" class="mute">Restore from a backup</a></p>
+    <div id="step1">
+      <h1 class="center">${setupText('Your place')}</h1>
+      <label for="r">${setupText('Restaurant or shop name')}</label>
+      <input id="r" autocomplete="organization" value="${esc(v.restaurant)}">
+      ${regionFields(region)}
+      <button class="btn block mt" id="next" type="button">${setupText('Continue')}</button>
+      <p class="center mt"><a href="#" id="back" class="mute">${setupText('I already have a server')}</a></p>
+      <p class="center"><a href="#" id="from-backup" class="mute">${setupText('Restore from a backup')}</a></p>
+    </div>
+    <div id="step2" hidden>
+      <h1 class="center">${setupText('Create your account')}</h1>
+      <label for="n">${setupText('Your name')}</label>
+      <input id="n" autocomplete="name" value="${esc(v.name)}">
+      <label for="p">Password <span class="mute">${setupText('(at least 6 characters)')}</span></label>
+      <input id="p" type="password" autocomplete="new-password">
+      <label for="e">Email <span class="mute">${setupText('(optional)')}</span></label>
+      <input id="e" type="email" autocomplete="email" autocapitalize="none" value="${esc(v.email)}">
+      <button class="btn block mt" id="go" type="submit">${setupText('Create account and start')}</button>
+      <p class="center mt"><a href="#" id="prev" class="mute">${setupText('Back')}</a></p>
+    </div>
   </form>`;
+  const show = (n) => {
+    step = n;
+    $('step1').hidden = n !== 1;
+    $('step2').hidden = n !== 2;
+    document.querySelectorAll('.dots i').forEach((dot, i) => dot.classList.toggle('on', i < n));
+    window.scrollTo(0, 0);
+  };
+  const next = () => {
+    // The first step's answers are checked here, not after the whole form.
+    const missing = !$('r').value.trim() ? ['r', 'Enter the name of your restaurant or shop.']
+      : !$('region-country').value ? ['region-country', 'Choose a country'] : null;
+    if (!missing) return show(2);
+    toast(setupText(missing[1]), 4000);
+    $(missing[0]).focus();
+  };
+  $('next').onclick = next;
+  $('prev').onclick = (e) => (e.preventDefault(), show(1));
   $('back').onclick = (e) => (e.preventDefault(), renderLogin());
   bindRegionFields();
   $('from-backup').onclick = (e) => (e.preventDefault(), renderRestoreSetup());
+  show(step);
   $('sf').onsubmit = async (ev) => {
     ev.preventDefault();
+    if (step === 1) return next();
     const vals = { name: $('n').value, email: $('e').value, restaurant: $('r').value, ...readRegionFields() };
     try {
       S.snap = await createLocalAccount({ ...vals, password: $('p').value });
@@ -721,7 +774,7 @@ function renderSetup(message, v = {}) {
       S.note = null;
       render();
     } catch (e) {
-      renderSetup(e.message, vals);
+      renderSetup(e.message, vals, 2);
     }
   };
 }

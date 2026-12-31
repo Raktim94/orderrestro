@@ -74,8 +74,10 @@ try {
       console.log(`${locale}/${name}: ${text.includes(want) ? 'localized' : 'UNTRANSLATED'}`);
     };
     await page.goto(web + '/signup');
+    await page.locator('button:has(img[src$="restaurant.svg"])').click();
     await page.locator('#restaurantName').fill('Harbour Kitchen');
-    await page.locator('#branchName').fill('Main Branch');
+    await page.locator('#country').selectOption('IT');
+    await page.locator('button[type="submit"]').click();
     await page.locator('#ownerName').fill('Alex');
     await page.locator('#email').fill('alex@example.test');
     await page.locator('#password').fill('Test-password-123');

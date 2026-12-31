@@ -1,6 +1,5 @@
 {
   "order.serviceCharge": "Χρέωση υπηρεσίας",
-  "signup.title": "Ρυθμίστε το εστιατόριό σας",
   "signup.restaurant": "Όνομα εστιατορίου",
   "signup.branch": "Όνομα πρώτου καταστήματος",
   "signup.owner": "Το όνομά σας",
@@ -12,8 +11,6 @@
   "signup.creating": "Δημιουργία του λογαριασμού σας…",
   "signup.create": "Δημιουργία λογαριασμού",
   "signup.haveAccount": "Έχετε ήδη λογαριασμό;",
-  "signup.regional": "Τοπικές ρυθμίσεις",
-  "signup.regionalHint": "Ελέγξτε τις προτάσεις για το εστιατόριο και το πρώτο σας κατάστημα. Μπορείτε να τις αλλάξετε αργότερα στις Ρυθμίσεις.",
   "signup.country": "Χώρα καταστήματος",
   "signup.chooseCountry": "Επιλέξτε χώρα",
   "signup.currency": "Νόμισμα εστιατορίου",
@@ -489,5 +486,21 @@
   "order.back": "Πίσω",
   "order.close": "Κλείσιμο",
   "order.done": "Τέλος",
-  "{table} requested to pay with {method}.": "Το {table} ζήτησε να πληρώσει με {method}."
+  "{table} requested to pay with {method}.": "Το {table} ζήτησε να πληρώσει με {method}.",
+  "signup.who": "Για ποιον είναι;",
+  "signup.type.RESTAURANT": "Εστιατόριο ή καφέ",
+  "signup.type.BAR": "Μπαρ ή παμπ",
+  "signup.type.RESTAURANT_BAR": "Εστιατόριο με μπαρ",
+  "signup.place": "Ο χώρος σας",
+  "signup.you": "Η σύνδεσή σας",
+  "signup.next": "Συνέχεια",
+  "signup.back": "Πίσω",
+  "signup.change": "Αλλαγή",
+  "signup.step": "Βήμα {n} από 3",
+  "mobile.who": "Για ποιον είναι αυτό το τηλέφωνο;",
+  "mobile.owner": "Ιδιοκτήτης",
+  "mobile.ownerHint": "Τιμολόγηση σε αυτό το τηλέφωνο. Χωρίς διακομιστή.",
+  "mobile.staff": "Προσωπικό",
+  "mobile.staffHint": "Συνδεθείτε με το εστιατόριό σας.",
+  "mobile.country": "Χώρα"
 }

@@ -3,6 +3,13 @@ export const setupLanguage = /^it(?:-|$)/i.test(navigator.language) ? 'it' : 'en
 
 const italian = {
   'Create your account': 'Crea il tuo account',
+  'Your place': 'Il tuo locale',
+  'Continue': 'Continua',
+  'Back': 'Indietro',
+  'Country': 'Paese',
+  'Choose a country': 'Scegli un paese',
+  'Change': 'Modifica',
+  'Restore from a backup': 'Ripristina da un backup',
   'No server needed. Your menu and sales stay on this phone. You can connect a restaurant server later and your sales will be sent to it.': 'Menu e vendite restano su questo telefono. Puoi iniziare senza un server e collegarti in seguito a quello del ristorante per inviare le vendite.',
   'Your name': 'Il tuo nome',
   '(optional)': '(facoltativo)',

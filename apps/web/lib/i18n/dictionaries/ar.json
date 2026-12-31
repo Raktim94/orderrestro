@@ -1,6 +1,5 @@
 {
   "order.serviceCharge": "رسوم الخدمة",
-  "signup.title": "إعداد مطعمك",
   "signup.restaurant": "اسم المطعم",
   "signup.branch": "اسم الفرع الأول",
   "signup.owner": "اسمك",
@@ -12,8 +11,6 @@
   "signup.creating": "جارٍ إنشاء حسابك…",
   "signup.create": "إنشاء حساب",
   "signup.haveAccount": "لديك حساب بالفعل؟",
-  "signup.regional": "الإعدادات الإقليمية",
-  "signup.regionalHint": "راجع الإعدادات المقترحة لمطعمك وفرعك الأول. يمكنك تغييرها لاحقًا من الإعدادات.",
   "signup.country": "بلد الفرع",
   "signup.chooseCountry": "اختر بلدًا",
   "signup.currency": "عملة المطعم",
@@ -489,5 +486,21 @@
   "order.back": "رجوع",
   "order.close": "إغلاق",
   "order.done": "تم",
-  "{table} requested to pay with {method}.": "{table} طلبت الدفع باستخدام {method}."
+  "{table} requested to pay with {method}.": "{table} طلبت الدفع باستخدام {method}.",
+  "signup.who": "لمن هذا؟",
+  "signup.type.RESTAURANT": "مطعم أو مقهى",
+  "signup.type.BAR": "بار أو حانة",
+  "signup.type.RESTAURANT_BAR": "مطعم مع بار",
+  "signup.place": "مكانك",
+  "signup.you": "تسجيل دخولك",
+  "signup.next": "متابعة",
+  "signup.back": "رجوع",
+  "signup.change": "تغيير",
+  "signup.step": "الخطوة {n} من 3",
+  "mobile.who": "لمن هذا الهاتف؟",
+  "mobile.owner": "المالك",
+  "mobile.ownerHint": "أصدر الفواتير على هذا الهاتف. لا حاجة إلى خادم.",
+  "mobile.staff": "الموظف",
+  "mobile.staffHint": "انضم إلى مطعمك.",
+  "mobile.country": "البلد"
 }

@@ -1,6 +1,5 @@
 {
   "order.serviceCharge": "Servis ücreti",
-  "signup.title": "Restoranınızı kurun",
   "signup.restaurant": "Restoran adı",
   "signup.branch": "İlk şubenin adı",
   "signup.owner": "Adınız",
@@ -12,8 +11,6 @@
   "signup.creating": "Hesabınız oluşturuluyor…",
   "signup.create": "Hesap oluştur",
   "signup.haveAccount": "Zaten hesabınız var mı?",
-  "signup.regional": "Bölgesel ayarlar",
-  "signup.regionalHint": "Restoranınız ve ilk şubeniz için önerilen ayarları gözden geçirin. Bunları daha sonra Ayarlar'dan değiştirebilirsiniz.",
   "signup.country": "Şubenin ülkesi",
   "signup.chooseCountry": "Ülke seçin",
   "signup.currency": "Restoran para birimi",
@@ -489,5 +486,21 @@
   "order.back": "Geri",
   "order.close": "Kapat",
   "order.done": "Tamam",
-  "{table} requested to pay with {method}.": "{table} masası {method} ile ödemek istiyor."
+  "{table} requested to pay with {method}.": "{table} masası {method} ile ödemek istiyor.",
+  "signup.who": "Bu kimin için?",
+  "signup.type.RESTAURANT": "Restoran veya kafe",
+  "signup.type.BAR": "Bar veya pub",
+  "signup.type.RESTAURANT_BAR": "Barlı restoran",
+  "signup.place": "İşletmeniz",
+  "signup.you": "Girişiniz",
+  "signup.next": "Devam",
+  "signup.back": "Geri",
+  "signup.change": "Değiştir",
+  "signup.step": "Adım {n}/3",
+  "mobile.who": "Bu telefon kimin için?",
+  "mobile.owner": "İşletme sahibi",
+  "mobile.ownerHint": "Bu telefonda adisyon kesin. Sunucu gerekmez.",
+  "mobile.staff": "Personel",
+  "mobile.staffHint": "Restoranınıza bağlanın.",
+  "mobile.country": "Ülke"
 }

@@ -11,30 +11,39 @@
 <main>
   <img class="logo" src="assets/logo.png" alt="" width="72" height="72">
   <section id="connectbox">
-  <h1>How will you use OrderRestro?</h1>
-  <p class="sub">Choose once. You can change it later in the app.</p>
+  <div id="who">
+    <h1>Who is this phone for?</h1>
     <button class="choice" id="pick-offline" type="button">
-    <b>Start on this phone, no server</b>
-    <span>For one till. Add your dishes and bill with no internet. Sales stay on this phone; you can connect a server later.</span>
-  </button>
-  <p class="or">or</p>
-  <h2 class="opt-title">Connect to an existing restaurant server</h2>
-  <p class="hint">For a restaurant that already runs OrderRestro on its own computer. Your manager has the address.</p>
+      <img src="assets/onboarding/till.svg" alt="" width="240" height="180">
+      <b>Owner</b>
+      <span>Bill on this phone. No server needed.</span>
+    </button>
+    <button class="choice" id="pick-server" type="button">
+      <img src="assets/onboarding/staff.svg" alt="" width="240" height="180">
+      <b>Staff</b>
+      <span>Join your restaurant.</span>
+    </button>
+  </div>
+  <div id="join" class="step" hidden>
+  <button class="back" id="join-back" type="button">Back</button>
+  <img class="art" src="assets/onboarding/staff.svg" alt="" width="240" height="180">
+  <h1 id="join-title" tabindex="-1">Join your restaurant.</h1>
   <form id="f" class="card" novalidate>
-    <label for="local">Local address</label>
-    <input id="local" name="local" inputmode="url" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="192.168.1.20">
-    <p class="hint">The server computer on the restaurant WiFi. Works with no internet.</p>
-    <label for="online" class="gap">Online address <span class="opt">(optional)</span></label>
-    <input id="online" name="online" inputmode="url" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="pos.example.com">
-    <p class="hint">Only if the server has a public https address. The app uses it when you are away from the restaurant, and switches by itself.</p>
-    <button class="btn" id="go" type="submit">Connect</button>
-    <button class="btn ghost" id="scan" type="button" hidden>Scan QR code</button>
+    <button class="btn" id="scan" type="button" hidden>Scan QR code</button>
     <button class="btn ghost" id="find" type="button" hidden>Find on this WiFi</button>
     <div id="found" class="recent" hidden></div>
+    <label for="local">Local address</label>
+    <input id="local" name="local" inputmode="url" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="192.168.1.20">
+    <details class="more" id="more"><summary>Online address <span class="opt">(optional)</span></summary>
+    <label for="online" class="sr">Online address <span class="opt">(optional)</span></label>
+    <input id="online" name="online" inputmode="url" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="pos.example.com">
+    </details>
+    <button class="btn" id="go" type="submit">Connect</button>
     <p id="status" class="msg" role="status" aria-live="polite" hidden></p>
     <p id="msg" class="msg" role="alert" hidden></p>
   </form>
   <div id="recent" class="recent" hidden></div>
+  </div>
   </section>
   <p class="foot"><span id="ver"></span> · <a href="https://orderrestro.nodedr.com/privacy">Privacy</a> · <a href="https://raktimranjit.com/contact">Contact</a></p>
   <a class="by" href="https://raktimranjit.com/" aria-label="Raktim Ranjit"><img src="raktim-ranjit-logo.png" alt="Raktim Ranjit" width="132" height="44"></a>

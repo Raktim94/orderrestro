@@ -228,3 +228,12 @@ input,select,textarea,button{font-family:inherit}
 @media (orientation:landscape) and (max-height:500px){.nav button svg{padding:0 6px}.dish{min-height:72px}}
 .bar{bottom:calc(72px + env(safe-area-inset-bottom))}
 @media (orientation:landscape) and (max-height:500px){.bar{bottom:calc(56px + env(safe-area-inset-bottom))}}
+
+/* First-run setup: a scene, two short steps, big controls. */
+.login.onboard{padding-top:max(1rem,env(safe-area-inset-top))}
+.login img.art{width:100%;max-width:13rem;height:auto;border-radius:0;margin:0 auto .5rem}
+.onboard h1{font-size:2rem;line-height:1.2;letter-spacing:-.04em;text-wrap:balance;margin-bottom:1rem}
+.onboard h1:lang(ar),.onboard h1:lang(ur),.onboard h1:lang(hi),.onboard h1:lang(mr),.onboard h1:lang(bn),.onboard h1:lang(ta),.onboard h1:lang(te),.onboard h1:lang(ja),.onboard h1:lang(ko),.onboard h1:lang(zh){letter-spacing:normal}
+.dots{display:flex;gap:.4rem;width:6rem;margin:0 auto .75rem}.dots i{flex:1;height:4px;border-radius:2px;background:var(--line)}.dots i.on{background:var(--brand)}
+.region summary{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem;min-height:44px;color:var(--mute);cursor:pointer;list-style:none}
+.region summary::-webkit-details-marker{display:none}.region summary b{color:var(--ink);text-decoration:underline;text-underline-offset:4px}

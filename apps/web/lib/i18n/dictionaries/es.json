@@ -1,6 +1,5 @@
 {
   "order.serviceCharge": "Cargo por servicio",
-  "signup.title": "Configura tu restaurante",
   "signup.restaurant": "Nombre del restaurante",
   "signup.branch": "Nombre de la primera sucursal",
   "signup.owner": "Tu nombre",
@@ -12,8 +11,6 @@
   "signup.creating": "Creando tu cuenta…",
   "signup.create": "Crear cuenta",
   "signup.haveAccount": "¿Ya tienes una cuenta?",
-  "signup.regional": "Configuración regional",
-  "signup.regionalHint": "Revisa las sugerencias para el restaurante y la primera sucursal. Puedes cambiarlas después en Configuración.",
   "signup.country": "País de la sucursal",
   "signup.chooseCountry": "Elige un país",
   "signup.currency": "Moneda del restaurante",
@@ -490,5 +487,21 @@
   "order.back": "Atrás",
   "order.close": "Cerrar",
   "order.done": "Hecho",
-  "{table} requested to pay with {method}.": "{table} ha pedido pagar con {method}."
+  "{table} requested to pay with {method}.": "{table} ha pedido pagar con {method}.",
+  "signup.who": "¿Para quién es?",
+  "signup.type.RESTAURANT": "Restaurante o cafetería",
+  "signup.type.BAR": "Bar o pub",
+  "signup.type.RESTAURANT_BAR": "Restaurante con bar",
+  "signup.place": "Tu local",
+  "signup.you": "Tu acceso",
+  "signup.next": "Continuar",
+  "signup.back": "Atrás",
+  "signup.change": "Cambiar",
+  "signup.step": "Paso {n} de 3",
+  "mobile.who": "¿Para quién es este teléfono?",
+  "mobile.owner": "Propietario",
+  "mobile.ownerHint": "Cobra en este teléfono. Sin servidor.",
+  "mobile.staff": "Personal",
+  "mobile.staffHint": "Únete a tu restaurante.",
+  "mobile.country": "País"
 }
