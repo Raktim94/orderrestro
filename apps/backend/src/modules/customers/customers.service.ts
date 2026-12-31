@@ -121,7 +121,9 @@ export class CustomersService {
       orderBy: { createdAt: 'asc' },
       take: 50,
     });
-    const matched = keyed.filter((r) => phonesMatch(r.phone, rawPhone, country));
+    const matched = keyed.filter((r) =>
+      phonesMatch(r.phone, rawPhone, country),
+    );
     if (matched.length > 0) return matched;
     const sweep = await db.customer.findMany({
       where: {
@@ -173,7 +175,9 @@ export class CustomersService {
         take: 50,
         select,
       });
-      let matched = keyed.filter((r) => phonesMatch(r.phone, rawPhone, country));
+      let matched = keyed.filter((r) =>
+        phonesMatch(r.phone, rawPhone, country),
+      );
       if (matched.length === 0) {
         const sweep = await this.prisma.customer.findMany({
           where: {
@@ -287,7 +291,12 @@ export class CustomersService {
         const country = await this.branchCountry(branchId);
         return this.prisma.$transaction(async (tx) => {
           await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${branchId}), hashtext(${key}))`;
-          const existing = await this.phoneMatches(tx, branchId, data.phone, country);
+          const existing = await this.phoneMatches(
+            tx,
+            branchId,
+            data.phone,
+            country,
+          );
           if (existing.length > 0) return existing[0];
           return tx.customer.create({ data: { ...data, branchId } });
         });
