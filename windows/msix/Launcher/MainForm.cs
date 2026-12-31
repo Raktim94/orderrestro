@@ -568,7 +568,10 @@ internal sealed class MainForm : Form
     private void Navigate()
     {
         if (_config.ServerUrl is null) return;
-        _webView.CoreWebView2.Navigate(_config.ServerUrl);
+        // A new owner goes straight to setup, not the product page. The token file exists only until the owner
+        // account is created (_supervisor is null when this app just connects to someone else's server).
+        var needsOwner = _supervisor is not null && File.Exists(Path.Combine(ServerPaths.DataDir, "setup-token.txt"));
+        _webView.CoreWebView2.Navigate(needsOwner ? $"{_config.ServerUrl.TrimEnd('/')}/signup" : _config.ServerUrl);
     }
 
     private void ShowStatus(string message)
