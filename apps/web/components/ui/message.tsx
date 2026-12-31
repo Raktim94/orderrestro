@@ -77,7 +77,9 @@ export function MessageActions({
 
   const handleCopy = () => {
     if (content) {
-      void navigator.clipboard.writeText(content);
+      navigator.clipboard.writeText(content).catch(() => {
+        // clipboard may be blocked; silently ignore
+      });
       setCopied(true);
       onCopy?.();
       setTimeout(() => setCopied(false), 2000);
