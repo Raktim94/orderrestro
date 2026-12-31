@@ -390,6 +390,8 @@ jobs:
           try {
               & $psql -w -h 127.0.0.1 -p 55432 -U orderrestro -d postgres -c 'SELECT 1' 2>&1 | Out-String | Write-Host
               if ($LASTEXITCODE -eq 0) { throw 'PostgreSQL accepted an incorrect password' }
+              # psql failing is the pass here; do not let its exit code fail the step.
+              $global:LASTEXITCODE = 0
           } finally {
               Remove-Item Env:PGPASSWORD, Env:PGCONNECT_TIMEOUT -ErrorAction SilentlyContinue
           }

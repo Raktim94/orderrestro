@@ -56,13 +56,14 @@ internal sealed class ServerSupervisor : IDisposable
         Report("Preparing local database…");
         await EnsurePostgresInitializedAsync(ct);
         await StartPostgresAsync(ct);
-        await EnsureDatabaseCreatedAsync(ct);
-
         if (firstRun)
         {
             Report("Setting up for first run…");
             WriteBackendEnv();
         }
+
+        await SecureDatabaseAsync(ct);
+        await EnsureDatabaseCreatedAsync(ct);
 
         if (await AllMigrationsAppliedAsync(ct))
         {
@@ -539,28 +540,79 @@ internal sealed class ServerSupervisor : IDisposable
             Directory.Delete(ServerPaths.PgDataDir, recursive: true);
         }
         Directory.CreateDirectory(ServerPaths.PgDataDir);
-        var pwFile = Path.Combine(Path.GetTempPath(), $"orderrestro-pg-{Guid.NewGuid():N}.txt");
-        // Trust auth is fine here: Postgres is bound to 127.0.0.1 only,
-        // never exposed to the LAN (same reasoning docker-compose.yml
-        // already documents for its own `postgres` service) — the
-        // password in the connection string exists only to satisfy
-        // Prisma's URL format, not for real access control.
-        File.WriteAllText(pwFile, "embedded");
-        try
+        // Loopback-only is not access control: any program or other Windows account on this PC can reach
+        // 127.0.0.1. Every connection needs this install's own random password.
+        DatabasePassword();
+        var exit = await RunToolAsync(
+            Path.Combine(ServerPaths.PostgresBinDir, "initdb.exe"),
+            $"-D \"{ServerPaths.PgDataDir}\" -U orderrestro -A scram-sha-256 -E UTF8 --pwfile=\"{ServerPaths.PgPasswordFilePath}\"",
+            ServerPaths.PostgresBinDir,
+            env: null,
+            "initdb",
+            ct);
+        if (exit != 0) throw new InvalidOperationException($"initdb failed: {DescribeExitCode(exit)} — see {ServerPaths.ServerLogDir}");
+    }
+
+    /// <summary>This install's database password: 48 random hex characters, made once and kept with the data.</summary>
+    private static string DatabasePassword()
+    {
+        var path = ServerPaths.PgPasswordFilePath;
+        var saved = File.Exists(path) ? File.ReadAllText(path).Trim() : "";
+        if (saved.Length == 48 && saved.All(Uri.IsHexDigit)) return saved;
+        var password = Convert.ToHexString(RandomNumberGenerator.GetBytes(24));
+        File.WriteAllText(path, password);
+        return password;
+    }
+
+    private static Dictionary<string, string> PgClientEnv() => new() { ["PGPASSWORD"] = DatabasePassword() };
+
+    /// <summary>
+    /// Versions up to 1.0.27 created the database with "trust": any password was accepted. This moves such an install
+    /// to the random password without touching its data, and points backend.env at it. Every step can be repeated,
+    /// so a start that is interrupted half way is finished by the next one.
+    /// </summary>
+    private async Task SecureDatabaseAsync(CancellationToken ct)
+    {
+        var password = DatabasePassword();
+        var hbaPath = Path.Combine(ServerPaths.PgDataDir, "pg_hba.conf");
+        var lines = File.ReadAllLines(hbaPath);
+        var trusted = lines.Select(l => !l.TrimStart().StartsWith('#') && l.TrimEnd().EndsWith("trust", StringComparison.Ordinal)).ToArray();
+        if (trusted.Any(t => t))
         {
-            var exit = await RunToolAsync(
-                Path.Combine(ServerPaths.PostgresBinDir, "initdb.exe"),
-                $"-D \"{ServerPaths.PgDataDir}\" -U orderrestro -A trust -E UTF8 --pwfile=\"{pwFile}\"",
+            // Set the password while the old rule still lets us in, then require it.
+            var (exit, _, stderr) = await WithTimeoutAsync(ct, TimeSpan.FromSeconds(30), "set database password", innerCt =>
+                RunToolCapturedAsync(
+                    Path.Combine(ServerPaths.PostgresBinDir, "psql.exe"),
+                    $"-w -h 127.0.0.1 -p {ServerPaths.PostgresPort} -U orderrestro -d postgres -X -v ON_ERROR_STOP=1 " +
+                    $"-c \"SET password_encryption = 'scram-sha-256'\" -c \"ALTER ROLE orderrestro PASSWORD '{password}'\"",
+                    ServerPaths.PostgresBinDir,
+                    env: null,
+                    "set-password",
+                    innerCt));
+            if (exit != 0) throw new InvalidOperationException($"Could not secure the local database: {stderr}");
+
+            for (var i = 0; i < lines.Length; i++)
+                if (trusted[i]) lines[i] = lines[i].TrimEnd()[..^"trust".Length] + "scram-sha-256";
+            var next = hbaPath + ".new";
+            File.WriteAllLines(next, lines);
+            File.Move(next, hbaPath, overwrite: true);
+
+            var reload = await RunToolAsync(
+                Path.Combine(ServerPaths.PostgresBinDir, "pg_ctl.exe"),
+                $"reload -D \"{ServerPaths.PgDataDir}\"",
                 ServerPaths.PostgresBinDir,
                 env: null,
-                "initdb",
+                "pg_ctl-reload",
                 ct);
-            if (exit != 0) throw new InvalidOperationException($"initdb failed: {DescribeExitCode(exit)} — see {ServerPaths.ServerLogDir}");
+            if (reload != 0) throw new InvalidOperationException($"Could not secure the local database (reload failed) — see {ServerPaths.ServerLogDir}");
+            LogStartup("database: password authentication switched on");
         }
-        finally
-        {
-            File.Delete(pwFile);
-        }
+
+        var url = $"DATABASE_URL=postgresql://orderrestro:{password}@127.0.0.1:{ServerPaths.PostgresPort}/orderrestro";
+        var env = File.ReadAllLines(ServerPaths.BackendEnvPath);
+        if (!env.Contains(url))
+            File.WriteAllLines(ServerPaths.BackendEnvPath,
+                env.Select(l => l.StartsWith("DATABASE_URL=", StringComparison.Ordinal) ? url : l), Encoding.UTF8);
     }
 
     private enum PostgresStatus
@@ -746,9 +798,9 @@ internal sealed class ServerSupervisor : IDisposable
         var (exitCode, _, stderr) = await WithTimeoutAsync(ct, TimeSpan.FromSeconds(30), "createdb", innerCt =>
             RunToolCapturedAsync(
                 Path.Combine(ServerPaths.PostgresBinDir, "createdb.exe"),
-                "-U orderrestro -h 127.0.0.1 -p " + ServerPaths.PostgresPort + " orderrestro",
+                "-w -U orderrestro -h 127.0.0.1 -p " + ServerPaths.PostgresPort + " orderrestro",
                 ServerPaths.PostgresBinDir,
-                env: null,
+                env: PgClientEnv(),
                 "createdb",
                 innerCt));
         if (exitCode != 0 && !stderr.Contains("already exists", StringComparison.OrdinalIgnoreCase))
@@ -813,10 +865,10 @@ internal sealed class ServerSupervisor : IDisposable
             var (exit, stdout, _) = await WithTimeoutAsync(ct, TimeSpan.FromSeconds(20), "migration check", innerCt =>
                 RunToolCapturedAsync(
                     psql,
-                    $"-h 127.0.0.1 -p {ServerPaths.PostgresPort} -U orderrestro -d orderrestro -X -A -t -c " +
+                    $"-w -h 127.0.0.1 -p {ServerPaths.PostgresPort} -U orderrestro -d orderrestro -X -A -t -c " +
                     "\"select migration_name from _prisma_migrations where finished_at is not null and rolled_back_at is null\"",
                     ServerPaths.PostgresBinDir,
-                    env: null,
+                    env: PgClientEnv(),
                     "migration-check",
                     innerCt));
             if (exit != 0) return false;
