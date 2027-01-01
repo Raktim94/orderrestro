@@ -22,6 +22,7 @@ import {
   userCeilingSubject,
 } from '../../common/privilege-ceiling';
 import { PrismaService } from '../../prisma/prisma.service';
+import { RealtimeGateway } from '../../realtime/realtime.gateway';
 
 const SELECT = {
   id: true,
@@ -50,6 +51,7 @@ export class UsersService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
+    private readonly realtime: RealtimeGateway,
   ) {}
 
   list(restaurantId: string) {
@@ -218,6 +220,10 @@ export class UsersService {
       },
       select: SELECT,
     });
+
+    // A switched-off account or a new password must not keep a live stream open.
+    if (dto.isActive === false || passwordHash)
+      this.realtime.disconnectUser(id);
 
     // Never log `dto.password`/`passwordHash` — only the fields it's safe
     // for an owner reviewing history to see. `passwordChanged` is a boolean

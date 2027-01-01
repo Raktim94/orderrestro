@@ -277,7 +277,13 @@ admin to click through Settings. `POST /webhooks` with `{ "url", "events",
 signing secret **once**. `GET /webhooks` lists, `DELETE /webhooks/:id` removes.
 A key sees and removes only the webhooks it created (at most 10), a
 location-scoped key only receives its own location's events, and the
-subscription stops the moment the key is revoked. Deliveries are signed as
+subscription stops when the key is revoked or passes its end date. A key can
+only subscribe to events its scopes cover: `order.*` and `delivery.updated` need
+`orders:read`, `reservation.created` needs `reservations:read`, and
+`campaign.message` is never available to a key (`403`). Personal data follows the
+same rules as the reads: customer phone and delivery address are left out of a
+key's events unless it has `orders:read_customer`, and a booking event never
+carries the phone (the name only for online bookings). Deliveries are signed as
 described under Webhooks below.
 
 ### `GET /locations`

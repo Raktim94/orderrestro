@@ -7,6 +7,7 @@ import type { SessionUser } from '@nodedr-restaurant/types';
 import { z } from 'zod';
 import { AuditService } from '../audit/audit.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { RealtimeGateway } from '../realtime/realtime.gateway';
 
 export const heartbeatSchema = z.object({
   deviceId: z.string().trim().min(8).max(120),
@@ -28,6 +29,7 @@ export class DevicesService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
+    private readonly realtime: RealtimeGateway,
   ) {}
 
   /** Enrol or refresh. Throws if the device was revoked, so the phone can tell its user. */
@@ -99,6 +101,7 @@ export class DevicesService {
         ? { revokedAt: new Date(), revokedById: actorId }
         : { revokedAt: null, revokedById: null },
     });
+    if (revoked) await this.realtime.disconnectDevice(restaurantId, d.deviceId);
     await this.audit.record({
       userId: actorId,
       action: revoked ? 'device.revoked' : 'device.restored',

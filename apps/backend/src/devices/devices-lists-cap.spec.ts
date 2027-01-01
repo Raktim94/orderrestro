@@ -5,7 +5,11 @@ describe('DevicesService list cap', () => {
     const prisma = {
       posDevice: { findMany: jest.fn().mockResolvedValue([]) },
     };
-    const service = new DevicesService(prisma as never, {} as never);
+    const service = new DevicesService(
+      prisma as never,
+      {} as never,
+      {} as never,
+    );
     await service.list('r1');
     expect(prisma.posDevice.findMany).toHaveBeenCalledWith(
       expect.objectContaining({ take: 500 }),

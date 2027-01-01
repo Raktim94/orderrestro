@@ -3,6 +3,7 @@ import http from 'node:http';
 import https from 'node:https';
 import {
   BadRequestException,
+  ForbiddenException,
   Injectable,
   Logger,
   NotFoundException,
@@ -31,6 +32,50 @@ export const WEBHOOK_EVENTS = [
   'campaign.message',
 ] as const;
 export type WebhookEvent = (typeof WEBHOOK_EVENTS)[number];
+
+/**
+ * The scope an integration key needs before a webhook it made may carry an
+ * event. An event with no entry (campaign.message: it hands over the contact
+ * of every recipient so a messaging service can send to them) is for
+ * endpoints an administrator set up, never for a key.
+ */
+const KEY_EVENT_SCOPE: Partial<Record<WebhookEvent, string>> = {
+  'order.created': 'orders:read',
+  'order.accepted': 'orders:read',
+  'order.ready': 'orders:read',
+  'order.served': 'orders:read',
+  'order.paid': 'orders:read',
+  'order.cancelled': 'orders:read',
+  'delivery.updated': 'orders:read',
+  'reservation.created': 'reservations:read',
+};
+/** Same scope the REST reads use for customer contact and delivery address. */
+const KEY_PERSONAL_SCOPE = 'orders:read_customer';
+
+type KeyAccess = {
+  scopes: string[];
+  revokedAt: Date | null;
+  expiresAt: Date | null;
+};
+
+function keyIsLive(k: KeyAccess) {
+  return !k.revokedAt && !(k.expiresAt && k.expiresAt.getTime() <= Date.now());
+}
+
+/** What a key-made webhook may see of an event: never more than its REST reads. */
+function dataForKey(event: WebhookEvent, data: object, scopes: string[]) {
+  const d = { ...(data as Record<string, unknown>) };
+  if (event === 'reservation.created') {
+    // Bookings never give a key the phone, and the name only for online ones.
+    delete d.phone;
+    if (d.channel !== 'ONLINE') delete d.customerName;
+  } else if (!scopes.includes(KEY_PERSONAL_SCOPE)) {
+    delete d.deliveryAddress;
+    delete d.deliveryPhone;
+    delete d.address;
+  }
+  return d;
+}
 
 const MAX_ENDPOINTS_PER_KEY = 10;
 const TIMEOUT_MS = 8000;
@@ -88,6 +133,9 @@ export class WebhooksService {
         restaurantId: branch.restaurantId,
         isActive: true,
         events: { has: event },
+        // Only endpoints an administrator set up count: an API key's hook
+        // never receives the contacts a campaign send hands out.
+        ...(event === 'campaign.message' ? { integrationKeyId: null } : {}),
       },
     });
     return n > 0;
@@ -103,34 +151,42 @@ export class WebhooksService {
         restaurantId,
         isActive: true,
         events: { has: event },
-        AND: [
-          // A subscription pinned to one location only hears about it.
-          {
-            OR: [
-              { branchId: null },
-              ...(eventBranch ? [{ branchId: eventBranch }] : []),
-            ],
-          },
-          // One an API key made stops with the key.
-          {
-            OR: [
-              { integrationKeyId: null },
-              { integrationKey: { revokedAt: null } },
-            ],
-          },
+        // A subscription pinned to one location only hears about it.
+        OR: [
+          { branchId: null },
+          ...(eventBranch ? [{ branchId: eventBranch }] : []),
         ],
       },
-      select: { id: true },
+      select: {
+        id: true,
+        integrationKey: {
+          select: { scopes: true, revokedAt: true, expiresAt: true },
+        },
+        integrationKeyId: true,
+      },
     });
-    if (endpoints.length === 0) return;
-    const payload = {
-      event,
-      createdAt: new Date().toISOString(),
-      data,
-    } as Prisma.InputJsonValue;
-    await this.prisma.webhookDelivery.createMany({
-      data: endpoints.map((e) => ({ endpointId: e.id, event, payload })),
-    });
+    const createdAt = new Date().toISOString();
+    const rows: Prisma.WebhookDeliveryCreateManyInput[] = [];
+    for (const e of endpoints) {
+      let body: object = data;
+      if (e.integrationKeyId) {
+        // One an API key made stops with the key (revoked or past its end
+        // date), only hears events the key's scopes cover, and gets no more
+        // personal data than the key could read over the API.
+        const key = e.integrationKey;
+        if (!key || !keyIsLive(key)) continue;
+        const need = KEY_EVENT_SCOPE[event];
+        if (!need || !key.scopes.includes(need)) continue;
+        body = dataForKey(event, data, key.scopes);
+      }
+      rows.push({
+        endpointId: e.id,
+        event,
+        payload: { event, createdAt, data: body },
+      });
+    }
+    if (rows.length === 0) return;
+    await this.prisma.webhookDelivery.createMany({ data: rows });
   }
 
   // --- Endpoint management -------------------------------------------------
@@ -170,9 +226,23 @@ export class WebhooksService {
   }
 
   async createForKey(
-    key: { id: string; restaurantId: string; branchId: string | null },
+    key: {
+      id: string;
+      restaurantId: string;
+      branchId: string | null;
+      scopes: string[];
+    },
     dto: { url: string; events: string[]; description?: string },
   ) {
+    const denied = [...new Set(dto.events)].filter((ev) => {
+      const need = KEY_EVENT_SCOPE[ev as WebhookEvent];
+      return !need || !key.scopes.includes(need);
+    });
+    if (denied.length > 0) {
+      throw new ForbiddenException(
+        `This API key cannot subscribe to: ${denied.join(', ')}. Events need the matching read scope (orders:read, reservations:read); campaign.message is not available to API keys.`,
+      );
+    }
     const existing = await this.prisma.webhookEndpoint.count({
       where: { integrationKeyId: key.id },
     });

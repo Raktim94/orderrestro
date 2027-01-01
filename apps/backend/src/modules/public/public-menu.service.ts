@@ -22,6 +22,70 @@ import {
   TableSessionsService,
 } from '../tables/table-sessions.service';
 
+type Money = { toString(): string } | number | string | null | undefined;
+
+/**
+ * What a guest who placed a QR order may see of it. OrdersService returns the
+ * staff view (dish cost price, table notes, staff ids, the linked customer's
+ * whole profile); a guest only ever gets an allowlist, never that object.
+ */
+export function guestOrderView(order: {
+  id: string;
+  orderNumber: string;
+  status: string;
+  type?: string;
+  acceptance?: string;
+  payIntent?: string | null;
+  heldForPayment?: boolean;
+  guestName?: string | null;
+  createdAt?: Date;
+  subtotal?: Money;
+  discountAmount?: Money;
+  taxAmount?: Money;
+  serviceChargeAmount?: Money;
+  tipAmount?: Money;
+  totalAmount?: Money;
+  items?: Array<{
+    id: string;
+    nameSnapshot: string;
+    unitPriceSnapshot?: Money;
+    quantity: number;
+    lineTotal?: Money;
+    status?: string;
+    modifiers?: Array<{ nameSnapshot?: string; priceAdjSnapshot?: Money }>;
+  }>;
+}) {
+  return {
+    id: order.id,
+    orderNumber: order.orderNumber,
+    status: order.status,
+    type: order.type,
+    acceptance: order.acceptance,
+    payIntent: order.payIntent,
+    heldForPayment: order.heldForPayment,
+    guestName: order.guestName,
+    createdAt: order.createdAt,
+    subtotal: order.subtotal,
+    discountAmount: order.discountAmount,
+    taxAmount: order.taxAmount,
+    serviceChargeAmount: order.serviceChargeAmount,
+    tipAmount: order.tipAmount,
+    totalAmount: order.totalAmount,
+    items: (order.items ?? []).map((i) => ({
+      id: i.id,
+      nameSnapshot: i.nameSnapshot,
+      unitPriceSnapshot: i.unitPriceSnapshot,
+      quantity: i.quantity,
+      lineTotal: i.lineTotal,
+      status: i.status,
+      modifiers: (i.modifiers ?? []).map((m) => ({
+        nameSnapshot: m.nameSnapshot,
+        priceAdjSnapshot: m.priceAdjSnapshot,
+      })),
+    })),
+  };
+}
+
 @Injectable()
 export class PublicMenuService {
   constructor(
@@ -240,7 +304,9 @@ export class PublicMenuService {
         },
       });
       return {
-        ...(await this.ordersService.getOrder(branchId, seen!.orderId)),
+        ...guestOrderView(
+          await this.ordersService.getOrder(branchId, seen!.orderId),
+        ),
         duplicate: true,
         ratingToken: this.ratings.issue(seen!.orderId),
       };
@@ -282,7 +348,7 @@ export class PublicMenuService {
     }
     // The way to rate THIS order later, made by the server and handed only to the phone that placed it.
     return {
-      ...result,
+      ...guestOrderView(result),
       ratingToken: this.ratings.issue(result.id),
       ...(sessionGrant ? { sessionGrant } : {}),
     };
