@@ -81,6 +81,8 @@ export const branchSettingsSchema = z.object({
   printerPaperWidthMm: z.union([z.literal(58), z.literal(80)]).optional(),
   printerCodepage: z.enum(["CP437", "CP850", "CP858", "CP1252"]).optional(),
   printerColumns: z.number().int().min(20).max(64).nullable().optional(),
+  // Opt-in raster bit-image printing for scripts the printer's code page lacks.
+  printerRasterMode: z.boolean().optional(),
   // How the server reaches the thermal printer: USB attached to the server,
   // or a network printer (raw ESC/POS over TCP, normally port 9100).
   printerConnection: z.enum(["USB", "NETWORK"]).optional(),

@@ -203,12 +203,14 @@ export class OrdersService {
         printerPaperWidthMm: true,
         printerCodepage: true,
         printerColumns: true,
+        printerRasterMode: true,
       },
     });
     return resolveProfile({
       paperWidthMm: branch?.printerPaperWidthMm,
       codepage: branch?.printerCodepage,
       columns: branch?.printerColumns,
+      raster: branch?.printerRasterMode,
     });
   }
 

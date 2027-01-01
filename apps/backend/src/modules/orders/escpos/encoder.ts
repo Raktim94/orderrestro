@@ -8,6 +8,7 @@
 // numbering and cutter support vary, so check a test print on the real unit.
 
 import { CODEPAGES, type CodepageName } from './codepages';
+import { rasterTextLines, type RasterLine } from './raster';
 
 export type { CodepageName } from './codepages';
 export type PaperWidthMm = 58 | 80;
@@ -19,6 +20,11 @@ export interface PrinterProfile {
   /** Printable characters per line in the normal (Font A) size. */
   columns: number;
   codepage: CodepageName;
+  /**
+   * Opt-in raster (bitmap) mode for Unicode scripts the printer's code page
+   * cannot represent. Defaults to false (native printer text).
+   */
+  raster?: boolean;
 }
 
 // 58 mm heads print 384 dots, 80 mm heads 576 dots; Font A is 12 dots wide.
@@ -30,6 +36,7 @@ export function resolveProfile(
     paperWidthMm?: number | null;
     columns?: number | null;
     codepage?: string | null;
+    raster?: boolean | null;
   } = {},
 ): PrinterProfile {
   const paperWidthMm: PaperWidthMm = opts.paperWidthMm === 58 ? 58 : 80;
@@ -41,7 +48,12 @@ export function resolveProfile(
   const codepage = CODEPAGE_NAMES.includes(opts.codepage as CodepageName)
     ? (opts.codepage as CodepageName)
     : 'CP858';
-  return { paperWidthMm, columns, codepage };
+  return {
+    paperWidthMm,
+    columns,
+    codepage,
+    ...(opts.raster ? { raster: true } : {}),
+  };
 }
 
 const ESC = 0x1b;
@@ -86,20 +98,28 @@ export class EscposWriter {
   readonly profile: PrinterProfile;
   /** Distinct characters that could not be represented and were printed as '?'. */
   readonly unsupported = new Set<string>();
+  private readonly raster: boolean;
   private readonly chunks: Buffer[] = [];
+  private readonly rasterLines: RasterLine[] = [];
   private readonly reverse = new Map<string, number>();
 
   constructor(profile: PrinterProfile) {
     this.profile = profile;
+    this.raster = Boolean(profile.raster);
     const high = [...CODEPAGES[profile.codepage].high];
     high.forEach((ch, i) => {
       if (ch !== '�') this.reverse.set(ch, 0x80 + i);
     });
-    this.chunks.push(
-      CMD.init,
-      Buffer.from([ESC, 0x74, CODEPAGES[profile.codepage].escposTable]),
-      CMD.fontA,
-    );
+    if (this.raster) {
+      // In raster mode glyphs come from a Unicode font, not a printer code page.
+      this.chunks.push(CMD.init);
+    } else {
+      this.chunks.push(
+        CMD.init,
+        Buffer.from([ESC, 0x74, CODEPAGES[profile.codepage].escposTable]),
+        CMD.fontA,
+      );
+    }
   }
 
   /** True if `ch` (one code point) has a byte in the selected code page. */
@@ -115,6 +135,15 @@ export class EscposWriter {
    * recorded in `unsupported`. The result is 1 character = 1 byte.
    */
   prepare(text: string | null | undefined): string {
+    if (this.raster) {
+      let out = '';
+      for (const ch of String(text ?? '')) {
+        if (ch === '\t') out += ' ';
+        else if (ch === '\r') continue;
+        else if (ch === '\n' || !/\p{C}/u.test(ch)) out += ch;
+      }
+      return out;
+    }
     let out = '';
     for (const ch of String(text ?? '')) {
       if (ch === '\t') out += ' ';
@@ -182,11 +211,23 @@ export class EscposWriter {
     return lines;
   }
 
+  /** Flushes buffered text lines as GS v 0 bit images, preserving order. */
+  private flushRaster() {
+    if (this.rasterLines.length === 0) return;
+    const bitmap = rasterTextLines(this.rasterLines, this.profile);
+    if (bitmap.length > 0) this.chunks.push(bitmap);
+    this.rasterLines.length = 0;
+  }
+
   private emit(
     line: string,
     opts: { align?: Align; bold?: boolean; size?: TextSize },
   ) {
     const { align = 'left', bold = false, size = 'normal' } = opts;
+    if (this.raster) {
+      this.rasterLines.push({ text: line, align, bold, size });
+      return;
+    }
     const styled = bold || size !== 'normal' || align !== 'left';
     if (styled) {
       this.chunks.push(Buffer.from([ESC, 0x61, ALIGN_BYTE[align]]));
@@ -246,6 +287,7 @@ export class EscposWriter {
    * VERI*FACTU-length URL at roughly 33 mm on 203 dpi paper, inside AEAT's 30-40 mm range.
    */
   qr(data: string, moduleSize = 6): this {
+    this.flushRaster();
     const bytes = Buffer.from(data, 'utf8');
     const len = bytes.length + 3;
     this.chunks.push(
@@ -279,6 +321,7 @@ export class EscposWriter {
    * line says so on the paper itself.
    */
   finish(opts: { cut?: boolean; drawer?: boolean } = {}): Buffer {
+    this.flushRaster();
     if (this.unsupported.size > 0) {
       this.rule();
       this.text('(!) Some characters could not be printed and show as "?".');

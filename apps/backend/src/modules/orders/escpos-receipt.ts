@@ -1,9 +1,12 @@
 // Builds raw ESC/POS jobs for direct-USB thermal printing from this app's
 // Order data (receipt.html.ts / kot.html.ts render the same data as HTML for
-// the browser-print fallback). Everything is native printer text: items,
-// quantities, modifiers, notes and totals use the printer's own fonts with
-// ESC/POS alignment, bold and size commands, never a bitmap. Layout, wrapping,
-// code page handling and the end-of-job reset live in escpos/encoder.ts.
+// the browser-print fallback). By default everything is native printer text:
+// items, quantities, modifiers, notes and totals use the printer's own fonts
+// with ESC/POS alignment, bold and size commands, never a bitmap. When
+// `profile.raster` is enabled (opt-in branch setting), the same layout is
+// rendered with a system Unicode font into GS v 0 bit images instead (see
+// escpos/raster.ts). Layout, wrapping, code page handling and the end-of-job
+// reset live in escpos/encoder.ts.
 //
 // Multi-region tax (2026-09-27): same regime/mode-aware labeling as
 // receipt.html.ts. order.subtotal/taxAmount/totalAmount are unchanged here
@@ -148,6 +151,7 @@ export function buildReceiptEscPosJob({
       .map((part) => {
         if (part.type !== 'currency') return part.value.replace(/\u00a0/g, ' ');
         if (currency.toUpperCase() === 'INR') return 'Rs.';
+        if (profile.raster) return part.value;
         return [...part.value].every((c) => w.has(c))
           ? part.value
           : `${currency} `;

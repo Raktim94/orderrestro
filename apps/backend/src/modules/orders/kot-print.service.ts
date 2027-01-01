@@ -129,6 +129,7 @@ export class KotPrintService {
           paperWidthMm: branch.printerPaperWidthMm,
           codepage: branch.printerCodepage,
           columns: branch.printerColumns,
+          raster: branch.printerRasterMode,
         }),
         ticket: {
           number: kot.ticketNumber,

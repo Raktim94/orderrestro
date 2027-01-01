@@ -264,8 +264,24 @@ export function PrinterDiagnosticsCard() {
               />
             </div>
           </div>
+          <label className="flex items-start gap-2 text-sm text-foreground">
+            <input
+              id="printer-raster-mode"
+              type="checkbox"
+              className="mt-0.5"
+              checked={branch.printerRasterMode}
+              disabled={updateBranch.isPending}
+              onChange={(e) => save({ printerRasterMode: e.target.checked })}
+            />
+            <span className="flex flex-col gap-0.5">
+              <span>{t("Print non-Latin scripts as images (raster)")}</span>
+              <span className="text-xs text-muted-foreground">
+                {t("Renders Unicode text as a bitmap with a system font so Hindi, Bengali, Arabic, Chinese, Japanese, Thai, Greek and Cyrillic print as glyphs instead of “?”. Slower than native printer text; right-to-left scripts are best-effort.")}
+              </span>
+            </span>
+          </label>
           <p className="text-xs text-muted-foreground">
-            {t("Text is sent as native printer text, not an image. Run “Send test print” after changing these: the ruler line should fill one line exactly and the accents line should read correctly.")}
+            {t("By default, text is sent as native printer text, not an image. Run “Send test print” after changing these: the ruler line should fill one line exactly and the accents line should read correctly.")}
           </p>
         </div>
       )}

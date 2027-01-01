@@ -93,11 +93,13 @@ function branchPrinterProfile(branch: {
   printerPaperWidthMm: number;
   printerCodepage: string;
   printerColumns: number | null;
+  printerRasterMode: boolean;
 }) {
   return resolveProfile({
     paperWidthMm: branch.printerPaperWidthMm,
     codepage: branch.printerCodepage,
     columns: branch.printerColumns,
+    raster: branch.printerRasterMode,
   });
 }
 
@@ -815,6 +817,7 @@ export class OrdersController {
         ? resolveProfile({
             paperWidthMm: Number(width),
             codepage: stored.codepage,
+            raster: stored.raster,
           })
         : stored;
     const job = buildReceiptEscPosJob({

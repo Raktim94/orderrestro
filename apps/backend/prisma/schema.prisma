@@ -214,6 +214,9 @@ model Branch {
   printerPaperWidthMm Int     @default(80)
   printerCodepage     String  @default("CP858")
   printerColumns      Int?
+  // Opt-in raster (image) print mode: render text with a system Unicode font
+  // as ESC/POS bit images so Hindi/Arabic/Chinese/etc. print as glyphs, not '?'.
+  printerRasterMode   Boolean @default(false)
   // "USB" = printer attached to the machine running the backend; "NETWORK" =
   // raw ESC/POS over TCP to printerHost:printerPort (usually 9100).
   printerConnection   String  @default("USB")
