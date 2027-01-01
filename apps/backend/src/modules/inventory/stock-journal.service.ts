@@ -648,7 +648,12 @@ export class StockJournalService {
   }
 
   async list(branchId: string, f: JournalFilters) {
-    const take = Math.min(f.take ?? 100, 500);
+    // `take` arrives from the query string: NaN, zero, negative or fractional values fall back to a whole number of 1..500.
+    const asked = Math.trunc(f.take ?? 100);
+    const take = Math.min(
+      Number.isFinite(asked) && asked > 0 ? asked : 100,
+      500,
+    );
     const rows = await this.prisma.stockMovement.findMany({
       where: this.where(branchId, f),
       include: {
