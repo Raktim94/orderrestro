@@ -3,6 +3,9 @@
 //   TABLE_ORDER_E2E=1 DATABASE_URL=... JWT_SECRET=x npx jest --config ./test/jest-e2e.json --runInBand table-ordering
 import { createHmac, randomUUID } from 'crypto';
 import { createServer, type Server } from 'http';
+import { mkdtempSync, rmSync } from 'fs';
+import { tmpdir } from 'os';
+import { join } from 'path';
 import { INestApplication } from '@nestjs/common';
 import { ThrottlerStorage } from '@nestjs/throttler';
 import { Test } from '@nestjs/testing';
@@ -11,6 +14,10 @@ import request from 'supertest';
 import { App } from 'supertest/types';
 import { AppModule } from './../src/app.module';
 import { PrismaService } from './../src/prisma/prisma.service';
+
+// Uploads go to a scratch folder that is deleted afterwards, so a run leaves no files in apps/backend/uploads.
+const uploadsScratch = mkdtempSync(join(tmpdir(), 'orr-e2e-uploads-'));
+process.env.UPLOADS_DIR = uploadsScratch;
 
 const run = process.env.TABLE_ORDER_E2E ? describe : describe.skip;
 const BRANCH = 'demo-branch';
@@ -140,6 +147,7 @@ run('Table ordering, paging and customer display (e2e)', () => {
     await new Promise<void>((r) => hook.listen(0, '127.0.0.1', r));
   });
   afterAll(async () => {
+    rmSync(uploadsScratch, { recursive: true, force: true });
     hook.close();
     await prisma.floor.deleteMany({ where: { id: floorId } });
     await prisma.buzzer.deleteMany({ where: { name: { contains: tag } } });

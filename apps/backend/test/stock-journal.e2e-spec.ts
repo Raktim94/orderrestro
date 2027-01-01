@@ -5,10 +5,17 @@ import { INestApplication } from '@nestjs/common';
 import { ThrottlerStorage } from '@nestjs/throttler';
 import { Test } from '@nestjs/testing';
 import { randomUUID } from 'crypto';
+import { mkdtempSync, rmSync } from 'fs';
+import { tmpdir } from 'os';
+import { join } from 'path';
 import cookieParser from 'cookie-parser';
 import request from 'supertest';
 import { App } from 'supertest/types';
 import { AppModule } from './../src/app.module';
+
+// Uploads go to a scratch folder that is deleted afterwards, so a run leaves no files in apps/backend/uploads.
+const uploadsScratch = mkdtempSync(join(tmpdir(), 'orr-e2e-uploads-'));
+process.env.UPLOADS_DIR = uploadsScratch;
 
 const run = process.env.JOURNAL_E2E ? describe : describe.skip;
 const BRANCH = 'demo-branch';
@@ -126,6 +133,7 @@ run('Stock journal, production and waste (e2e)', () => {
     });
   });
   afterAll(async () => {
+    rmSync(uploadsScratch, { recursive: true, force: true });
     await app.close();
   });
 
