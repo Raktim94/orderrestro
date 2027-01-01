@@ -20,6 +20,7 @@ const TABS = [
   { label: "Procurement", href: "/inventory/procurement" },
   { label: "Returns & prices", href: "/inventory/purchase-returns" },
   { label: "Transfers", href: "/inventory/transfers" },
+  { label: "Batches", href: "/inventory/batches" },
   { label: "Waste", href: "/inventory/waste" },
 ];
 
