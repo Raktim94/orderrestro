@@ -62,7 +62,7 @@ jobs:
     name: Typecheck, lint and unit tests
     needs: changes
     if: needs.changes.outputs.code == 'true'
-    runs-on: ubuntu-latest
+    runs-on: ${{ github.event_name == 'push' && vars.LOCAL_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
@@ -86,7 +86,7 @@ jobs:
     name: Build
     needs: changes
     if: needs.changes.outputs.code == 'true'
-    runs-on: ubuntu-latest
+    runs-on: ${{ github.event_name == 'push' && vars.LOCAL_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
@@ -132,6 +132,20 @@ jobs:
             kill "$web_pid" 2>/dev/null || true
             wait "$web_pid" 2>/dev/null || true
           done
+      # Browser checks that answer every API call from local fixtures, so they need only the web server.
+      - name: Browser regressions with fixture data
+        run: |
+          export NODE_PATH="$RUNNER_TEMP/csp-pw/node_modules" CHROME="$(command -v google-chrome || command -v chromium-browser || command -v chromium)"
+          export STAFF_URL=http://127.0.0.1:3055
+          PORT=3055 HOSTNAME=127.0.0.1 node apps/web/.next/standalone/apps/web/server.js > "$RUNNER_TEMP/csp-server-fixtures.log" 2>&1 &
+          web_pid=$!
+          trap 'kill "$web_pid" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 60); do curl --fail --silent "$STAFF_URL/login" >/dev/null && break; sleep 1; done
+          failed=""
+          for name in allergens guest-locale i18n-regressions production-variance sidebar-persistence; do
+            echo "::group::$name"; node "apps/web/e2e/$name.mjs" || failed="$failed $name"; echo "::endgroup::"
+          done
+          [ -z "$failed" ] || { echo "::error::failed:$failed"; exit 1; }
       - name: CSP browser evidence
         if: always()
         uses: actions/upload-artifact@v7
@@ -248,6 +262,21 @@ jobs:
           python3 -m pip install --quiet playwright
           python3 -m playwright install --with-deps chromium
           STAFF_URL=http://127.0.0.1:1995 SHOTS="$RUNNER_TEMP/pos-shots" python3 apps/web/e2e/bill_flow.py
+      - name: Kiosk, theme, role and closed-signup flows
+        env:
+          STAFF_URL: http://127.0.0.1:1995
+          SHOTS: ${{ runner.temp }}/pos-shots
+        run: |
+          export KIOSK_URL="$(python3 apps/web/e2e/ci_setup.py)"
+          mkdir -p "$RUNNER_TEMP/pw" && (cd "$RUNNER_TEMP/pw" && npm init -y >/dev/null && npm i --no-audit --no-fund playwright-core@1.49.1 >/dev/null)
+          export NODE_PATH="$RUNNER_TEMP/pw/node_modules" CHROME="$(command -v google-chrome || command -v chromium-browser || command -v chromium)"
+          failed=""
+          # Login is limited to 5 a minute per address, so each flow starts with a fresh window.
+          for flow in "python3 kiosk_flow.py" "python3 dashboard_theme.py" "python3 order_flow.py" "node signup-closed.mjs"; do
+            sleep 61
+            echo "::group::$flow"; (cd apps/web/e2e && $flow) || failed="$failed [$flow]"; echo "::endgroup::"
+          done
+          [ -z "$failed" ] || { echo "::error::failed:$failed"; exit 1; }
       - name: Upload POS screenshots
         if: always()
         uses: actions/upload-artifact@v7
@@ -265,7 +294,7 @@ jobs:
     name: mobile-offline-layer
     needs: changes
     if: needs.changes.outputs.code == 'true'
-    runs-on: ubuntu-latest
+    runs-on: ${{ github.event_name == 'push' && vars.LOCAL_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
