@@ -3,6 +3,7 @@
 // Socket.IO connection (not mocks).
 //   PRIVACY_E2E=1 WEBHOOKS_ALLOW_PRIVATE=true WEBHOOKS_ALLOW_INSECURE=true DATABASE_URL=... JWT_SECRET=x \
 //     npx jest --config ./test/jest-e2e.json --runInBand privacy-holes
+import http from 'node:http';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import type { Server } from 'node:http';
@@ -240,6 +241,97 @@ run('1.59.3 privacy holes (e2e)', () => {
         .expect(201);
       await new Promise((r) => setTimeout(r, 1000));
       expect(await deliveries(hook)).toHaveLength(0);
+    });
+  });
+
+  describe('same class, found while auditing', () => {
+    it('a key that books a table gets only the fields it could read back, not the staff row', async () => {
+      const key = await mkKey(['reservations:write']);
+      const res = await request(app.getHttpServer())
+        .post(`/api/v1/integrations/locations/${BRANCH}/reservations`)
+        .set(bearer(key.token))
+        .send({
+          customerName: 'Site Guest',
+          phone: '+15550177',
+          email: 'guest@example.test',
+          guestCount: 2,
+          reservedAt: new Date(Date.now() + 3 * 86_400_000).toISOString(),
+          specialRequests: 'window seat',
+        })
+        .expect(201);
+      expect(Object.keys(res.body).sort()).toEqual(
+        [
+          'createdAt',
+          'customerName',
+          'durationMinutes',
+          'guestCount',
+          'id',
+          'reservedAt',
+          'status',
+        ].sort(),
+      );
+      const text = JSON.stringify(res.body);
+      for (const leak of ['5550177', 'guest@example.test', 'window seat'])
+        expect(text).not.toContain(leak);
+    });
+
+    it('a delivery already queued is cut down, or not sent at all once its key expired', async () => {
+      const bodies: string[] = [];
+      const receiver = http.createServer((req, res) => {
+        let b = '';
+        req.on('data', (c) => (b += c));
+        req.on('end', () => {
+          bodies.push(b);
+          res.statusCode = 204;
+          res.end();
+        });
+      });
+      await new Promise<void>((r) => receiver.listen(0, '127.0.0.1', r));
+      const url = `http://127.0.0.1:${(receiver.address() as AddressInfo).port}/h`;
+      try {
+        const key = await mkKey(['webhooks:manage', 'orders:read']);
+        const hook = (
+          await request(app.getHttpServer())
+            .post('/api/v1/integrations/webhooks')
+            .set(bearer(key.token))
+            .send({ url, events: ['order.created'] })
+            .expect(201)
+        ).body.id as string;
+        const queue = (phone: string) =>
+          prisma.webhookDelivery.create({
+            data: {
+              endpointId: hook,
+              event: 'order.created',
+              payload: {
+                event: 'order.created',
+                data: { orderId: 'o1', deliveryPhone: phone },
+              },
+            },
+          });
+        const svc = app.get(WebhooksService);
+
+        // Queued by an older version with the phone in it: it goes out without it.
+        await svc.attempt((await queue('+15550166')).id);
+        expect(bodies).toHaveLength(1);
+        expect(bodies[0]).toContain('o1');
+        expect(bodies[0]).not.toContain('5550166');
+
+        // Key passes its end date while a delivery is waiting: nothing is sent.
+        const late = await queue('+15550155');
+        await prisma.integrationApiKey.update({
+          where: { id: key.id },
+          data: { expiresAt: new Date(Date.now() - 1000) },
+        });
+        await svc.attempt(late.id);
+        expect(bodies).toHaveLength(1);
+        const row = await prisma.webhookDelivery.findUniqueOrThrow({
+          where: { id: late.id },
+        });
+        expect(row.status).not.toBe('SUCCESS');
+        expect(row.lastError).toContain('can no longer receive');
+      } finally {
+        await new Promise((r) => receiver.close(r));
+      }
     });
   });
 

@@ -780,11 +780,22 @@ export class IntegrationsService {
     // key and read the booking it made.
     const idempotencyKey =
       dto.idempotencyKey && `int:${ctx.id}:${dto.idempotencyKey}`;
-    return this.reservations.create(
+    const created = await this.reservations.create(
       branchId,
       { ...dto, idempotencyKey },
       { fromWebsite: true },
     );
+    // Same fields getReservation gives back: the staff row also carries
+    // deposits, table assignment and internal notes a website key may not read.
+    return {
+      id: created.id,
+      status: created.status,
+      reservedAt: created.reservedAt,
+      durationMinutes: created.durationMinutes,
+      guestCount: created.guestCount,
+      customerName: created.customerName,
+      createdAt: created.createdAt,
+    };
   }
 
   async getReservation(

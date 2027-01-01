@@ -73,6 +73,8 @@ function dataForKey(event: WebhookEvent, data: object, scopes: string[]) {
     delete d.deliveryAddress;
     delete d.deliveryPhone;
     delete d.address;
+    // Rider name is staff data too.
+    delete d.driver;
   }
   return d;
 }
@@ -429,14 +431,41 @@ export class WebhooksService {
 
     const d = await this.prisma.webhookDelivery.findUniqueOrThrow({
       where: { id: deliveryId },
-      include: { endpoint: true },
+      include: {
+        endpoint: {
+          include: {
+            integrationKey: {
+              select: { scopes: true, revokedAt: true, expiresAt: true },
+            },
+          },
+        },
+      },
     });
-    const body = JSON.stringify(d.payload);
+    let payload = d.payload;
     let statusCode: number | null = null;
     let error: string | null = null;
     try {
       if (!d.endpoint.isActive && d.event !== 'test')
         throw new Error('Endpoint is disabled');
+      if (d.endpoint.integrationKeyId && d.event !== 'test') {
+        // A delivery queued before its key was revoked or expired must not go
+        // out, and one queued by an older version is cut down to what the key
+        // may see now.
+        const key = d.endpoint.integrationKey;
+        const need = KEY_EVENT_SCOPE[d.event as WebhookEvent];
+        if (!key || !keyIsLive(key) || !need || !key.scopes.includes(need))
+          throw new Error(
+            'The API key behind this webhook can no longer receive it',
+          );
+        const env = d.payload as { data?: object } | null;
+        if (env && typeof env === 'object' && env.data) {
+          payload = {
+            ...env,
+            data: dataForKey(d.event as WebhookEvent, env.data, key.scopes),
+          } as Prisma.JsonValue;
+        }
+      }
+      const body = JSON.stringify(payload);
       const secret = openSecret(d.endpoint.secret, this.keyMaterial);
       // Re-resolve and re-check on every attempt (the address pinned for
       // this request cannot change between check and connect).
