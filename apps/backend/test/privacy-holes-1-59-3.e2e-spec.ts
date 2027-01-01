@@ -1,10 +1,11 @@
-/* eslint-disable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-argument, @typescript-eslint/no-unsafe-return -- supertest bodies and the socket client are untyped by design */
+/* eslint-disable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-return -- supertest bodies and the socket client are untyped by design */
 // The three privacy holes fixed in 1.59.3, proved against a real migrated + seeded Postgres over HTTP and a real
 // Socket.IO connection (not mocks).
 //   PRIVACY_E2E=1 WEBHOOKS_ALLOW_PRIVATE=true WEBHOOKS_ALLOW_INSECURE=true DATABASE_URL=... JWT_SECRET=x \
 //     npx jest --config ./test/jest-e2e.json --runInBand privacy-holes
 import { createRequire } from 'node:module';
 import path from 'node:path';
+import type { Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { INestApplication } from '@nestjs/common';
 import { ThrottlerStorage } from '@nestjs/throttler';
@@ -75,7 +76,8 @@ run('1.59.3 privacy holes (e2e)', () => {
     app.setGlobalPrefix('api', { exclude: [] });
     await app.init();
     await app.listen(0, '127.0.0.1');
-    port = (app.getHttpServer().address() as AddressInfo).port;
+    port = ((app.getHttpServer() as unknown as Server).address() as AddressInfo)
+      .port;
     prisma = app.get(PrismaService);
     await prisma.integrationApiKey.deleteMany({
       where: { name: { startsWith: 'k-' } },
