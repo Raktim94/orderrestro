@@ -186,6 +186,13 @@ jobs:
           pnpm exec jest --config ./test/jest-e2e.json --runInBand --testTimeout=60000 --json --outputFile="$RUNNER_TEMP/e2e.json"
           # Fail if the suites silently skipped everything (a missing *_E2E flag export).
           node -e 'const r=require(process.argv[1]);if(!r.numPassedTests){console.error("::error::E2E ran "+r.numTotalTests+" tests, 0 passed (all skipped?). Check *_E2E env flag export.");process.exit(1)}console.log("e2e passed:",r.numPassedTests,"skipped:",r.numPendingTests)' "$RUNNER_TEMP/e2e.json"
+      - name: VERI*FACTU database tests (skipped unless their own database is given)
+        working-directory: apps/backend
+        run: |
+          export VERIFACTU_TEST_DATABASE_URL=postgresql://postgres:ci@localhost:5432/orr_vf
+          DATABASE_URL="$VERIFACTU_TEST_DATABASE_URL" pnpm exec prisma migrate deploy
+          JWT_SECRET="$(openssl rand -hex 32)" pnpm exec jest verifactu.integration --json --outputFile="$RUNNER_TEMP/vf.json"
+          node -e 'const r=require(process.argv[1]);if(!r.numPassedTests||r.numPendingTests){console.error("::error::VERI*FACTU tests skipped or none passed");process.exit(1)}console.log("verifactu passed:",r.numPassedTests)' "$RUNNER_TEMP/vf.json"
       - name: E2E left no files behind
         run: |
           # A test that writes into the repo (uploads, exports) must delete it; leftovers dirty every developer's tree.
