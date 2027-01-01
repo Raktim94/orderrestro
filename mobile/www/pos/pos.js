@@ -271,7 +271,7 @@ function persistSoon() {
 }
 function flushPersist() {
   clearTimeout(saveTimer);
-  saveChain = saveChain.then(persistOrder).catch(() => toast('Could not save this order on the phone. Is the storage full?', 5000));
+  saveChain = saveChain.then(persistOrder).catch(() => toast(tr('Could not save this order on the phone. Is the storage full?'), 5000));
   return saveChain;
 }
 async function persistOrder() {
@@ -382,7 +382,7 @@ async function printKotPdf(kot, { reprint = false } = {}) {
       await np.printHtml({ html, name: `KOT ${kot.number}` });
       return 'pdf';
     } catch (e) {
-      toast(e.message || 'Could not open the print dialog');
+      toast(e.message || tr('Could not open the print dialog'));
       return 'failed';
     }
   }
@@ -408,26 +408,26 @@ async function makeKot(o, change) {
 async function printLater(kot) {
   kot.print = await printKot(kot);
   await kots.put(kot);
-  if (kot.print === 'failed') toast(`KOT ${kot.number} did not print. It is under Sales, Kitchen tickets today.`, 6000);
+  if (kot.print === 'failed') toast(tr('KOT {number} did not print. It is under Sales, Kitchen tickets today.', { number: kot.number }), 6000);
 }
 
 /** Make the KOT for what is new on this order, then print it (Bluetooth) or open it as a PDF. */
 async function sendToKitchen(mode = 'bt') {
   await flushPersist();
-  if (!S.orderId) return toast('Add something to the order first.');
+  if (!S.orderId) return toast(tr('Add something to the order first.'));
   const o = await orders.get(S.orderId);
   const d = kotDelta(o);
   const paused = pausedAddition(S.snap.items, S.cart.values());
-  if (paused) return toast(`${paused.name}: ${pauseLabel(paused)}. Remove the unsent quantity to continue.`);
-  if (d.empty) return toast('Everything on this order is already on a KOT. Use Reprint to print the last one again.');
+  if (paused) return toast(tr('{name}: {reason}. Remove the unsent quantity to continue.', { name: paused.name, reason: pauseLabel(paused) }));
+  if (d.empty) return toast(tr('Everything on this order is already on a KOT. Use Reprint to print the last one again.'));
   const tables = S.snap.floors.flatMap((f) => f.tables);
-  if (o.type === 'DINE_IN' && tables.length && !o.tableLabel) return toast('Choose the table first.');
+  if (o.type === 'DINE_IN' && tables.length && !o.tableLabel) return toast(tr('Choose the table first.'));
   const kot = await makeKot(o, d);
   for (const l of S.cart.values()) l.sent = l.qty;
   kot.print = mode === 'pdf' ? await printKotPdf(kot) : await printKot(kot);
   await kots.put(kot);
   const { number } = kot;
-  toast(kot.print === 'printed' ? `KOT ${number} printed` : kot.print === 'pdf' ? `KOT ${number} ready to print or save` : kot.print === 'failed' ? `KOT ${number} saved, but it did not print. Tap Reprint last KOT.` : `KOT ${number} saved. No printer chosen: pick one in Sync, or use KOT PDF.`, 4200);
+  toast(kot.print === 'printed' ? tr('KOT {number} printed', { number }) : kot.print === 'pdf' ? tr('KOT {number} ready to print or save', { number }) : kot.print === 'failed' ? tr('KOT {number} saved, but it did not print. Tap Reprint last KOT.', { number }) : tr('KOT {number} saved. No printer chosen: pick one in Sync, or use KOT PDF.', { number }), 4200);
 }
 
 /** The newest KOT of the open order again, marked REPRINT so the kitchen does not cook it twice. */
@@ -435,12 +435,12 @@ async function reprintLastKot(mode = 'bt') {
   if (!S.orderId) return;
   const mine = (await kots.all()).filter((k) => k.orderId === S.orderId).sort((a, b) => (a.at < b.at ? 1 : -1));
   const k = mine[0];
-  if (!k) return toast('There is no KOT for this order yet.');
+  if (!k) return toast(tr('There is no KOT for this order yet.'));
   if (mode === 'bt' && !savedPrinter()) await choosePrinter();
   const reprint = k.print === 'printed' || k.print === 'pdf'; // a ticket the kitchen never got is not a reprint
   k.print = mode === 'pdf' ? await printKotPdf(k, { reprint }) : await printKot(k, { reprint });
   await kots.put(k);
-  toast(k.print === 'failed' ? 'It did not print. Check the printer.' : `KOT ${k.number} sent to print again`);
+  toast(k.print === 'failed' ? tr('It did not print. Check the printer.') : tr('KOT {number} sent to print again', { number: k.number }));
 }
 
 function cancelOrderSheet() {
@@ -468,7 +468,7 @@ function cancelOrderSheet() {
         }
         resetCart();
         closeSheet();
-        toast('Order cancelled');
+        toast(tr('Order cancelled'));
         render();
       };
     },
@@ -499,7 +499,7 @@ function choosePrinter() {
         p.querySelector('#netp').onsubmit = (e) => {
           e.preventDefault();
           const [host, port] = p.querySelector('#netip').value.trim().split(':');
-          if (!/^[A-Za-z0-9.-]{3,253}$/.test(host || '')) return toast('Enter the printer address, for example 192.168.1.50');
+          if (!/^[A-Za-z0-9.-]{3,253}$/.test(host || '')) return toast(tr('Enter the printer address, for example 192.168.1.50'));
           const printer = { name: `Network printer ${host}`, host, port: Number(port) || 9100 };
           localStorage.setItem(PRINTER_KEY, JSON.stringify(printer));
           closeSheet();
@@ -545,15 +545,15 @@ function sendToPrinter(printer, bytes) {
 }
 
 async function printBytes(bytes, { quiet = false } = {}) {
-  if (!plugins().NativePrinter) return quiet ? undefined : toast('Printing works in the OrderRestro app.');
+  if (!plugins().NativePrinter) return quiet ? undefined : toast(tr('Printing works in the OrderRestro app.'));
   let printer = savedPrinter();
   if (!printer && !quiet) printer = await choosePrinter();
   if (!printer) return;
   try {
     await sendToPrinter(printer, bytes);
-    if (!quiet) toast('Sent to the printer');
+    if (!quiet) toast(tr('Sent to the printer'));
   } catch (e) {
-    toast(e.message || 'Could not print');
+    toast(e.message || tr('Could not print'));
   }
 }
 const printBluetooth = (bytes) => printBytes(bytes);
@@ -566,7 +566,7 @@ async function printPdf(sale, opts) {
     try {
       await np.printHtml({ html, name: `Bill ${sale.localNumber}` });
     } catch (e) {
-      toast(e.message || 'Could not open the print dialog');
+      toast(e.message || tr('Could not open the print dialog'));
     }
   } else {
     const w = window.open('', '_blank');
@@ -624,7 +624,7 @@ async function renderLogin(message) {
     try {
       (await hasLocalAccount()) ? renderUnlock() : renderSetup();
     } catch (e) {
-      toast(e.message || 'Could not open account.', 5000);
+      toast(e.message || tr('Could not open account.'), 5000);
     }
   };
   $('lf').onsubmit = async (ev) => {
@@ -817,7 +817,7 @@ function renderUnlock(message) {
     try {
       if (await managerOK('Sign this phone in to a server: it replaces the menu on this phone.')) renderLogin();
     } catch (e) {
-      toast(e.message || 'Could not sign in to server.', 5000);
+      toast(e.message || tr('Could not sign in to server.'), 5000);
     }
   };
   $('uf').onsubmit = async (ev) => {
@@ -897,7 +897,7 @@ function dishSheet(item, message) {
           try {
             const sc = plugins().BarcodeScanner;
             const perm = await sc.requestPermissions();
-            if (perm.camera !== 'granted' && perm.camera !== 'limited') return toast('The camera is needed to scan. Type the code instead.');
+            if (perm.camera !== 'granted' && perm.camera !== 'limited') return toast(tr('The camera is needed to scan. Type the code instead.'));
             const r = await sc.scan({});
             const code = r.barcodes && r.barcodes[0] && r.barcodes[0].rawValue;
             if (code) $('dbc').value = code;
@@ -992,7 +992,7 @@ function connectSheet(message) {
           connectInFlight = false;
           b.disabled = false;
           b.textContent = 'Connect and send my sales';
-          toast(`Could not read the saved settings: ${e.message}`, 4500);
+          toast(tr('Could not read the saved settings: {message}', { message: e.message }), 4500);
           return;
         }
         syncGate++; // no background sync until we know whether this attempt stuck
@@ -1187,7 +1187,7 @@ async function managerOK(why) {
   if (!needsManager(S.staff, S.who)) return true;
   if (document.querySelector('.pinlayer')) return false; // one approval at a time
   const m = await pinPrompt({ title: 'Manager approval', hint: why, managerOnly: true });
-  if (m) toast(`Approved by ${m.name}`);
+  if (m) toast(tr('Approved by {name}', { name: m.name }));
   return !!m;
 }
 
@@ -1223,7 +1223,7 @@ function renderPinLock(message) {
       S.note = { text: tr('Hello {name}.', { name: who.name }) };
       render();
     } catch (e) {
-      toast(e.message || 'Could not unlock.', 5000);
+      toast(e.message || tr('Could not unlock.'), 5000);
     }
   };
 }
@@ -1269,7 +1269,7 @@ async function staffSheet(message) {
             S.autoLockMin = Number(e.target.value);
             await kv.set('autoLockMin', S.autoLockMin);
           } catch (e) {
-            toast(e.message || 'Could not save auto-lock setting.', 5000);
+            toast(e.message || tr('Could not save auto-lock setting.'), 5000);
           }
         };
       }
@@ -1312,7 +1312,7 @@ function personSheet(person, message, draft = {}) {
             booksDirty = true;
             staffSheet({ text: `${person.name} switched ${person.active === false ? 'on' : 'off'}.` });
           } catch (e) {
-            toast(e.message || 'Could not update staff.', 5000);
+            toast(e.message || tr('Could not update staff.'), 5000);
           }
         };
       p.querySelector('#pf').onsubmit = async (ev) => {
@@ -1388,7 +1388,7 @@ const SAMPLE_CATEGORY = 'Sample dishes';
 const SAMPLES = [['Sample: Tea', 20], ['Sample: Sandwich', 60], ['Sample: Thali', 120], ['Sample: Cold drink', 40]];
 async function addSampleDishes() {
   for (const [name, price] of SAMPLES) S.snap = await upsertDish(S.snap, { name, price, taxRate: 0, isVeg: true, categoryName: SAMPLE_CATEGORY });
-  toast('Sample dishes added. Remove them under Menu before you open.');
+  toast(tr('Sample dishes added. Remove them under Menu before you open.'));
   viewSell();
 }
 function bindSetup() {
@@ -1402,7 +1402,7 @@ function bindSetup() {
       await kv.set('setupDismissed', 1);
       viewSell();
     } catch (e) {
-      toast(e.message || 'Could not dismiss setup.', 5000);
+      toast(e.message || tr('Could not dismiss setup.'), 5000);
     }
   };
 }
@@ -1410,10 +1410,10 @@ function bindSetup() {
 function pauseLabel(item) {
   const options = { hour: '2-digit', minute: '2-digit', timeZone: S.snap.restaurant.timezone || 'UTC', timeZoneName: 'short' };
   try {
-    return 'Paused until ' + new Date(item.pausedUntil).toLocaleTimeString(undefined, options);
+    return tr('Paused until {time}', { time: new Date(item.pausedUntil).toLocaleTimeString(undefined, options) });
   } catch (error) {
     if (!(error instanceof RangeError)) throw error;
-    return 'Paused until ' + new Date(item.pausedUntil).toUTCString();
+    return tr('Paused until {time}', { time: new Date(item.pausedUntil).toUTCString() });
   }
 }
 
@@ -1524,7 +1524,7 @@ function viewSell() {
       e.preventDefault();
       const shown = shownDishes();
       const hit = findByCode(S.snap.items, S.q) || (shown.length === 1 ? shown[0] : null);
-      if (!hit) return toast(S.q.trim() ? `Nothing on the menu has the code or name "${S.q.trim()}".` : 'Type a dish name or a barcode.');
+      if (!hit) return toast(S.q.trim() ? tr('Nothing on the menu has the code or name "{query}".', { query: S.q.trim() }) : tr('Type a dish name or a barcode.'));
       S.q = '';
       tapDish(hit);
     };
@@ -1545,8 +1545,8 @@ function viewSell() {
 function tapDish(item) {
   if (!item) return;
   if (activePauseUntil(item)) return toast(pauseLabel(item));
-  if (!item.sellOffline) return toast(`${item.name} is a combo: sell it from the full app.`);
-  if (item.soldOut) return toast(`${item.name} is sold out.`);
+  if (!item.sellOffline) return toast(tr('{name} is a combo: sell it from the full app.', { name: item.name }));
+  if (item.soldOut) return toast(tr('{name} is sold out.', { name: item.name }));
   if (needsChoice(item)) return optionsSheet(item);
   addLine(item, buildChoice(item, {}).line);
 }
@@ -1633,7 +1633,7 @@ document.addEventListener(
     if (!r.code) return;
     e.preventDefault();
     const hit = findByCode(S.snap.items, r.code);
-    if (!hit) return toast(`No dish has the barcode ${r.code}. Add it to the dish first.`, 4000);
+    if (!hit) return toast(tr('No dish has the barcode {code}. Add it to the dish first.', { code: r.code }), 4000);
     tapDish(hit);
   },
   true,
@@ -1645,15 +1645,15 @@ async function scanBarcode() {
   if (!sc) return;
   try {
     const perm = await sc.requestPermissions();
-    if (perm.camera !== 'granted' && perm.camera !== 'limited') return toast('The camera is needed to scan. You can type the code in the search box instead.', 4000);
+    if (perm.camera !== 'granted' && perm.camera !== 'limited') return toast(tr('The camera is needed to scan. You can type the code in the search box instead.'), 4000);
     const r = await sc.scan({});
     const code = r.barcodes && r.barcodes[0] && r.barcodes[0].rawValue;
     if (!code) return;
     const hit = findByCode(S.snap.items, code);
-    if (!hit) return toast(`No dish has the barcode ${code}. Add it to the dish first.`, 4000);
+    if (!hit) return toast(tr('No dish has the barcode {code}. Add it to the dish first.', { code }), 4000);
     tapDish(hit);
   } catch (e) {
-    if (!/cancel/i.test(String(e && e.message))) toast('Could not scan. Type the code in the search box instead.');
+    if (!/cancel/i.test(String(e && e.message))) toast(tr('Could not scan. Type the code in the search box instead.'));
   }
 }
 function renderBar() {
@@ -1673,12 +1673,12 @@ function renderBar() {
       const l = S.cart.get(key);
       if (!l) return;
       const stock = S.snap.items.find((i) => i.id === l.item.id)?.stock; // a reopened order's line has no stock of its own
-      if (by > 0 && stock != null && qtyOf(l.item.id) >= stock) return toast(`Only ${stock} left in stock`);
+      if (by > 0 && stock != null && qtyOf(l.item.id) >= stock) return toast(tr('Only {count} left in stock', { count: stock }));
       if (by < 0 && l.sent && l.qty <= l.sent && !(await managerOK(tr('Cancel 1 × {name}: the kitchen already has it.', { name: l.item.name })))) return;
       l.qty += by;
       viewSell();
     } catch (e) {
-      toast(e.message || 'Could not update cart.', 5000);
+      toast(e.message || tr('Could not update cart.'), 5000);
     }
   }));
 }
@@ -1770,7 +1770,7 @@ function openCart() {
         await sendToKitchen('bt');
         draw();
       } catch (e) {
-        toast(e.message || 'Could not send to kitchen.', 5000);
+        toast(e.message || tr('Could not send to kitchen.'), 5000);
       }
     };
     root.querySelector('#kotpdf').onclick = async () => {
@@ -1778,7 +1778,7 @@ function openCart() {
         await sendToKitchen('pdf');
         draw();
       } catch (e) {
-        toast(e.message || 'Could not print kitchen PDF.', 5000);
+        toast(e.message || tr('Could not print kitchen PDF.'), 5000);
       }
     };
     root.querySelector('#kotre') && (root.querySelector('#kotre').onclick = () => reprintLastKot('bt'));
@@ -1791,7 +1791,7 @@ function openCart() {
         toast(tr('Order held. Find it under Tables.'));
         render();
       } catch (e) {
-        toast(e.message || 'Could not hold order.', 5000);
+        toast(e.message || tr('Could not hold order.'), 5000);
       }
     };
     root.querySelector('#void').onclick = cancelOrderSheet;
@@ -1848,7 +1848,7 @@ function openCart() {
     bindPrint(root, saleFrom('Bill', bill, [], 0), true);
     root.querySelector('#charge').onclick = () => {
       if ((S.discountPercent > 0 || S.discountFlat > 0) && S.snap.restaurant.requireDiscountReason && !S.discountReason.trim()) {
-        toast('Add a reason for the discount first.', 3500);
+        toast(tr('Add a reason for the discount first.'), 3500);
         if (dr) dr.focus();
         return;
       }
@@ -1886,7 +1886,7 @@ async function openPay() {
     const paused = !savedSale && pausedAddition(S.snap.items, S.cart.values());
     if (!paused) return false;
     if (panel?.isConnected) openCart();
-    toast(`${paused.name}: ${pauseLabel(paused)}. Remove the unsent quantity to continue.`, 5000);
+    toast(tr('{name}: {reason}. Remove the unsent quantity to continue.', { name: paused.name, reason: pauseLabel(paused) }), 5000);
     return true;
   }
   if (stopPausedPayment()) return;
@@ -1988,13 +1988,13 @@ async function openPay() {
         try {
           keepCust();
           if (!phoneOk(S.customer.phone)) {
-            toast('Enter the customer\'s phone number to let them pay later.', 3500);
+            toast(tr("Enter the customer's phone number to let them pay later."), 3500);
             return root.querySelector('#cph').focus();
           }
           if (!(await managerOK(tr('Let {who} pay {amount} later.', { who: S.customer.name || S.customer.phone, amount: payMoney(st.balance) })))) return;
           complete(currentPayment(), { payLater: true });
         } catch (e) {
-          toast(e.message || 'Could not save sale on credit.', 5000);
+          toast(e.message || tr('Could not save sale on credit.'), 5000);
         }
       };
   };
@@ -2117,7 +2117,7 @@ async function openPay() {
       // next identical cart reuse this already-paid sale.
       await completeCheckout(S.orderId || null, sale.id, new Date().toISOString());
       resetCart();
-      toast(payLater ? `Saved. ${payMoney(dueOf(sale))} to collect later.` : 'Sale saved');
+      toast(payLater ? tr('Saved. {amount} to collect later.', { amount: payMoney(dueOf(sale)) }) : tr('Sale saved'));
       if (drawerOn() && sale.payments.some((p) => p.method === 'CASH')) printBytes(DRAWER_KICK, { quiet: true });
       finished = true;
       openDone(sale);
@@ -2125,7 +2125,7 @@ async function openPay() {
       gatedSync({ refreshMenu: false });
     } catch (e) {
       if (savedSale) draw();
-      toast(`Could not finish the sale: ${e.message}. Try again.`, 6000);
+      toast(tr('Could not finish the sale: {message}. Try again.', { message: e.message }), 6000);
     } finally {
       checkoutInFlight = false;
     }
@@ -2529,7 +2529,7 @@ async function ticketsSheet() {
         const reprint = k.print === 'printed' || k.print === 'pdf';
         k.print = mode === 'pdf' ? await printKotPdf(k, { reprint }) : await printKot(k, { reprint });
         await kots.put(k);
-        toast(k.print === 'failed' || k.print === 'none' ? 'It did not print. Check the printer.' : `KOT ${k.number} sent to print`);
+        toast(k.print === 'failed' || k.print === 'none' ? tr('It did not print. Check the printer.') : tr('KOT {number} sent to print', { number: k.number }));
         ticketsSheet();
       };
       p.querySelectorAll('[data-kbt]').forEach((b) => (b.onclick = () => again(b.dataset.kbt, 'bt')));
@@ -2540,16 +2540,16 @@ async function ticketsSheet() {
 
 /** A finished sale back into a new cart, at today's menu and prices. Dishes that cannot be sold now are named, not guessed. */
 function orderAgain(sale) {
-  if (cartCount() > 0) return toast('Finish or hold the order on Sell first, then order again.', 3800);
+  if (cartCount() > 0) return toast(tr('Finish or hold the order on Sell first, then order again.'), 3800);
   const { lines, skipped } = reorderLines(sale, S.snap.items, { isPaused: (d) => !!activePauseUntil(d) });
-  if (!lines.length) return toast(skipped.length ? `None of those dishes can be sold now: ${skipped.join(', ')}.` : 'Nothing to order again.', 4200);
+  if (!lines.length) return toast(skipped.length ? tr('None of those dishes can be sold now: {names}.', { names: skipped.join(', ') }) : tr('Nothing to order again.'), 4200);
   resetCart();
   for (const l of lines) S.cart.set(l.line.key, { ...l.line, baseName: l.item.name, qty: l.qty, note: l.note });
   closeSheet();
   S.view = 'sell';
   render();
   openCart();
-  if (skipped.length) toast(`Left out (not available now): ${skipped.join(', ')}.`, 5200);
+  if (skipped.length) toast(tr('Left out (not available now): {names}.', { names: skipped.join(', ') }), 5200);
 }
 
 // -------------------------------------------------------------- money owed ---
@@ -2661,7 +2661,7 @@ async function shareFile(name, mime, text) {
       await np.shareFile({ name, mime, text });
       return true;
     } catch (e) {
-      toast(e.message || 'Could not share the file', 4500);
+      toast(e.message || tr('Could not share the file'), 4500);
       return false;
     }
   }
@@ -2675,7 +2675,7 @@ async function shareFile(name, mime, text) {
     setTimeout(() => URL.revokeObjectURL(a.href), 5000);
     return true;
   } catch {
-    toast('Could not save the file');
+    toast(tr('Could not save the file'));
     return false;
   }
 }
@@ -2703,7 +2703,7 @@ function booksMenu() {
 
 async function shareCsv() {
   const b = await allBooks();
-  if (!b.sales.length) return toast('No sales to share yet');
+  if (!b.sales.length) return toast(tr('No sales to share yet'));
   await shareFile(`${slug()}-sales-${stamp()}.csv`, 'text/csv', salesCsv(b.sales, b.refunds, restaurantZone()));
 }
 
@@ -2750,7 +2750,7 @@ function renderRestoreSetup() {
       S.view = 'sell';
       S.restored = false;
       render();
-      toast('Backup restored');
+      toast(tr('Backup restored'));
     } catch (e) {
       say(e.message || 'Could not restore that file.');
     }
@@ -2794,7 +2794,7 @@ function restoreSheet(message) {
           S.orderId = null;
           S.restored = false;
           closeSheet();
-          toast('Backup restored');
+          toast(tr('Backup restored'));
           render();
         } catch (e) {
           restoreSheet(e.message || 'Could not restore that file.');
@@ -2859,7 +2859,7 @@ async function expensesSheet(message, draft = {}) {
           await expenses.put(e);
           booksDirty = true;
           releaseMoneyGuard(guardKey); // before re-rendering: the fresh sheet must not open disabled
-          toast('Expense added');
+          toast(tr('Expense added'));
           expensesSheet();
         } catch (e) {
           releaseMoneyGuard(guardKey);
@@ -2871,7 +2871,7 @@ async function expensesSheet(message, draft = {}) {
           (b.onclick = async () => {
             const e = list.find((x) => x.id === b.dataset.del);
             const ev = e && e.eventId ? await events.get(e.eventId) : null;
-            if (ev && ev.status === 'synced') return toast('This expense is already on the server. Ask the owner to delete it there (Accounting).', 5000);
+            if (ev && ev.status === 'synced') return toast(tr('This expense is already on the server. Ask the owner to delete it there (Accounting).'), 5000);
             if (!confirm('Delete this expense? It leaves the books.')) return;
             if (!(await managerOK('Delete an expense.'))) return;
             if (ev) await events.del(ev.id); // never sent: drop it from the queue too
@@ -2940,8 +2940,8 @@ async function closeDaySheet(message, draft = {}) {
           if (before) rec.history = [...(before.history || []), { countedCash: before.countedCash, difference: before.difference, closedAt: before.closedAt, by: before.by }];
           await shifts.put(rec);
           booksDirty = true;
-          const word = rec.difference === 0 ? 'The cash matches.' : rec.difference < 0 ? `Cash is short by ${money(-rec.difference)}.` : `Cash is over by ${money(rec.difference)}.`;
-          toast(`Day closed. ${word}`, 5000);
+          const word = rec.difference === 0 ? tr('The cash matches.') : rec.difference < 0 ? tr('Cash is short by {amount}.', { amount: money(-rec.difference) }) : tr('Cash is over by {amount}.', { amount: money(rec.difference) });
+          toast(tr('Day closed. {word}', { word }), 5000);
           autoBackup(true);
           if (!S.snap.local) gatedSync({ refreshMenu: false });
           closeDaySheet();
@@ -3052,14 +3052,14 @@ async function refundSheet(saleId, message, draft = {}) {
           }
           await refunds.put(r);
           booksDirty = true;
-          toast(`Refunded ${billMoney(sale, r.amount)}`);
+          toast(tr('Refunded {amount}', { amount: billMoney(sale, r.amount) }));
           closeSheet();
           render();
         } catch (e) {
           const b = p.querySelector('#go');
           if (b) b.disabled = false;
           if (p.isConnected) refundSheet(saleId, e.message, submitted);
-          else toast(`Refund could not be saved: ${e.message}`, 5000);
+          else toast(tr('Refund could not be saved: {message}', { message: e.message }), 5000);
         } finally {
           releaseMoneyGuard(guardKey);
         }
@@ -3182,7 +3182,7 @@ function bindSettings(redraw) {
     const values = { address: $('bp-address').value, phone: $('bp-phone').value, gstNumber: $('bp-gst').value, taxLabel: $('bp-label').value, taxMode: $('bp-mode').value, paperWidthMm: $('bp-paper').value };
     if (!(await managerOK('Change what is printed on bills and how tax is worked out.'))) return;
     S.snap = await saveLocalProfile(S.snap, values);
-    toast('Bill details saved');
+    toast(tr('Bill details saved'));
     redraw();
   };
   if ($('st-photos')) $('st-photos').onchange = (e) => localStorage.setItem('orderrestro.photos', e.target.checked ? '1' : '0');
@@ -3194,9 +3194,9 @@ function bindSettings(redraw) {
       if (v !== S.scPct && !(await managerOK('Change the service charge.'))) return (sc.value = S.scPct || '');
       S.scPct = v;
       await kv.set('serviceChargePct', v);
-      toast(v ? `Service charge ${v}% will be offered at the till.` : 'Service charge switched off.');
+      toast(v ? tr('Service charge {percent}% will be offered at the till.', { percent: v }) : tr('Service charge switched off.'));
     };
-  if ($('st-bk')) $('st-bk').onclick = async () => ((await autoBackup(true)) ? toast('Backup saved') : null, redraw());
+  if ($('st-bk')) $('st-bk').onclick = async () => ((await autoBackup(true)) ? toast(tr('Backup saved')) : null, redraw());
   document.querySelectorAll('[data-evretry]').forEach((b) => (b.onclick = async () => (await retryEvent(b.dataset.evretry), gatedSync({ refreshMenu: false }), redraw())));
   document.querySelectorAll('[data-evaside]').forEach(
     (b) =>
@@ -3228,7 +3228,7 @@ async function autoBackup(force = false) {
     await kv.set('lastBackupAt', Date.now());
     return true;
   } catch (e) {
-    if (force) toast(e.message || 'Could not save the backup', 5000);
+    if (force) toast(e.message || tr('Could not save the backup'), 5000);
     return false;
   }
 }
@@ -3349,8 +3349,8 @@ async function paintNearby() {
   if (st) st.onclick = startNearby;
   const sp = $('nstop');
   if (sp) sp.onclick = stopNearby;
-  box.querySelectorAll('[data-nconnect]').forEach((b) => (b.onclick = () => nearby.connect(b.dataset.nconnect).catch((e) => toast(e.message || 'Could not connect'))));
-  box.querySelectorAll('[data-nconfirm]').forEach((b) => (b.onclick = () => nearby.confirm(b.dataset.nconfirm).catch((e) => toast(e.message || 'Could not accept'))));
+  box.querySelectorAll('[data-nconnect]').forEach((b) => (b.onclick = () => nearby.connect(b.dataset.nconnect).catch((e) => toast(e.message || tr('Could not connect')))));
+  box.querySelectorAll('[data-nconfirm]').forEach((b) => (b.onclick = () => nearby.confirm(b.dataset.nconfirm).catch((e) => toast(e.message || tr('Could not accept')))));
   box.querySelectorAll('[data-ndeny]').forEach((b) => (b.onclick = () => nearby.deny(b.dataset.ndeny)));
 }
 async function startNearby() {
@@ -3359,14 +3359,14 @@ async function startNearby() {
     nearbyDeviceId = (await kv.get('deviceId')) || '';
     nearbyName = (await kv.get('deviceName')) || 'Phone';
     nearbyReady = await np.status();
-    if (!nearbyReady.supported) return toast('This phone has no Google Play services, so Nearby cannot be used.', 5000);
+    if (!nearbyReady.supported) return toast(tr('This phone has no Google Play services, so Nearby cannot be used.'), 5000);
     if (nearbyReady.permission !== 'granted') nearbyReady = await np.requestAccess();
-    if (nearbyReady.permission !== 'granted') return toast('Allow "Nearby devices" to find other phones.', 5000);
+    if (nearbyReady.permission !== 'granted') return toast(tr('Allow "Nearby devices" to find other phones.'), 5000);
     await nearbySession().start();
     clearInterval(nearbyTimer);
     nearbyTimer = setInterval(() => nearby && nearby.tick().catch(() => {}), 5000);
   } catch (e) {
-    toast(e && e.message ? e.message : 'Could not start Nearby', 5000);
+    toast(e && e.message ? e.message : tr('Could not start Nearby'), 5000);
   }
   paintNearby();
 }
@@ -3465,7 +3465,7 @@ function afterSync(r, opts) {
       S.snap = snap;
       if (changedCurrency && !$('sheet').hidden) {
         closeSheet();
-        toast('The restaurant currency changed. Review the amounts before taking payment.', 5000);
+        toast(tr('The restaurant currency changed. Review the amounts before taking payment.'), 5000);
       }
       await syncStaffFromServer();
     }
