@@ -42,6 +42,7 @@ interface PublicBillResponse {
       quantity: number;
       unitPriceSnapshot: number;
       lineTotal: number;
+      taxRateSnapshot?: number;
       modifiers: { nameSnapshot: string; priceAdjSnapshot: number }[];
       comboComponents?: { nameSnapshot: string; quantity: number }[];
     }[];
@@ -50,6 +51,55 @@ interface PublicBillResponse {
   upi: { vpa: string; payeeName: string } | null;
   /** Any country's scan-to-pay link (Pix, SEPA, QRIS, UPI), built by the server. */
   qr?: { uri: string; label: string; amountText: string; payee: string | null } | null;
+}
+
+// Per-rate tax breakdown for the guest bill. Groups line items by their
+// tax rate and reconciles per-rate tax to the order's stored total.
+function BillTaxRows({
+  items,
+  taxAmount,
+  money,
+  t,
+}: {
+  items: { lineTotal: number; taxRateSnapshot?: number }[];
+  taxAmount: number;
+  money: (n: number) => string;
+  t: (k: string) => string;
+}) {
+  const byRate = new Map<number, number>();
+  for (const it of items) {
+    const rate = Number(it.taxRateSnapshot) || 0;
+    if (rate <= 0) continue;
+    byRate.set(rate, (byRate.get(rate) ?? 0) + Number(it.lineTotal || 0));
+  }
+  if (byRate.size <= 1) {
+    return <Row label={t("Tax")} value={money(taxAmount)} />;
+  }
+  const raw = new Map<number, number>();
+  let rawTotal = 0;
+  for (const [rate, gross] of byRate) {
+    const tax = (gross * rate) / (100 + rate);
+    raw.set(rate, tax);
+    rawTotal += tax;
+  }
+  const scale = rawTotal > 0 ? taxAmount / rawTotal : 0;
+  const rows = [...byRate.entries()]
+    .sort((a, b) => a[0] - b[0])
+    .map(([rate, gross]) => {
+      const tax = Math.round((raw.get(rate)! * scale) * 100) / 100;
+      const net = Math.round((gross - tax) * 100) / 100;
+      return { rate, tax, net };
+    });
+  return (
+    <>
+      {rows.map((r) => (
+        <div key={r.rate} className="contents">
+          <Row label={`${t("Net")} @ ${r.rate}%`} value={money(r.net)} />
+          <Row label={`${t("Tax")} @ ${r.rate}%`} value={money(r.tax)} />
+        </div>
+      ))}
+    </>
+  );
 }
 
 // Guest-facing page behind the bill QR. No login: the signed token in the URL
@@ -189,7 +239,7 @@ export default function PublicBillPage({ params }: { params: Promise<{ token: st
                 />
               )}
               {order.taxAmount > 0 && (
-                <Row label={t("Tax")} value={money(order.taxAmount)} />
+                <BillTaxRows items={order.items} taxAmount={order.taxAmount} money={money} t={t} />
               )}
               {order.tipAmount > 0 && (
                 <Row label={t("Tip")} value={money(order.tipAmount)} />

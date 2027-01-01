@@ -15,6 +15,7 @@
 // note) and are never recomputed here.
 
 import { moneyFormatter } from '../../common/money';
+import { receiptTaxBreakdown } from '../../common/tax-breakdown';
 import { qrSvg } from '../verifactu/verifactu.qr';
 import type { ReceiptVerifactu } from './escpos-receipt';
 import {
@@ -194,9 +195,24 @@ export function buildReceiptHtml({
       ]);
     }
     if (order.taxAmount > 0) {
-      // Prices are tax-inclusive (see ARCHITECTURE.md) — this is a breakup
-      // of tax already inside the total above, not an additional charge.
-      if (TAX_REGIME_PRESETS[branch.taxRegime].splitCgstSgst) {
+      // Prices are tax-inclusive (see ARCHITECTURE.md) - breakup of tax
+      // already inside the total above, not an additional charge.
+      // Mixed-rate bills list net + tax per rate (VAT invoice style);
+      // single-rate bills keep the compact legacy layout.
+      const rateRows = receiptTaxBreakdown(order.items, order.taxAmount);
+      const splitGst = TAX_REGIME_PRESETS[branch.taxRegime].splitCgstSgst;
+      if (rateRows.length > 1) {
+        for (const r of rateRows) {
+          totalRows.push([`Net @ ${r.ratePercent}%`, money(r.net)]);
+          if (splitGst) {
+            const half = Math.round((r.tax / 2 + Number.EPSILON) * 100) / 100;
+            totalRows.push([`CGST @ ${r.ratePercent}%`, money(half)]);
+            totalRows.push([`SGST @ ${r.ratePercent}%`, money(r.tax - half)]);
+          } else {
+            totalRows.push([`${taxLabel} @ ${r.ratePercent}% (incl.)`, money(r.tax)]);
+          }
+        }
+      } else if (splitGst) {
         const half =
           Math.round((order.taxAmount / 2 + Number.EPSILON) * 100) / 100;
         totalRows.push(['CGST (incl.)', money(half)]);

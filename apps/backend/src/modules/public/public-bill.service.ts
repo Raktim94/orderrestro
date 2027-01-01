@@ -59,6 +59,7 @@ export class PublicBillService {
           quantity: item.quantity,
           unitPriceSnapshot: Number(item.unitPriceSnapshot),
           lineTotal: Number(item.lineTotal),
+          taxRateSnapshot: Number(item.taxRateSnapshot ?? 0),
           modifiers: item.modifiers.map((m) => ({
             nameSnapshot: m.nameSnapshot,
             priceAdjSnapshot: Number(m.priceAdjSnapshot),

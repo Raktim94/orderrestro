@@ -166,7 +166,17 @@ export function escposReceipt(sale, snap, { provisional = false, upiUri = null, 
   w.row('Subtotal', money(shown.subtotal));
   if (shown.discount > 0) w.row('Discount', `-${money(shown.discount)}`);
   if (sale.bill.serviceCharge > 0) w.row('Service charge (optional)', money(sale.bill.serviceCharge));
-  if (sale.bill.tax > 0) w.row(`${snap.branch.taxLabel || 'Tax'}${sale.taxMode === 'EXCLUSIVE' ? '' : ' (incl.)'}`, money(sale.bill.tax));
+  if (sale.bill.tax > 0) {
+    const taxRows = receiptTaxRows(sale);
+    if (taxRows.length > 1) {
+      for (const r of taxRows) {
+        w.row(`Net @ ${r.rate}%`, money(r.net));
+        w.row(`${snap.branch.taxLabel || 'Tax'} @ ${r.rate}% (incl.)`, money(r.tax));
+      }
+    } else {
+      w.row(`${snap.branch.taxLabel || 'Tax'}${sale.taxMode === 'EXCLUSIVE' ? '' : ' (incl.)'}`, money(sale.bill.tax));
+    }
+  }
   w.row(provisional ? 'TOTAL DUE' : 'TOTAL', money(sale.bill.total), { bold: true });
   if (!provisional) {
     w.rule();
@@ -238,9 +248,50 @@ ${sale.staffName ? `<div>Served by ${esc(sale.staffName)}</div>` : ''}
 <div class="r"><span>Subtotal</span><span>${m(printedAmounts(sale).subtotal)}</span></div>
 ${printedAmounts(sale).discount > 0 ? `<div class="r"><span>Discount</span><span>-${m(printedAmounts(sale).discount)}</span></div>` : ''}
 ${sale.bill.serviceCharge > 0 ? `<div class="r"><span>Service charge (optional)</span><span>${m(sale.bill.serviceCharge)}</span></div>` : ''}
-${sale.bill.tax > 0 ? `<div class="r"><span>${esc(snap.branch.taxLabel || 'Tax')}${sale.taxMode === 'EXCLUSIVE' ? '' : ' (incl.)'}</span><span>${m(sale.bill.tax)}</span></div>` : ''}
+${sale.bill.tax > 0 ? (() => { const tr = receiptTaxRows(sale); if (tr.length > 1) { return tr.map(r => `<div class="r"><span>Net @ ${r.rate}%</span><span>${m(r.net)}</span></div><div class="r"><span>${esc(snap.branch.taxLabel || 'Tax')} @ ${r.rate}% (incl.)</span><span>${m(r.tax)}</span></div>`).join(''); } return `<div class="r"><span>${esc(snap.branch.taxLabel || 'Tax')}${sale.taxMode === 'EXCLUSIVE' ? '' : ' (incl.)'}</span><span>${m(sale.bill.tax)}</span></div>`; })() : ''}
 <div class="r t"><span>${provisional ? 'TOTAL DUE' : 'TOTAL'}</span><span>${m(sale.bill.total)}</span></div>
 ${pay}${upi}
 <hr><div class="c">${provisional ? 'Bill only &mdash; not a receipt. Payment pending.' : 'Thank you! Visit again.'}</div>
 </body></html>`;
+}
+
+/**
+ * Per-rate tax breakdown for a phone receipt. Sale items carry taxRate
+ * (percent) and tax-inclusive price*quantity. The bill's stored tax is
+ * authoritative after discounts, so raw per-rate tax is scaled to it.
+ * Returns [] when no item has a positive rate (caller keeps the single line).
+ */
+export function receiptTaxRows(sale) {
+  const items = (sale && sale.items) || [];
+  const grossByRate = new Map();
+  for (const it of items) {
+    const rate = Number(it.taxRate) || 0;
+    const gross = Math.round((Number(it.price) || 0) * (Number(it.quantity) || 0) * 100) / 100;
+    if (rate <= 0 || gross <= 0) continue;
+    grossByRate.set(rate, Math.round(((grossByRate.get(rate) || 0) + gross) * 100) / 100);
+  }
+  if (grossByRate.size === 0) return [];
+  const rawTax = new Map();
+  let rawTotal = 0;
+  for (const [rate, gross] of grossByRate) {
+    const t = (gross * rate) / (100 + rate);
+    rawTax.set(rate, t);
+    rawTotal += t;
+  }
+  const target = Math.round((Number(sale.bill && sale.bill.tax) || 0) * 100) / 100;
+  const scale = rawTotal > 0 ? target / rawTotal : 0;
+  const rows = [...grossByRate.entries()]
+    .sort((a, b) => a[0] - b[0])
+    .map(([rate, gross]) => {
+      const tax = Math.round((rawTax.get(rate) * scale) * 100) / 100;
+      return { rate, gross, tax, net: Math.round((gross - tax) * 100) / 100 };
+    });
+  const sumTax = Math.round(rows.reduce((s, r) => s + r.tax, 0) * 100) / 100;
+  const drift = Math.round((target - sumTax) * 100) / 100;
+  if (rows.length && Math.abs(drift) >= 0.01) {
+    const last = rows[rows.length - 1];
+    last.tax = Math.round((last.tax + drift) * 100) / 100;
+    last.net = Math.round((last.gross - last.tax) * 100) / 100;
+  }
+  return rows;
 }
