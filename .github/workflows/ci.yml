@@ -186,6 +186,12 @@ jobs:
           pnpm exec jest --config ./test/jest-e2e.json --runInBand --testTimeout=60000 --json --outputFile="$RUNNER_TEMP/e2e.json"
           # Fail if the suites silently skipped everything (a missing *_E2E flag export).
           node -e 'const r=require(process.argv[1]);if(!r.numPassedTests){console.error("::error::E2E ran "+r.numTotalTests+" tests, 0 passed (all skipped?). Check *_E2E env flag export.");process.exit(1)}console.log("e2e passed:",r.numPassedTests,"skipped:",r.numPendingTests)' "$RUNNER_TEMP/e2e.json"
+      - name: E2E left no files behind
+        run: |
+          # A test that writes into the repo (uploads, exports) must delete it; leftovers dirty every developer's tree.
+          if [ -n "$(git status --porcelain)" ]; then
+            echo "::error::e2e left untracked or changed files:"; git status --porcelain; exit 1
+          fi
 
   # The browser flow a real till uses (apps/web/e2e/bill_flow.py): login, tables,
   # bill edit, cancel, 375/768 widths, printer card. Runs the built backend and
