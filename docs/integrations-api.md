@@ -280,7 +280,9 @@ location-scoped key only receives its own location's events, and the
 subscription stops when the key is revoked or passes its end date. A key can
 only subscribe to events its scopes cover: `order.*` and `delivery.updated` need
 `orders:read`, `reservation.created` needs `reservations:read`, and
-`campaign.message` is never available to a key (`403`). Personal data follows the
+`campaign.message` is never available to a key (`403`). A key's webhooks follow
+what the API shows it: order and delivery events only for orders that key
+placed, and booking events only for online bookings. Personal data follows the
 same rules as the reads: customer phone and delivery address are left out of a
 key's events unless it has `orders:read_customer`, and a booking event never
 carries the phone (the name only for online bookings). Deliveries are signed as
@@ -519,6 +521,9 @@ with `400` and a message asking the guest to call the restaurant directly —
 staff can still book any party size from the dashboard, where a host can
 merge tables or make a judgment call the API can't. A location with no
 tables configured yet has no cap applied.
+
+The reply gives `id`, `status`, `reservedAt`, `durationMinutes`, `guestCount`,
+`customerName` and `createdAt`. Use the `id` to read the status later.
 
 ### `GET /locations/:branchId/reservations/:reservationId`
 

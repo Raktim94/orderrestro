@@ -31,6 +31,7 @@ const run = process.env.PRIVACY_E2E ? describe : describe.skip;
 const BRANCH = 'demo-branch';
 const q = `?branchId=${BRANCH}`;
 const tag = randomUUID().slice(0, 6);
+const DEAD_URL = 'http://127.0.0.1:9/';
 const PHONE = '+15550142';
 const PHONE_DIGITS = '5550142'; // stored normalised
 const ADDRESS = '12 Secret Lane';
@@ -83,6 +84,9 @@ run('1.59.3 privacy holes (e2e)', () => {
     await prisma.integrationApiKey.deleteMany({
       where: { name: { startsWith: 'k-' } },
     });
+    await prisma.webhookEndpoint.deleteMany({
+      where: { url: { startsWith: DEAD_URL } },
+    });
     owner = request.agent(app.getHttpServer());
     await owner
       .post('/api/v1/auth/login')
@@ -93,9 +97,13 @@ run('1.59.3 privacy holes (e2e)', () => {
     itemId = dishes[0].id;
   });
   afterAll(async () => {
-    // Keys (and with them their webhooks) are capped per restaurant: leave none behind.
+    // Keys (and with them their webhooks) are capped per restaurant, and a webhook left pointing at a dead
+    // port keeps retrying into the next suite's delivery batch: leave none behind.
     await prisma.integrationApiKey.deleteMany({
       where: { name: { startsWith: `k-${tag}-` } },
+    });
+    await prisma.webhookEndpoint.deleteMany({
+      where: { url: { startsWith: DEAD_URL } },
     });
     await app.close();
     for (const [k, v] of [
@@ -108,7 +116,7 @@ run('1.59.3 privacy holes (e2e)', () => {
   });
 
   describe('AKAR-227: webhooks made by an API key', () => {
-    const url = 'http://127.0.0.1:9/h';
+    const url = `${DEAD_URL}h`;
 
     it('a key with only webhooks:manage cannot subscribe to anything that carries guest data', async () => {
       const key = await mkKey(['webhooks:manage']);
@@ -140,13 +148,10 @@ run('1.59.3 privacy holes (e2e)', () => {
         .expect(403);
     });
 
-    it('delivers a delivery order to a key without orders:read_customer minus phone and address, and to the admin hook in full', async () => {
-      const plain = await mkKey(['webhooks:manage', 'orders:read']);
-      const pii = await mkKey([
-        'webhooks:manage',
-        'orders:read',
-        'orders:read_customer',
-      ]);
+    it('a key gets events only for orders it placed, minus phone and address unless it has orders:read_customer; the admin hook gets everything', async () => {
+      const scopes = ['webhooks:manage', 'orders:read', 'orders:write'];
+      const plain = await mkKey(scopes);
+      const pii = await mkKey([...scopes, 'orders:read_customer']);
       const mk = async (k: { token: string }) =>
         (
           await request(app.getHttpServer())
@@ -163,32 +168,52 @@ run('1.59.3 privacy holes (e2e)', () => {
           .send({ url, events: ['order.created'] })
           .expect(201)
       ).body.id as string;
-
+      const place = (k: { token: string }) =>
+        request(app.getHttpServer())
+          .post(`/api/v1/integrations/locations/${BRANCH}/orders`)
+          .set(bearer(k.token))
+          .send({
+            type: 'DELIVERY',
+            customerName: 'Site Customer',
+            customerPhone: PHONE,
+            delivery: { address: ADDRESS, pincode: '700001', phone: PHONE },
+            items: [{ menuItemId: itemId, quantity: 1 }],
+          })
+          .expect(201);
+      await place(plain);
+      await place(pii);
+      // An order a staff member took is nobody's but the admin hook's.
       await owner
         .post(`/api/v1/orders${q}`)
         .send({
           type: 'DELIVERY',
-          delivery: { address: ADDRESS, phone: PHONE },
+          delivery: { address: ADDRESS, pincode: '700001', phone: PHONE },
           items: [{ menuItemId: itemId, quantity: 1, modifierIds: [] }],
         })
         .expect(201);
-      const svc = app.get(WebhooksService);
-      for (let i = 0; i < 20 && (await deliveries(adminHook)).length === 0; i++)
+      for (let i = 0; i < 25 && (await deliveries(adminHook)).length < 3; i++)
         await new Promise((r) => setTimeout(r, 200));
 
-      const body = async (id: string) =>
-        JSON.stringify((await deliveries(id))[0]?.payload ?? null);
-      const plainBody = await body(plainHook);
-      expect(plainBody).toContain('order.created');
-      expect(plainBody).not.toContain(PHONE_DIGITS);
-      expect(plainBody).not.toContain(ADDRESS);
-      expect(await body(piiHook)).toContain(PHONE_DIGITS);
-      expect(await body(adminHook)).toContain(ADDRESS);
-      void svc;
+      const bodies = async (id: string) =>
+        (await deliveries(id)).map((d) => JSON.stringify(d.payload));
+      const plainBodies = await bodies(plainHook);
+      expect(plainBodies).toHaveLength(1);
+      expect(plainBodies[0]).not.toContain(PHONE_DIGITS);
+      expect(plainBodies[0]).not.toContain(ADDRESS);
+      const piiBodies = await bodies(piiHook);
+      expect(piiBodies).toHaveLength(1);
+      expect(piiBodies[0]).toContain(PHONE_DIGITS);
+      const adminBodies = await bodies(adminHook);
+      expect(adminBodies).toHaveLength(3);
+      expect(adminBodies.join()).toContain(ADDRESS);
     });
 
-    it('a booking webhook never carries the phone, and not the name of a walk-in booking', async () => {
-      const key = await mkKey(['webhooks:manage', 'reservations:read']);
+    it('a booking webhook carries an online booking without the phone, and never a staff booking', async () => {
+      const key = await mkKey([
+        'webhooks:manage',
+        'reservations:read',
+        'reservations:write',
+      ]);
       const hook = (
         await request(app.getHttpServer())
           .post('/api/v1/integrations/webhooks')
@@ -205,12 +230,24 @@ run('1.59.3 privacy holes (e2e)', () => {
           reservedAt: new Date(Date.now() + 86_400_000).toISOString(),
         })
         .expect(201);
+      await request(app.getHttpServer())
+        .post(`/api/v1/integrations/locations/${BRANCH}/reservations`)
+        .set(bearer(key.token))
+        .send({
+          customerName: 'Online Olga',
+          phone: PHONE,
+          guestCount: 2,
+          reservedAt: new Date(Date.now() + 2 * 86_400_000).toISOString(),
+        })
+        .expect(201);
       for (let i = 0; i < 20 && (await deliveries(hook)).length === 0; i++)
         await new Promise((r) => setTimeout(r, 200));
+      await new Promise((r) => setTimeout(r, 500));
       const rows = await deliveries(hook);
       expect(rows).toHaveLength(1);
       const text = JSON.stringify(rows[0].payload);
-      expect(text).not.toContain(PHONE);
+      expect(text).toContain('Online Olga');
+      expect(text).not.toContain(PHONE_DIGITS);
       expect(text).not.toContain('Walk In Wanda');
     });
 
@@ -231,12 +268,15 @@ run('1.59.3 privacy holes (e2e)', () => {
         .get('/api/v1/integrations/webhooks')
         .set(bearer(key.token))
         .expect(401);
-      await owner
-        .post(`/api/v1/reservations${q}`)
+      const booker = await mkKey(['reservations:write']);
+      await request(app.getHttpServer())
+        .post(`/api/v1/integrations/locations/${BRANCH}/reservations`)
+        .set(bearer(booker.token))
         .send({
           customerName: 'After Expiry',
+          phone: PHONE,
           guestCount: 2,
-          reservedAt: new Date(Date.now() + 2 * 86_400_000).toISOString(),
+          reservedAt: new Date(Date.now() + 4 * 86_400_000).toISOString(),
         })
         .expect(201);
       await new Promise((r) => setTimeout(r, 1000));
@@ -259,7 +299,7 @@ run('1.59.3 privacy holes (e2e)', () => {
           specialRequests: 'window seat',
         })
         .expect(201);
-      expect(Object.keys(res.body).sort()).toEqual(
+      expect(Object.keys(res.body as object).sort()).toEqual(
         [
           'createdAt',
           'customerName',

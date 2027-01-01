@@ -66,9 +66,8 @@ function keyIsLive(k: KeyAccess) {
 function dataForKey(event: WebhookEvent, data: object, scopes: string[]) {
   const d = { ...(data as Record<string, unknown>) };
   if (event === 'reservation.created') {
-    // Bookings never give a key the phone, and the name only for online ones.
+    // Bookings never give a key the phone.
     delete d.phone;
-    if (d.channel !== 'ONLINE') delete d.customerName;
   } else if (!scopes.includes(KEY_PERSONAL_SCOPE)) {
     delete d.deliveryAddress;
     delete d.deliveryPhone;
@@ -168,6 +167,12 @@ export class WebhooksService {
       },
     });
     const createdAt = new Date().toISOString();
+    // The API only shows a key the orders it placed and online bookings, so its
+    // webhooks carry no more than that either.
+    const orderId = (data as { orderId?: unknown }).orderId;
+    const isOrderEvent =
+      event.startsWith('order.') || event === 'delivery.updated';
+    let orderOwner: string | null | undefined;
     const rows: Prisma.WebhookDeliveryCreateManyInput[] = [];
     for (const e of endpoints) {
       let body: object = data;
@@ -179,6 +184,24 @@ export class WebhooksService {
         if (!key || !keyIsLive(key)) continue;
         const need = KEY_EVENT_SCOPE[event];
         if (!need || !key.scopes.includes(need)) continue;
+        if (isOrderEvent) {
+          if (typeof orderId !== 'string') continue;
+          if (orderOwner === undefined) {
+            orderOwner =
+              (
+                await this.prisma.order.findUnique({
+                  where: { id: orderId },
+                  select: { integrationKeyId: true },
+                })
+              )?.integrationKeyId ?? null;
+          }
+          if (orderOwner !== e.integrationKeyId) continue;
+        }
+        if (
+          event === 'reservation.created' &&
+          (data as { channel?: unknown }).channel !== 'ONLINE'
+        )
+          continue;
         body = dataForKey(event, data, key.scopes);
       }
       rows.push({

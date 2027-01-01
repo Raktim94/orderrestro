@@ -16,6 +16,7 @@ describe('webhooks owned by an integration key', () => {
       delete: jest.fn(),
     },
     webhookDelivery: { createMany: jest.fn() },
+    order: { findUnique: jest.fn() },
   };
   const svc = new WebhooksService(
     prisma as never,
@@ -117,25 +118,51 @@ describe('webhooks owned by an integration key', () => {
         payload: { data: Record<string, unknown> };
       }[];
 
-    it('drops phone and address unless the key has orders:read_customer', async () => {
-      prisma.webhookEndpoint.findMany.mockResolvedValue([
+    it('drops phone and address unless the key has orders:read_customer, and only for orders the key placed', async () => {
+      const endpoints = [
         ep('plain', ['orders:read']),
         ep('pii', ['orders:read', 'orders:read_customer']),
         { id: 'admin', integrationKeyId: null, integrationKey: null },
-      ]);
-      await svc.emit('r1', 'order.created', {
+      ];
+      prisma.webhookEndpoint.findMany.mockResolvedValue(endpoints);
+      const event = {
         branchId: 'b1',
         orderId: 'o1',
         deliveryPhone: '+15550100',
         deliveryAddress: '1 Main St',
+      };
+      // An order the plain key placed: it gets the event without contact data;
+      // the other key (not its order) gets nothing; the admin hook gets it whole.
+      prisma.order.findUnique.mockResolvedValue({
+        integrationKeyId: 'key-plain',
       });
+      await svc.emit('r1', 'order.created', event);
       const by = Object.fromEntries(sent().map((d) => [d.endpointId, d]));
+      expect(Object.keys(by).sort()).toEqual(['admin', 'plain']);
       expect(by.plain.payload.data).toEqual({ branchId: 'b1', orderId: 'o1' });
-      expect(by.pii.payload.data.deliveryPhone).toBe('+15550100');
       expect(by.admin.payload.data.deliveryAddress).toBe('1 Main St');
+
+      // An order the pii key placed: it gets the contact data.
+      prisma.webhookDelivery.createMany.mockClear();
+      prisma.order.findUnique.mockResolvedValue({
+        integrationKeyId: 'key-pii',
+      });
+      await svc.emit('r1', 'order.created', event);
+      const second = Object.fromEntries(sent().map((d) => [d.endpointId, d]));
+      expect(Object.keys(second).sort()).toEqual(['admin', 'pii']);
+      expect(second.pii.payload.data.deliveryPhone).toBe('+15550100');
     });
 
-    it('never gives a key a booking phone, nor the name of a walk-in booking', async () => {
+    it('sends a key nothing for orders placed by staff or other channels', async () => {
+      prisma.webhookEndpoint.findMany.mockResolvedValue([
+        ep('k', ['orders:read', 'orders:read_customer']),
+      ]);
+      prisma.order.findUnique.mockResolvedValue({ integrationKeyId: null });
+      await svc.emit('r1', 'order.ready', { branchId: 'b1', orderId: 'o9' });
+      expect(prisma.webhookDelivery.createMany).not.toHaveBeenCalled();
+    });
+
+    it('gives a key online bookings without the phone, and never a staff booking', async () => {
       prisma.webhookEndpoint.findMany.mockResolvedValue([
         ep('r', ['reservations:read', 'orders:read_customer']),
       ]);
@@ -143,12 +170,21 @@ describe('webhooks owned by an integration key', () => {
         branchId: 'b1',
         customerName: 'Ann',
         phone: '+15550100',
-        channel: 'STAFF',
+        channel: 'ONLINE',
       });
       expect(sent()[0].payload.data).toEqual({
         branchId: 'b1',
+        customerName: 'Ann',
+        channel: 'ONLINE',
+      });
+      prisma.webhookDelivery.createMany.mockClear();
+      await svc.emit('r1', 'reservation.created', {
+        branchId: 'b1',
+        customerName: 'Walk In',
+        phone: '+15550100',
         channel: 'STAFF',
       });
+      expect(prisma.webhookDelivery.createMany).not.toHaveBeenCalled();
     });
 
     it('sends nothing to an expired or revoked key, nor for an event its scopes do not cover', async () => {
@@ -159,7 +195,10 @@ describe('webhooks owned by an integration key', () => {
         ep('revoked', ['reservations:read'], { revokedAt: new Date() }),
         ep('noscope', ['webhooks:manage']),
       ]);
-      await svc.emit('r1', 'reservation.created', { branchId: 'b1' });
+      await svc.emit('r1', 'reservation.created', {
+        branchId: 'b1',
+        channel: 'ONLINE',
+      });
       expect(prisma.webhookDelivery.createMany).not.toHaveBeenCalled();
     });
 
