@@ -11,6 +11,7 @@ three staff logins (WAITER / KITCHEN_STAFF / CASHIER), see e2e/bill_flow.py.
 Exit code is non-zero if any assertion fails. Screenshots at 375 / 768 / 1440.
 """
 import os
+import re
 import sys
 from pathlib import Path
 
@@ -89,7 +90,7 @@ with sync_playwright() as p:
     ).json()
     page.goto(f"{STAFF}/pos?tableId={table['id']}")
     page.wait_for_load_state("networkidle")
-    page.get_by_role("button", name="View & pay").click()
+    page.get_by_role("button", name=re.compile("View bill #.* take payment")).click()
     page.wait_for_timeout(800)
     check("Print bill is offered before payment", page.get_by_role("button", name="Print bill", exact=True).is_visible())
     page.locator("#discount").fill("10")

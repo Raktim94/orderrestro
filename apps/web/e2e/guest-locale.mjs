@@ -16,7 +16,7 @@ async function check(browser) {
   };
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
-  await page.route('**' + menuPath + '**', async route => {
+  await page.route(url => url.pathname.startsWith(menuPath), async route => {
     const path = new URL(route.request().url()).pathname;
     if (path === menuPath + '/session') return route.fulfill({ json: { token: 'fixture-grant' } });
     if (path === menuPath + '/status') {

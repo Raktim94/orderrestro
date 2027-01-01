@@ -12,7 +12,7 @@ const browser = await chromium.launch({ executablePath: process.env.CHROME ?? '/
 if (process.env.SHOTS) await mkdir(process.env.SHOTS, { recursive: true });
 
 async function openPage(width, options = {}) {
-  const page = await browser.newPage({ viewport: { width, height: 900 }, locale: 'en-GB', colorScheme: 'light', ...options });
+  const page = await browser.newPage({ viewport: { width, height: 900 }, locale: 'en-GB', colorScheme: 'light', bypassCSP: true, ...options });
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.route('**/api/**', async (route) => {
@@ -45,7 +45,7 @@ const stored = (page) => page.evaluate((key) => localStorage.getItem(key), key);
 async function widthIs(page, expanded, pinned) {
   await page.waitForFunction(({ expanded, pinned }) => {
     const sidebar = document.querySelector('#app-sidebar');
-    return sidebar.offsetWidth === (pinned ? 256 : 72)
+    return sidebar?.firstElementChild && sidebar.offsetWidth === (pinned ? 256 : 72)
       && sidebar.firstElementChild.offsetWidth === (expanded ? 256 : 72);
   }, { expanded, pinned });
 }

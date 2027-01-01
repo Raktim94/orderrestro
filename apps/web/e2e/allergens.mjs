@@ -16,7 +16,7 @@ const errors = [];
 page.on('pageerror', error => errors.push(error.message));
 let enabled = true;
 await page.addInitScript(() => localStorage.setItem('nodedr-locale', 'en'));
-await page.route('**/api/v1/public/menu/allergen-browser**', route => {
+await page.route(url => url.pathname.startsWith('/api/v1/public/menu/allergen-browser'), route => {
   if (new URL(route.request().url()).pathname.endsWith('/status')) return route.fulfill({ json: { order: null, openRequests: [] } });
   return route.fulfill({ json: {
     branchName: 'Test kitchen', tableName: 'Table 1', currency: 'GBP', timezone: 'Europe/London', taxMode: 'INCLUSIVE', session: { required: false }, payments: { cash: true, online: false },
@@ -31,7 +31,7 @@ try {
   await page.getByLabel("What's your name?").fill('Guest');
   await page.getByRole('button', { name: 'Continue to menu' }).click();
   await page.getByText('Allergen declarations reviewed', { exact: true }).waitFor();
-  await page.getByRole('button', { name: 'Add', exact: true }).click();
+  await page.getByRole('button', { name: 'Add Tomato pasta', exact: true }).click();
   const dialog = page.getByRole('dialog');
   assert.match(await dialog.locator('li').filter({ hasText: 'Milk:' }).innerText(), /Declared absent/);
   await dialog.getByRole('button', { name: /Add cream/ }).click();

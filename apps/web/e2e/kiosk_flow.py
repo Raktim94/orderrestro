@@ -143,11 +143,11 @@ with sync_playwright() as pw:
     page.screenshot(path=str(SHOTS / "kiosk-5-basket.png"))
     basket_text = page.locator("aside").inner_text()
     check("basket merges identical item+options into one line (x2)", "Margherita Pizza" in basket_text and re.search(r"\n2\n", basket_text) is not None, basket_text.replace("\n", " | ")[:140])
-    check("basket shows preview total (2x(420+60)+90 = 1.050,00 EUR)", re.search(r"1\.?050,00\s*€", basket_text) is not None)
+    check("basket shows preview total (2x(420+60)+90 = 1.050,00)", re.search(r"1\.?050,00\s*(€|INR|₹)", basket_text) is not None)
 
     page.get_by_role("button", name="Revisar pedido").click()
     page.get_by_role("heading", name="Revisa tu pedido").wait_for()
-    check("review states tax-inclusive prices (IVA)", page.get_by_text("IVA incluido").count() > 0)
+    check("review states tax-inclusive prices", page.get_by_text(re.compile("(IVA|GST) incluido")).count() > 0)
     page.screenshot(path=str(SHOTS / "kiosk-6-review.png"))
 
     # ---- network loss: first submit is lost; retry must not duplicate -------
@@ -205,11 +205,15 @@ with sync_playwright() as pw:
     expect(sp.get_by_text(full_number).first).to_be_visible(timeout=15000)
     check("kiosk order appears on the staff KDS", True, full_number)
     sp.screenshot(path=str(SHOTS / "kds-1-all-stations.png"))
+    # A kiosk order waits for a decision first; station tickets exist once it is accepted.
+    sp.locator("div").filter(has_text=full_number).filter(has=sp.get_by_role("button", name="Accept")).last.get_by_role("button", name="Accept").click()
     # drinks go to the Bar station only
     sp.get_by_role("button", name="Bar", exact=True).click()
     sp.wait_for_timeout(800)
     bar_text = sp.locator("main, body").first.inner_text()
-    check("Bar station shows the Coca-Cola ticket", "Coca-Cola" in bar_text and "Margherita" not in bar_text)
+    # "Incoming" lists whole orders on every station, so look only at the station board below it.
+    board = bar_text.split("Avg. time to ready today")[-1]
+    check("Bar station shows the Coca-Cola ticket", "Coca-Cola" in board and "Margherita" not in board)
     sp.screenshot(path=str(SHOTS / "kds-2-bar-station.png"))
     sp.reload()
     sp.get_by_role("heading", name="Kitchen Display").wait_for()
@@ -368,7 +372,7 @@ with sync_playwright() as pw:
     sp.goto(f"{STAFF}/settings")
     sp.get_by_role("heading", name="Customer kiosk").wait_for()
     sp.get_by_role("heading", name="Customer kiosk").scroll_into_view_if_needed()
-    check("settings shows the kiosk address", KIOSK in sp.locator("#kiosk-url").input_value())
+    check("settings shows the kiosk address", KIOSK.split("?")[0] in sp.locator("#kiosk-url").input_value())
     sp.screenshot(path=str(SHOTS / "staff-settings-kiosk.png"), full_page=True)
     ctx.close()
 

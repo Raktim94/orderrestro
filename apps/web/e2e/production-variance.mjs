@@ -39,7 +39,7 @@ try {
       else if (path.includes('/reports/')) json = { key: 'sales-daily', title: 'Daily sales', columns: [], rows: [] };
       else if (path.endsWith('/report-schedules')) json = { emailConfigured: false, schedules: [] };
       else if (path.endsWith('/auth/setup-status')) json = { isSetup: true, signupOpen: false };
-      else if (path.includes('/settings')) json = { restaurant: { name: 'Harbour Kitchen', currency: 'GBP', timezone: 'America/Sao_Paulo' }, branch: { id: 'fixture-branch', country: 'GB', taxMode: 'INCLUSIVE' } };
+      else if (path.includes('/settings')) json = { restaurant: { name: 'Harbour Kitchen', currency: 'GBP', timezone: 'America/Sao_Paulo' }, branch: { id: 'fixture-branch', country: 'GB', taxMode: 'INCLUSIVE', taxRegime: 'EU_VAT' } };
       else if (path.includes('/notifications')) json = { data: [], unreadCount: 0, total: 0, totalPages: 0 };
       else if (path.endsWith('/demo-info')) json = { enabled: false };
       return route.fulfill({ json });

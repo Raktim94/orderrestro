@@ -17,7 +17,7 @@ try {
     const text = await page.locator('main').innerText();
     assert.match(text, /already been set up/);
     assert.equal(await page.locator('form').count(), 0, 'no registration form');
-    assert.equal(await page.locator('input').count(), 0, 'no inputs');
+    assert.equal(await page.locator('input:not([type=hidden])').count(), 0, 'no inputs');
     await page.getByRole('link', { name: 'Sign in' }).click();
     await page.waitForURL('**/login');
     assert.equal(await page.getByRole('link', { name: /create account/i }).count(), 0, 'no create-account link on login');

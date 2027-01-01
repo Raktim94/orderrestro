@@ -199,7 +199,7 @@ export default function ReportsPage() {
                 <thead className="text-left text-xs text-muted-foreground">
                   <tr>
                     {data.columns.map((c) => (
-                      <th key={c} className="py-1 pr-4 font-medium">{fmt.label(c)}</th>
+                      <th key={c} scope="col" className="py-1 pr-4 font-medium">{fmt.label(c)}</th>
                     ))}
                   </tr>
                 </thead>
