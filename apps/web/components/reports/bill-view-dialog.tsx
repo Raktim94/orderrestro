@@ -13,6 +13,7 @@ import { hasPermission, useCurrentUser } from "@/hooks/use-auth";
 import { openReceiptPrint } from "@/lib/print";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
+import { toast } from "@/lib/toast";
 import { api, ApiError } from "@/lib/api";
 
 interface Bill {
@@ -151,6 +152,7 @@ function EditBillForm({ bill, branchId, orderId, onDone }: { bill: Bill; branchI
       await qc.invalidateQueries();
       onDone();
     },
+    onError: (e) => toast.error(e instanceof ApiError ? e.message : t("Could not save changes")),
   });
   return (
     <form

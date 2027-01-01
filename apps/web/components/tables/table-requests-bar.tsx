@@ -4,7 +4,8 @@ import { useI18n } from "@/lib/i18n/context";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { BellRing, Receipt } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { api } from "@/lib/api";
+import { toast } from "@/lib/toast";
+import { api, ApiError } from "@/lib/api";
 
 interface TableRequestRow {
   id: string;
@@ -26,6 +27,7 @@ export function TableRequestsBar({ branchId }: { branchId: string | null }) {
   const resolve = useMutation({
     mutationFn: (id: string) => api.patch(`/tables/requests/${id}/resolve?branchId=${branchId}`),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["table-requests"] }),
+    onError: (e) => toast.error(e instanceof ApiError ? e.message : t("Could not resolve request")),
   });
 
   if (!data || data.length === 0) return null;

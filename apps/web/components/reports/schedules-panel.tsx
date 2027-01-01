@@ -62,10 +62,12 @@ export function SchedulesPanel({
   const toggle = useMutation({
     mutationFn: ({ id, isActive }: { id: string; isActive: boolean }) => api.patch(`/report-schedules/${id}?branchId=${branchId}`, { isActive }),
     onSuccess: refresh,
+    onError: (e) => toast.error(msg(e, t("Something went wrong"))),
   });
   const remove = useMutation({
     mutationFn: (id: string) => api.delete(`/report-schedules/${id}?branchId=${branchId}`),
     onSuccess: refresh,
+    onError: (e) => toast.error(msg(e, t("Something went wrong"))),
   });
   const sendNow = useMutation({
     mutationFn: (id: string) => api.post(`/report-schedules/${id}/send?branchId=${branchId}`),

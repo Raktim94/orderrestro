@@ -36,6 +36,7 @@ export function DocumentFiles({ branchId, docId, files }: { branchId: string | n
   const remove = useMutation({
     mutationFn: (id: string) => api.delete(`${base}/${id}?branchId=${branchId}`),
     onSuccess: refresh,
+    onError: (e) => toast.error(e instanceof ApiError ? e.message : t("Could not remove file")),
   });
 
   return (

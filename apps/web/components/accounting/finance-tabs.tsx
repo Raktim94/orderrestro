@@ -190,6 +190,7 @@ export function BankTab({ branchId }: { branchId: string | null }) {
       refresh();
       toast.success(translate("{matched} new match(es)", { matched: r.matched }));
     },
+    onError: (e) => toast.error(err(e, translate("Something went wrong"))),
   });
   const match = useMutation({
     mutationFn: ({ id, expenseId }: { id: string; expenseId: string }) =>
