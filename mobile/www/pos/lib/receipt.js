@@ -273,16 +273,22 @@ export function receiptTaxRows(sale) {
   if (grossByRate.size === 0) return [];
   const rawTax = new Map();
   let rawTotal = 0;
-  for (const [rate, gross] of grossByRate) {
-    const t = (gross * rate) / (100 + rate);
-    rawTax.set(rate, t);
+  // Per line and rounded, as bill.js prices it, so an undiscounted bill scales by exactly 1.
+  for (const it of items) {
+    const rate = Number(it.taxRate) || 0;
+    const gross = Math.round((Number(it.price) || 0) * (Number(it.quantity) || 0) * 100) / 100;
+    if (rate <= 0 || gross <= 0) continue;
+    const t = Math.round((gross - gross / (1 + rate / 100)) * 100) / 100;
+    rawTax.set(rate, (rawTax.get(rate) || 0) + t);
     rawTotal += t;
   }
   const target = Math.round((Number(sale.bill && sale.bill.tax) || 0) * 100) / 100;
   const scale = rawTotal > 0 ? target / rawTotal : 0;
   const rows = [...grossByRate.entries()]
     .sort((a, b) => a[0] - b[0])
-    .map(([rate, gross]) => {
+    .map(([rate, full]) => {
+      // A discount lowers what was charged at every rate, not only its tax.
+      const gross = Math.round(full * scale * 100) / 100;
       const tax = Math.round((rawTax.get(rate) * scale) * 100) / 100;
       return { rate, gross, tax, net: Math.round((gross - tax) * 100) / 100 };
     });

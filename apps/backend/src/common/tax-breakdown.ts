@@ -15,7 +15,7 @@ export interface ReceiptTaxLineInput {
 export interface ReceiptTaxRateRow {
   /** Tax rate percent, e.g. 5 or 18. */
   ratePercent: number;
-  /** Sum of tax-inclusive line totals for this rate. */
+  /** Tax-inclusive amount charged at this rate, after discounts. */
   gross: number;
   /** Net (pre-tax) amount for this rate. */
   net: number;
@@ -47,12 +47,16 @@ export function receiptTaxBreakdown(
   }
   if (grossByRate.size === 0) return [];
 
-  // Raw tax per rate from the tax-inclusive formula: tax = gross * r / (100+r).
+  // Tax per rate before discounts: tax = gross * r / (100+r), rounded per line
+  // exactly as pricing.ts does, so an undiscounted bill scales by exactly 1.
   const rawTaxByRate = new Map<number, number>();
   let rawTotal = 0;
-  for (const [rate, gross] of grossByRate) {
-    const rawTax = (gross * rate) / (100 + rate);
-    rawTaxByRate.set(rate, rawTax);
+  for (const item of items) {
+    const rate = Number(item?.taxRateSnapshot) || 0;
+    const gross = Number(item?.lineTotal) || 0;
+    if (rate <= 0 || gross <= 0) continue;
+    const rawTax = round2(gross - gross / (1 + rate / 100));
+    rawTaxByRate.set(rate, (rawTaxByRate.get(rate) ?? 0) + rawTax);
     rawTotal += rawTax;
   }
 
@@ -63,9 +67,15 @@ export function receiptTaxBreakdown(
   const rows: ReceiptTaxRateRow[] = [...grossByRate.entries()]
     .sort((a, b) => a[0] - b[0])
     .map(([rate, gross]) => {
-      const grossR = round2(gross);
+      // A discount lowers what was charged at every rate, not only its tax.
+      const grossR = round2(gross * scale);
       const tax = round2((rawTaxByRate.get(rate) ?? 0) * scale);
-      return { ratePercent: rate, gross: grossR, tax, net: round2(grossR - tax) };
+      return {
+        ratePercent: rate,
+        gross: grossR,
+        tax,
+        net: round2(grossR - tax),
+      };
     });
 
   // Reconcile cent-level rounding drift so the rows sum to the stored total.

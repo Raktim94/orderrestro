@@ -75,11 +75,15 @@ function BillTaxRows({
   if (byRate.size <= 1) {
     return <Row label={t("Tax")} value={money(taxAmount)} />;
   }
+  // Per line and rounded, as the server prices it, so an undiscounted bill scales by exactly 1.
   const raw = new Map<number, number>();
   let rawTotal = 0;
-  for (const [rate, gross] of byRate) {
-    const tax = (gross * rate) / (100 + rate);
-    raw.set(rate, tax);
+  for (const it of items) {
+    const rate = Number(it.taxRateSnapshot) || 0;
+    if (rate <= 0) continue;
+    const gross = Number(it.lineTotal || 0);
+    const tax = Math.round((gross - gross / (1 + rate / 100)) * 100) / 100;
+    raw.set(rate, (raw.get(rate) ?? 0) + tax);
     rawTotal += tax;
   }
   const scale = rawTotal > 0 ? taxAmount / rawTotal : 0;
@@ -87,7 +91,8 @@ function BillTaxRows({
     .sort((a, b) => a[0] - b[0])
     .map(([rate, gross]) => {
       const tax = Math.round((raw.get(rate)! * scale) * 100) / 100;
-      const net = Math.round((gross - tax) * 100) / 100;
+      // A discount lowers what was charged at every rate, not only its tax.
+      const net = Math.round((gross * scale - tax) * 100) / 100;
       return { rate, tax, net };
     });
   return (

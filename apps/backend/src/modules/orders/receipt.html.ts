@@ -209,7 +209,10 @@ export function buildReceiptHtml({
             totalRows.push([`CGST @ ${r.ratePercent}%`, money(half)]);
             totalRows.push([`SGST @ ${r.ratePercent}%`, money(r.tax - half)]);
           } else {
-            totalRows.push([`${taxLabel} @ ${r.ratePercent}% (incl.)`, money(r.tax)]);
+            totalRows.push([
+              `${taxLabel} @ ${r.ratePercent}% (incl.)`,
+              money(r.tax),
+            ]);
           }
         }
       } else if (splitGst) {

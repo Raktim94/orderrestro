@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { escposReceipt, htmlReceipt, columnsFor, toBase64, printedAmounts } from './receipt.js';
+import { escposReceipt, htmlReceipt, columnsFor, toBase64, printedAmounts, receiptTaxRows } from './receipt.js';
 import { upiLink } from './bill.js';
 
 const snap = {
@@ -85,4 +85,9 @@ test('tax-on-top bills add up: pre-tax subtotal, discount, tax, total', () => {
   const shown = printedAmounts(sale);
   assert.deepEqual(shown, { subtotal: 200, discount: 20 });
   assert.equal(shown.subtotal - shown.discount + sale.bill.tax, sale.bill.total);
+});
+
+test('on a discounted mixed-rate bill, net plus tax per rate is what was charged', () => {
+  const rows = receiptTaxRows({ items: [{ price: 110, quantity: 1, taxRate: 10 }, { price: 118, quantity: 1, taxRate: 18 }], bill: { tax: 14 } });
+  assert.deepEqual(rows.map((r) => [r.rate, r.net, r.tax]), [[10, 50, 5], [18, 50, 9]]);
 });
