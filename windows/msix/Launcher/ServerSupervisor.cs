@@ -931,6 +931,8 @@ internal sealed class ServerSupervisor : IDisposable
         // which address phones should use instead of "localhost".
         env["LAN_PAIRING"] = "1";
         env["WEB_PORT"] = ServerPaths.WebPort.ToString();
+        // Backup and restore run pg_dump / pg_restore by name; only the bundled copies exist on this PC.
+        env["PATH"] = ServerPaths.PostgresBinDir + Path.PathSeparator + Environment.GetEnvironmentVariable("PATH");
         AddNodeCompileCache(env);
         var mainJs = Path.Combine(ServerPaths.BackendWorkingDir, ServerPaths.BackendMainJsRelativePath);
         _backend = StartLongRunning(ServerPaths.NodeExePath, $"\"{mainJs}\"", ServerPaths.BackendWorkingDir, env, "backend");
