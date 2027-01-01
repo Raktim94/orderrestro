@@ -11,6 +11,8 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { useI18n } from "@/lib/i18n/context";
+import { toast } from "@/lib/toast";
+import { ApiError } from "@/lib/api";
 
 export interface ConfirmRequest {
   title: string;
@@ -96,6 +98,8 @@ export function useConfirm() {
               try {
                 setBusy(true);
                 await request.onConfirm();
+              } catch (e) {
+                toast.error(e instanceof ApiError ? e.message : t("Something went wrong"));
               } finally {
                 setBusy(false);
                 setRequest(null);
