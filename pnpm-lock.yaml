@@ -42,6 +42,9 @@ importers:
 
   .:
     devDependencies:
+      prettier:
+        specifier: ^3.10.3
+        version: 3.10.3
       turbo:
         specifier: ^2.11.17
         version: 2.11.17

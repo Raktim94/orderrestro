@@ -65,7 +65,12 @@ export function receiptTaxBreakdown(
     .map(([rate, gross]) => {
       const grossR = round2(gross);
       const tax = round2((rawTaxByRate.get(rate) ?? 0) * scale);
-      return { ratePercent: rate, gross: grossR, tax, net: round2(grossR - tax) };
+      return {
+        ratePercent: rate,
+        gross: grossR,
+        tax,
+        net: round2(grossR - tax),
+      };
     });
 
   // Reconcile cent-level rounding drift so the rows sum to the stored total.

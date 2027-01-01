@@ -2,7 +2,9 @@ import { receiptTaxBreakdown } from './tax-breakdown';
 
 describe('receiptTaxBreakdown', () => {
   it('returns no rows when no line has a positive rate', () => {
-    expect(receiptTaxBreakdown([{ lineTotal: 100, taxRateSnapshot: 0 }], 0)).toEqual([]);
+    expect(
+      receiptTaxBreakdown([{ lineTotal: 100, taxRateSnapshot: 0 }], 0),
+    ).toEqual([]);
     expect(receiptTaxBreakdown([], 10)).toEqual([]);
     expect(receiptTaxBreakdown(null, 10)).toEqual([]);
   });
@@ -36,7 +38,8 @@ describe('receiptTaxBreakdown', () => {
     const taxSum = Math.round(rows.reduce((s, r) => s + r.tax, 0) * 100) / 100;
     expect(taxSum).toBe(20);
     // Each row's net = gross - tax.
-    for (const r of rows) expect(r.net).toBe(Math.round((r.gross - r.tax) * 100) / 100);
+    for (const r of rows)
+      expect(r.net).toBe(Math.round((r.gross - r.tax) * 100) / 100);
     // Lower rate carries less tax than the higher rate after scaling.
     expect(rows[0].tax).toBeLessThan(rows[1].tax);
   });
