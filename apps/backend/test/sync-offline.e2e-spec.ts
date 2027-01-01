@@ -347,6 +347,9 @@ run('offline sync: server and local install (e2e)', () => {
 
   it('a device whose clock is a day ahead cannot win every later conflict', async () => {
     const o = await mkOrder(A, 'clock');
+    // The push below must be clearly later than the order's own change row, or "the newer local change wins"
+    // skips it (a 2 ms gap made this test fail on fast machines).
+    await sleep(50);
     const [row] = await A.$queryRawUnsafe<any[]>(
       `SELECT to_jsonb(o) AS r FROM orders o WHERE id = '${o.id}'`,
     );

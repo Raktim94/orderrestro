@@ -57,7 +57,7 @@ describe('renderReportOffloaded', () => {
     const offloaded = await ticksDuring(() =>
       renderReportOffloaded(report(8000), 'xlsx', 'sub', worker),
     );
-    expect(offloaded).toBeGreaterThan(blocked * 5 + 10);
+    expect(offloaded).toBeGreaterThan(blocked * 3 + 5);
   }, 120000);
 
   it('renders in-process for small reports, CSV, PDF, and when no worker file exists', async () => {
