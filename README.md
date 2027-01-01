@@ -163,6 +163,8 @@ You can switch the staff dashboard, the guest QR ordering page and the kiosk bet
 
 ### Recent releases
 
+**1.59.3.** Please update: it closes three privacy holes in API-key webhooks, the guest QR order reply and removed phones. [Changelog](docs/CHANGELOG-1.59.3.md).
+
 **1.59.0.** Please update: it closes security holes I found in my own audit. Also bottles and pour sizes for bars, UrbanPiper orders and Nano payments. One database change, applied on start. [Changelog](docs/CHANGELOG-1.59.0.md).
 
 **1.58.3.** Square tables now look square, booths are drawn as sofas, bar seats as a counter with stools, and rectangles seat people along the long sides. The phone app's standalone mode lets you choose a table type. No database changes. [Changelog](docs/CHANGELOG-1.58.3.md).
@@ -336,7 +338,7 @@ Coding conventions and the pull request process are in [`CONTRIBUTING.md`](./CON
 ### Update
 
 - **Ubuntu / Debian package:** run the one-line installer again.
-- **Pre-built images (CasaOS, Portainer, your own compose file):** set both image tags to the new version (currently `1.59.0`) and recreate the containers.
+- **Pre-built images (CasaOS, Portainer, your own compose file):** set both image tags to the new version (currently `1.59.3`) and recreate the containers.
 - **Docker install:** `git pull && ./install.sh`. This never overwrites your `.env` or data. The backend runs `prisma migrate deploy` on start, so new migrations apply before it accepts traffic. For a manual install, run `git pull && docker compose up -d --build`.
 - **Local development:** `git pull && pnpm install && pnpm --filter @nodedr-restaurant/types build`, then `cd apps/backend && npx prisma migrate dev`, then `pnpm dev`.
 
