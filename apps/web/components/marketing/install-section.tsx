@@ -44,7 +44,9 @@ function CopyCommand() {
     <button
       type="button"
       onClick={async () => {
-        await navigator.clipboard.writeText(INSTALL_COMMAND);
+        await navigator.clipboard.writeText(INSTALL_COMMAND).catch(() => {
+          // clipboard may be blocked; silently ignore
+        });
         setCopied(true);
         setTimeout(() => setCopied(false), 1800);
       }}

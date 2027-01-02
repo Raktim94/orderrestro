@@ -18,6 +18,7 @@ export interface ConfirmRequest {
   confirmLabel?: string;
   cancelLabel?: string;
   destructive?: boolean;
+  dismissKey?: string;
   onConfirm: () => void | Promise<void>;
 }
 
@@ -30,6 +31,33 @@ export interface ConfirmRequest {
 export function useConfirm() {
   const { t } = useI18n();
   const [request, setRequest] = useState<ConfirmRequest | null>(null);
+  const [dontShow, setDontShow] = useState(false);
+
+  const STORAGE_KEY = "nodedr-confirm-dismissed";
+
+  const isDismissed = (key: string): boolean => {
+    if (typeof window === "undefined") return false;
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return false;
+      const set = new Set(JSON.parse(raw));
+      return set.has(key);
+    } catch {
+      return false;
+    }
+  };
+
+  const dismiss = (key: string): void => {
+    if (typeof window === "undefined") return;
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      const set = raw ? new Set(JSON.parse(raw)) : new Set();
+      set.add(key);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify([...set]));
+    } catch {
+      // storage may be blocked in private mode; ignore
+    }
+  };
   const [busy, setBusy] = useState(false);
 
   const dialog = (
@@ -45,6 +73,12 @@ export function useConfirm() {
           {request?.description && (
             <DialogDescription>{request.description}</DialogDescription>
           )}
+            {request?.dismissKey && !isDismissed(request.dismissKey) && (
+              <div className="flex items-start gap-2 text-xs text-muted-foreground">
+                <input id="dont-show-again" type="checkbox" checked={dontShow} onChange={(e) => setDontShow(e.target.checked)} />
+                <label htmlFor="dont-show-again" className="cursor-pointer select-none">{t("confirm.dontShowAgain")}</label>
+              </div>
+            )}
         </DialogHeader>
         <DialogFooter>
           <Button
@@ -65,6 +99,7 @@ export function useConfirm() {
               } finally {
                 setBusy(false);
                 setRequest(null);
+                if (dontShow && request.dismissKey) dismiss(request.dismissKey);
               }
             }}
           >

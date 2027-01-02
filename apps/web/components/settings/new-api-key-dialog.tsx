@@ -15,7 +15,9 @@ export function NewApiKeyDialog({ token, onClose }: { token: string; onClose: ()
   const [copied, setCopied] = useState(false);
 
   const onCopy = async () => {
-    await navigator.clipboard.writeText(token);
+    await navigator.clipboard.writeText(token).catch(() => {
+      // clipboard may be blocked; silently ignore
+    });
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
