@@ -19,6 +19,7 @@ describe('MCP order lifecycle tools', () => {
     {} as never,
     {} as never,
     {} as never,
+    {} as never,
   );
   const builder = new McpToolsBuilder(
     {} as never,

@@ -150,6 +150,7 @@ order history. Those can lock people out or wipe data, so they stay in the app.
 | `list_menu` | `menu.view` | The menu with the item and modifier ids an order needs |
 | `list_tables` | `tables.view` | Floors and tables with ids, seats and status |
 | `list_orders` | `orders.create` | Orders by tab (pending / active / history), channel, type, table, date or text |
+| `create_bill` | `orders.create` (+ `bills.print` to take payment) | A bill in one call from dish names; with `paymentMethod` and `confirm=true` it is also paid and closed. Retrying the same `requestId` does not bill or charge twice |
 | `list_open_orders` | `orders.create` | List currently open orders, optionally filtered to one table |
 | `get_order` | `orders.create` | Full detail for one order (items, KOTs, payments) |
 | `create_order` | `orders.create` | Create a new dine-in/takeaway/delivery order |
@@ -186,6 +187,13 @@ order history. Those can lock people out or wipe data, so they stay in the app.
 | `assign_storage_areas` | `inventory.manage` | Allocate unassigned ingredients to Dry Store, Walk-in Fridge or Freezer by food-safety rules |
 | `create_floor` / `update_floor` | `tables.manage` | Manage floors/sections |
 | `create_tables_bulk` / `update_table` / `update_table_status` / `delete_table` | `tables.manage` | Manage individual tables |
+
+### Example: a bill in one step
+
+"Bill 2 masala dosa and 1 coffee, paid by UPI." The client calls `create_bill`
+once and reads back the items and total. A new restaurant order also goes to
+the kitchen. The key's owner needs `orders.create`, plus `bills.print` to
+record payment.
 
 ### Example: one order, start to finish
 

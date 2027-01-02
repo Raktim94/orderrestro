@@ -339,6 +339,43 @@ run('MCP order lifecycle + Integration API (e2e)', () => {
     });
   });
 
+  it('bills a sale in one call, and a retry neither bills nor charges twice', async () => {
+    const sale = {
+      requestId: `e2e-${Date.now()}`,
+      items: [{ name: 'masala cola', quantity: 2 }],
+      branchId: BRANCH,
+    };
+    const menu = await call('list_menu', { branchId: BRANCH });
+    sale.items[0].name = menu.data
+      .find((i: { id: string }) => i.id === 'demo-item-cola')
+      .name.toUpperCase();
+    const paid = { ...sale, paymentMethod: 'UPI', confirm: true };
+    const first = await call('create_bill', paid);
+    expect(first.text).not.toMatch(/^Error/);
+    expect(first.data.bill.status).toBe('PAID');
+    expect(first.data.bill.totalDue).toBeGreaterThan(0);
+    const again = await call('create_bill', paid);
+    expect(again.data.orderId).toBe(first.data.orderId);
+    expect(again.data.alreadyExisted).toBe(true);
+    const order = await call('get_order', {
+      branchId: BRANCH,
+      orderId: first.data.orderId,
+    });
+    expect(order.data.payments).toHaveLength(1);
+
+    const [a, b] = await Promise.all(
+      [1, 2].map(() =>
+        call('create_bill', { ...paid, requestId: `${sale.requestId}-p` }),
+      ),
+    );
+    const ok = [a, b].filter((r) => !r.isError);
+    expect(ok.length).toBeGreaterThan(0);
+    const twin = ok[0].data.orderId;
+    expect(new Set(ok.map((r) => r.data.orderId)).size).toBe(1);
+    const both = await call('get_order', { branchId: BRANCH, orderId: twin });
+    expect(both.data.payments).toHaveLength(1);
+  });
+
   it('compact endpoint: same key and permissions, three tools', async () => {
     const compact = async (
       method: string,

@@ -3,6 +3,7 @@ import { Injectable } from '@nestjs/common';
 import {
   billPreviewSchema,
   checkoutSchema,
+  createOrderSchema,
   customerSchema,
   kotItemStatusUpdateSchema,
   mergeOrdersSchema,
@@ -22,7 +23,8 @@ import {
 } from '../modules/orders/bill-adjust-guard';
 import { OrdersService } from '../modules/orders/orders.service';
 import { TablesService } from '../modules/tables/tables.service';
-import { json, type Args, type ToolDef } from './mcp-core';
+import { PrismaService } from '../prisma/prisma.service';
+import { json, toolAllowed, type Args, type ToolDef } from './mcp-core';
 
 const MAX_LIST = 100;
 
@@ -64,7 +66,158 @@ export class McpOrderTools {
     private readonly customers: CustomersService,
     private readonly menu: MenuService,
     private readonly tables: TablesService,
+    private readonly prisma: PrismaService,
   ) {}
+
+  /** The location asked for, or the only one there is. */
+  private async billBranch(actor: SessionUser, asked?: string) {
+    if (asked) {
+      await this.branchAccess.assertAccess(actor.restaurantId, asked);
+      return asked;
+    }
+    const all = await this.prisma.branch.findMany({
+      where: { restaurantId: actor.restaurantId, isActive: true },
+      select: { id: true, name: true },
+    });
+    if (all.length === 1) return all[0].id;
+    throw new Error(
+      `"branchId" is required: ${all.map((b) => `${b.name} = ${b.id}`).join(', ')}`,
+    );
+  }
+
+  /**
+   * Turns { name, quantity } lines into cart lines. A name must point at
+   * exactly one dish: guessing between two would bill the wrong one.
+   */
+  private async cartFromNames(branchId: string, raw: unknown) {
+    if (!Array.isArray(raw) || raw.length === 0)
+      throw new Error('"items" is required and must be a non-empty array');
+    const menu = (await this.menu.listItems(branchId)).filter(
+      (i) => i.isActive,
+    );
+    const fold = (v: string) => v.trim().toLowerCase().replace(/\s+/g, ' ');
+    return raw.map((entry, index) => {
+      const line = { ...(entry as Record<string, unknown>) };
+      const name = line.name;
+      delete line.name;
+      if (line.menuItemId !== undefined) return line;
+      if (typeof name !== 'string' || !fold(name))
+        throw new Error(`items[${index}] needs a "name" or a "menuItemId"`);
+      const wanted = fold(name);
+      const exact = menu.filter((i) => fold(i.name) === wanted);
+      const found = exact.length
+        ? exact
+        : menu.filter((i) => fold(i.name).includes(wanted));
+      if (found.length !== 1) {
+        const choices = found.slice(0, 10).map((i) => `${i.name} (${i.id})`);
+        throw new Error(
+          found.length
+            ? `"${name}" matches several dishes, ask which one: ${choices.join(', ')}`
+            : `No dish called "${name}". Use list_menu to see the menu.`,
+        );
+      }
+      return { ...line, menuItemId: found[0].id };
+    });
+  }
+
+  private async createBill(actor: SessionUser, args: Args) {
+    const branchId = await this.billBranch(
+      actor,
+      args.optionalString('branchId'),
+    );
+    const requestId = args.string('requestId');
+    if (requestId.length < 8 || requestId.length > 64)
+      throw new Error('"requestId" must be 8 to 64 characters');
+    const method = args.optionalString('paymentMethod');
+    if (method !== undefined) {
+      if (args.optionalBoolean('confirm') !== true)
+        throw new Error(
+          'Taking payment needs confirm=true: only after the user says the guest has paid. Leave paymentMethod out to create an unpaid bill.',
+        );
+      if (!toolAllowed(actor, 'bills.print'))
+        throw new Error('Missing permission: bills.print');
+    }
+
+    // What the person asked for, before names become ids: a retry must match
+    // this even if the menu changed in between.
+    const asked = body(args, [
+      'branchId',
+      'requestId',
+      'paymentMethod',
+      'confirm',
+    ]);
+    const clientRequestHash = createHash('sha256')
+      .update(JSON.stringify([branchId, asked]))
+      .digest('hex');
+    const clientRequestId = `mcp:${requestId}`;
+    const find = () =>
+      this.prisma.order.findFirst({
+        where: { branchId, clientRequestId },
+        select: { id: true, clientRequestHash: true },
+      });
+
+    let existing = await find();
+    let orderId = existing?.id;
+    if (!orderId) {
+      const dto = parseWith(createOrderSchema, {
+        ...asked,
+        type: asked.type ?? 'TAKEAWAY',
+        items: await this.cartFromNames(branchId, asked.items),
+      });
+      try {
+        const order = await this.orders.createOrder(branchId, actor.id, dto, {
+          clientRequestId,
+          clientRequestHash,
+        });
+        orderId = order.id;
+      } catch (err) {
+        // The same requestId arrived twice at once.
+        existing = await find();
+        if (!existing) throw err;
+        orderId = existing.id;
+      }
+    }
+    if (existing && existing.clientRequestHash !== clientRequestHash)
+      throw new Error(
+        `requestId "${requestId}" was already used for a different bill (order ${existing.id}). Use a new requestId for a new sale.`,
+      );
+
+    const alreadyExisted = existing !== null;
+    let bill = await this.orders.previewBill(branchId, orderId, {});
+    if (method !== undefined && bill.status === 'OPEN') {
+      try {
+        const dto = parseWith(checkoutSchema, {
+          requestId: `mcp-bill-${orderId}`,
+          payments: [{ method, amount: bill.balanceDue }],
+        });
+        await this.orders.checkout(
+          branchId,
+          orderId,
+          actor.id,
+          dto,
+          mayExceedDiscountCap(actor),
+        );
+      } catch (err) {
+        const why = err instanceof Error ? err.message : String(err);
+        throw new Error(
+          `Bill ${orderId} was created but payment was not recorded: ${why}. Retry with the same requestId, or use checkout_order.`,
+        );
+      }
+      bill = await this.orders.previewBill(branchId, orderId, {});
+    }
+    const order = await this.orders.getOrder(branchId, orderId);
+    return json({
+      orderId,
+      orderNumber: order.orderNumber,
+      branchId,
+      alreadyExisted,
+      items: order.items.map((i) => ({
+        name: i.nameSnapshot,
+        quantity: i.quantity,
+      })),
+      bill,
+    });
+  }
 
   defs(actor: SessionUser): ToolDef[] {
     const branch = async (args: Args) => {
@@ -76,6 +229,43 @@ export class McpOrderTools {
     const orderProp = { type: 'string', description: 'Order id' };
 
     return [
+      // --- One call from "2 dosa, paid by UPI" to a bill ----------------
+      {
+        name: 'create_bill',
+        title: 'Create a bill (invoice)',
+        description:
+          'The quickest way to make a bill or invoice: one call, dish names are enough (no list_menu first). items is [{ name or menuItemId, quantity, modifierIds?, kitchenNote? }]. Sends the order to the kitchen like any new order. Without paymentMethod the bill stays unpaid; with paymentMethod and confirm=true (only when the user says the guest has paid) the full balance is recorded and the bill closed. requestId: a new random id for every sale, reused only to retry that same sale. Returns the server-priced bill.',
+        inputSchema: {
+          type: 'object',
+          properties: {
+            requestId: { type: 'string', description: '8-64 chars' },
+            items: { type: 'array' },
+            branchId: {
+              type: 'string',
+              description: 'Only needed with more than one location',
+            },
+            type: {
+              type: 'string',
+              enum: ['TAKEAWAY', 'DINE_IN', 'PHONE'],
+            },
+            tableId: { type: 'string' },
+            guestName: { type: 'string' },
+            guestPhone: { type: 'string' },
+            notes: { type: 'string' },
+            paymentMethod: {
+              type: 'string',
+              enum: ['CASH', 'CARD', 'UPI', 'BANK_TRANSFER', 'OTHER'],
+            },
+            confirm: { type: 'boolean' },
+          },
+          required: ['requestId', 'items'],
+        },
+        destructive: true,
+        readOnly: false,
+        requiredPermission: 'orders.create',
+        handler: (args) => this.createBill(actor, args),
+      },
+
       // --- Look up what can be ordered ---------------------------------
       {
         name: 'list_menu',
