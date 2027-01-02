@@ -4450,5 +4450,16 @@
   "{count} bottles": "{count} botellas",
   "Spill": "Derrame",
   "Complimentary": "Cortesía",
-  "Staff drink": "Bebida del personal"
+  "Staff drink": "Bebida del personal",
+  "Menu engineering": "Ingeniería de menú",
+  "Stock forecast": "Previsión de existencias",
+  "Margin per unit": "Margen por unidad",
+  "Class": "Clase",
+  "Star": "Estrella",
+  "Plowhorse": "Caballo de batalla",
+  "Puzzle": "Enigma",
+  "Dog": "Perro",
+  "Used per day": "Consumo diario",
+  "Days left": "Días restantes",
+  "Order for 7 days": "Pedir para 7 días"
 }

@@ -41,6 +41,7 @@ export const REPORT_CATALOG = [
   { key: 'tax', title: 'Tax (GST) summary', group: 'Tax' },
   { key: 'peak-hours', title: 'Peak hours', group: 'Analytics' },
   { key: 'food-cost', title: 'Food cost & margins', group: 'Analytics' },
+  { key: 'menu-engineering', title: 'Menu engineering', group: 'Analytics' },
   { key: 'customers', title: 'Top customers', group: 'Customers' },
   { key: 'retention', title: 'New vs returning customers', group: 'Customers' },
   { key: 'staff-sales', title: 'Staff sales', group: 'Staff' },
@@ -48,6 +49,7 @@ export const REPORT_CATALOG = [
   { key: 'reservations', title: 'Reservations', group: 'Operations' },
   { key: 'delivery', title: 'Deliveries', group: 'Operations' },
   { key: 'waste', title: 'Waste', group: 'Inventory' },
+  { key: 'stock-forecast', title: 'Stock forecast', group: 'Inventory' },
   {
     key: 'inventory-valuation',
     title: 'Inventory valuation',
@@ -85,6 +87,7 @@ export const SALES_REPORT_KEYS: ReadonlySet<string> = new Set([
   'tax',
   'peak-hours',
   'food-cost',
+  'menu-engineering',
   'customers',
   'retention',
   'staff-sales',
@@ -345,6 +348,139 @@ export class ReportsService {
         round2(r.tax),
         round2(r.disc),
         round2(r.tips),
+      ]);
+  }
+
+  /**
+   * The classic popularity x margin matrix over dishes with a recipe (without one the cost, and so the margin, is
+   * unknown). "Popular" = at least 70% of an equal share of units sold; "profitable" = margin per unit at or above
+   * the units-weighted average. Margin is menu price minus recipe cost, as in the food-cost report.
+   */
+  private async menuEngineeringRows(
+    branchId: string,
+    range: { gte: Date; lt: Date },
+  ): Promise<CsvValue[][]> {
+    const [items, sold] = await Promise.all([
+      this.prisma.menuItem.findMany({
+        where: { branchId, isActive: true, recipeLines: { some: {} } },
+        select: {
+          id: true,
+          name: true,
+          price: true,
+          recipeLines: {
+            select: {
+              quantity: true,
+              ingredient: { select: { costPerUnit: true } },
+            },
+          },
+        },
+      }),
+      this.prisma.orderItem.groupBy({
+        by: ['menuItemId'],
+        where: {
+          order: { branchId, status: 'PAID', billedAt: range },
+          status: { not: 'CANCELLED' },
+        },
+        _sum: { quantity: true },
+      }),
+    ]);
+    const qty = new Map(sold.map((r) => [r.menuItemId, r._sum.quantity ?? 0]));
+    const dishes = items.map((i) => ({
+      name: i.name,
+      units: qty.get(i.id) ?? 0,
+      margin:
+        Number(i.price) -
+        i.recipeLines.reduce(
+          (a, r) => a + Number(r.quantity) * Number(r.ingredient.costPerUnit),
+          0,
+        ),
+    }));
+    const units = dishes.reduce((a, d) => a + d.units, 0);
+    // With nothing sold there is no popularity to compare, so no class is claimed.
+    if (units === 0) return [];
+    const popularAt = (units / dishes.length) * 0.7;
+    const avgMargin =
+      dishes.reduce((a, d) => a + d.margin * d.units, 0) / units;
+    return dishes
+      .sort((a, b) => b.margin * b.units - a.margin * a.units)
+      .map((d) => {
+        const popular = d.units >= popularAt;
+        const profitable = d.margin >= avgMargin;
+        const kind = popular
+          ? profitable
+            ? 'Star'
+            : 'Plowhorse'
+          : profitable
+            ? 'Puzzle'
+            : 'Dog';
+        return [
+          d.name,
+          d.units,
+          round2(d.margin),
+          round2(d.margin * d.units),
+          kind,
+        ];
+      });
+  }
+
+  /**
+   * How long current stock lasts at the rate the stock ledger shows it leaving (sales, production and waste, net of
+   * returns), soonest to run out first. The order quantity covers a week and keeps the reorder level in hand.
+   */
+  private async stockForecastRows(
+    branchId: string,
+    range: { gte: Date; lt: Date },
+    days: number,
+  ): Promise<CsvValue[][]> {
+    const [ingredients, moved] = await Promise.all([
+      this.prisma.ingredient.findMany({
+        where: { branchId, isActive: true },
+        select: {
+          id: true,
+          name: true,
+          unit: true,
+          currentStock: true,
+          reorderLevel: true,
+        },
+      }),
+      this.prisma.stockMovement.groupBy({
+        by: ['ingredientId'],
+        where: {
+          branchId,
+          createdAt: range,
+          type: {
+            in: ['CONSUMPTION', 'PRODUCTION_USE', 'WASTE', 'REVERSAL'],
+          },
+        },
+        _sum: { quantity: true },
+      }),
+    ]);
+    // Ledger quantities are signed (out is negative).
+    const used = new Map(
+      moved.map((m) => [m.ingredientId, -Number(m._sum.quantity ?? 0)]),
+    );
+    const round3 = (v: number) => Math.round(v * 1000) / 1000;
+    return ingredients
+      .map((i) => {
+        const perDay = Math.max(0, used.get(i.id) ?? 0) / days;
+        const stock = Number(i.currentStock);
+        const left = perDay > 0 ? Math.max(0, stock) / perDay : null;
+        const order = Math.max(0, perDay * 7 + Number(i.reorderLevel) - stock);
+        return { i, stock, perDay, left, order };
+      })
+      .filter((r) => r.perDay > 0 || r.order > 0)
+      .sort(
+        (a, b) =>
+          (a.left ?? Infinity) - (b.left ?? Infinity) ||
+          a.i.name.localeCompare(b.i.name),
+      )
+      .map((r) => [
+        r.i.name,
+        r.i.unit,
+        round3(r.stock),
+        round3(r.perDay),
+        r.left === null ? '' : Math.round(r.left * 10) / 10,
+        round3(r.order),
       ]);
   }
 
@@ -749,6 +885,31 @@ export class ReportsService {
             r.n,
             round2(r.sales),
           ]),
+        );
+      }
+
+      case 'menu-engineering':
+        return out(
+          ['Item', 'Units sold', 'Margin per unit', 'Total margin', 'Class'],
+          await this.menuEngineeringRows(branchId, range),
+        );
+
+      case 'stock-forecast': {
+        // Days that have actually happened: a range ending in the future must not dilute the daily average.
+        const today = localDate(new Date(), tz);
+        const end = to < today ? to : today;
+        const days =
+          Math.round((Date.parse(end) - Date.parse(from)) / 86_400_000) + 1;
+        return out(
+          [
+            'Ingredient',
+            'Unit',
+            'In stock',
+            'Used per day',
+            'Days left',
+            'Order for 7 days',
+          ],
+          days > 0 ? await this.stockForecastRows(branchId, range, days) : [],
         );
       }
 

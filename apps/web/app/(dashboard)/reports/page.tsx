@@ -66,6 +66,7 @@ function reportCell(fmt: StaffFormat, value: string | number | null, column: str
   if (column === "Month" && value && /^\d{4}-\d{2}$/.test(value)) return fmt.day(value + "-01", { month: "long", year: "numeric" });
   if (value && ["Day", "Status", "Method", "Reason", "Type"].includes(column)) return fmt.code(value.toUpperCase().replaceAll(" ", "_"));
   if (value && column === "Unit") return fmt.unit(value);
+  if (value && column === "Class") return fmt.label(value);
   if (value && column === "Paid by") return value.split(" + ").map(fmt.code).join(" + ");
   return value ?? "—";
 }

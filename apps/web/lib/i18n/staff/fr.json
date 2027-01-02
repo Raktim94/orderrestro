@@ -4450,5 +4450,16 @@
   "{count} bottles": "{count} bouteilles",
   "Spill": "Liquide renversé",
   "Complimentary": "Offert",
-  "Staff drink": "Boisson du personnel"
+  "Staff drink": "Boisson du personnel",
+  "Menu engineering": "Ingénierie de menu",
+  "Stock forecast": "Prévision des stocks",
+  "Margin per unit": "Marge par unité",
+  "Class": "Classe",
+  "Star": "Vedette",
+  "Plowhorse": "Cheval de trait",
+  "Puzzle": "Énigme",
+  "Dog": "Poids mort",
+  "Used per day": "Consommation par jour",
+  "Days left": "Jours restants",
+  "Order for 7 days": "Commander pour 7 jours"
 }

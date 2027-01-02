@@ -577,3 +577,114 @@ describe('ReportsService counts-variance', () => {
     ).toBe(true);
   });
 });
+
+const tz = { tzForBranch: () => Promise.resolve('Asia/Kolkata') } as never;
+const dish = (id: string, price: number, cost: number) => ({
+  id,
+  name: id,
+  price,
+  recipeLines: [{ quantity: 1, ingredient: { costPerUnit: cost } }],
+});
+
+describe('ReportsService menu-engineering', () => {
+  const run = (sold: Record<string, number>) => {
+    const prisma = {
+      menuItem: {
+        findMany: jest
+          .fn()
+          .mockResolvedValue([
+            dish('star', 100, 20),
+            dish('plow', 50, 40),
+            dish('puzzle', 200, 50),
+            dish('dog', 30, 25),
+          ]),
+      },
+      orderItem: {
+        groupBy: jest.fn().mockResolvedValue(
+          Object.entries(sold).map(([menuItemId, quantity]) => ({
+            menuItemId,
+            _sum: { quantity },
+          })),
+        ),
+      },
+    };
+    return new ReportsService(prisma as never, tz, {} as never).run(
+      'menu-engineering',
+      'b1',
+      '2026-12-01',
+      '2026-12-07',
+    );
+  };
+
+  it('sorts dishes into the four classes', async () => {
+    const { rows } = await run({ star: 40, plow: 40, puzzle: 5, dog: 5 });
+    expect(Object.fromEntries(rows.map((r) => [r[0], r[4]]))).toEqual({
+      star: 'Star',
+      plow: 'Plowhorse',
+      puzzle: 'Puzzle',
+      dog: 'Dog',
+    });
+  });
+
+  it('claims no class when nothing was sold', async () => {
+    expect((await run({})).rows).toEqual([]);
+  });
+
+  it('is a sales report', () => {
+    expect(canViewReport(['reports.access'], 'menu-engineering')).toBe(false);
+    expect(canViewReport(['reports.access'], 'stock-forecast')).toBe(true);
+  });
+});
+
+describe('ReportsService stock-forecast', () => {
+  const ing = (id: string, currentStock: number, reorderLevel = 0) => ({
+    id,
+    name: id,
+    unit: 'KG',
+    currentStock,
+    reorderLevel,
+  });
+  const make = () => {
+    const prisma = {
+      ingredient: {
+        findMany: jest
+          .fn()
+          .mockResolvedValue([
+            ing('rice', 70),
+            ing('oil', 5, 2),
+            ing('salt', 9),
+          ]),
+      },
+      stockMovement: {
+        groupBy: jest.fn().mockResolvedValue([
+          { ingredientId: 'rice', _sum: { quantity: -70 } },
+          { ingredientId: 'oil', _sum: { quantity: -14 } },
+        ]),
+      },
+    };
+    return new ReportsService(prisma as never, tz, {} as never);
+  };
+
+  it('puts what runs out first on top and suggests a week plus the reorder level', async () => {
+    const { rows } = await make().run(
+      'stock-forecast',
+      'b1',
+      '2026-12-01',
+      '2026-12-07',
+    );
+    expect(rows).toEqual([
+      ['oil', 'KG', 5, 2, 2.5, 11],
+      ['rice', 'KG', 70, 10, 7, 0],
+    ]);
+  });
+
+  it('returns nothing for a range that has not started', async () => {
+    const { rows } = await make().run(
+      'stock-forecast',
+      'b1',
+      '2099-01-01',
+      '2099-01-07',
+    );
+    expect(rows).toEqual([]);
+  });
+});
