@@ -163,6 +163,8 @@ You can switch the staff dashboard, the guest QR ordering page and the kiosk bet
 
 ### Recent releases
 
+**1.60.0.** AI assistants can make a bill in one step, two new reports (menu engineering, stock forecast), tax per rate on mixed bills, and a fix for supplier payments recorded at the same moment. No database change. [Changelog](docs/CHANGELOG-1.60.0.md).
+
 **1.59.5.** Small update: one stock journal page no longer errors on a bad page-size value, and four libraries were updated. [Changelog](docs/CHANGELOG-1.59.5.md).
 
 **1.59.4.** Please update: it finishes the privacy clean-up of API-key webhooks and bookings. [Changelog](docs/CHANGELOG-1.59.4.md).
@@ -342,7 +344,7 @@ Coding conventions and the pull request process are in [`CONTRIBUTING.md`](./CON
 ### Update
 
 - **Ubuntu / Debian package:** run the one-line installer again.
-- **Pre-built images (CasaOS, Portainer, your own compose file):** set both image tags to the new version (currently `1.59.5`) and recreate the containers.
+- **Pre-built images (CasaOS, Portainer, your own compose file):** set both image tags to the new version (currently `1.60.0`) and recreate the containers.
 - **Docker install:** `git pull && ./install.sh`. This never overwrites your `.env` or data. The backend runs `prisma migrate deploy` on start, so new migrations apply before it accepts traffic. For a manual install, run `git pull && docker compose up -d --build`.
 - **Local development:** `git pull && pnpm install && pnpm --filter @nodedr-restaurant/types build`, then `cd apps/backend && npx prisma migrate dev`, then `pnpm dev`.
 
