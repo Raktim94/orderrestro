@@ -113,10 +113,20 @@ export class SupplierInvoicesService {
     dto: SupplierPaymentDto,
   ) {
     return this.prisma.$transaction(async (tx) => {
-      const invoice = await tx.supplierInvoice.findFirst({
+      const found = await tx.supplierInvoice.findFirst({
         where: { id: invoiceId, branchId },
+        select: { id: true },
       });
-      if (!invoice) throw new NotFoundException('Supplier invoice not found');
+      if (!found) throw new NotFoundException('Supplier invoice not found');
+      // amountPaid is written back as an absolute figure, so it has to be read
+      // under a row lock: two payments recorded together would otherwise both
+      // start from the same amountPaid, both pass the remaining-balance check,
+      // and the second write would overwrite the first. Purchase returns take
+      // the same lock before they change creditedAmount.
+      await tx.$queryRaw`SELECT id FROM supplier_invoices WHERE id = ${found.id} FOR UPDATE`;
+      const invoice = await tx.supplierInvoice.findUniqueOrThrow({
+        where: { id: found.id },
+      });
       if (invoice.status === 'CANCELLED') {
         throw new BadRequestException('Cannot pay a cancelled invoice');
       }
@@ -150,7 +160,10 @@ export class SupplierInvoicesService {
 
       await tx.supplierInvoice.update({
         where: { id: invoiceId },
-        data: { amountPaid: newPaid, status: newStatus },
+        data: {
+          amountPaid: { increment: round2(dto.amount) },
+          status: newStatus,
+        },
       });
 
       return payment;
