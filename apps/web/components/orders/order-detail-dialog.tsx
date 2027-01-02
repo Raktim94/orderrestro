@@ -2,7 +2,7 @@
 
 import { useStaffFormat } from "@/hooks/use-staff-format";
 import { useI18n } from "@/lib/i18n/context";
-import { Check, MessageCircle, Pencil, Phone, RotateCcw, X } from "lucide-react";
+import { Check, MessageCircle, Pencil, Phone, Printer, RotateCcw, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { StatusNote, useNoteToast } from "@/components/ui/status-note";
@@ -22,6 +22,9 @@ import { openEntity } from "@/lib/entity-events";
 import { ReasonDialog } from "@/components/orders/reason-dialog";
 import { hasPermission, useCurrentUser } from "@/hooks/use-auth";
 import { useAcceptOrder, useOrder, useRejectOrder } from "@/hooks/use-orders";
+import { canPrintOnDevice } from "@/lib/device-print";
+import { usePrintOrderUsb } from "@/hooks/use-print";
+import { openReceiptPrint } from "@/lib/print";
 import { cn } from "@/lib/utils";
 
 const CANCEL_SOURCE_LABEL = {
@@ -53,6 +56,9 @@ export function OrderDetailDialog({
   const canEditRole = hasPermission(me?.user, "orders.edit");
   const canCreate = hasPermission(me?.user, "orders.create");
   const canAnswer = hasPermission(me?.user, "orders.accept");
+  const canPrint = hasPermission(me?.user, "bills.print");
+  const printUsb = usePrintOrderUsb(branchId);
+  const onDevice = canPrintOnDevice();
   const [cancelOpen, setCancelOpen] = useState(false);
   const [declineOpen, setDeclineOpen] = useState(false);
   const router = useRouter();
@@ -66,6 +72,19 @@ export function OrderDetailDialog({
   const customerName = order?.guestName ?? order?.customer?.name ?? t("Walk-in guest");
   const pending = order?.status === "OPEN" && order?.acceptance === "PENDING";
   const canCancel = order?.status === "OPEN" && !pending;
+  // Open order = the bill, paid order = the receipt. Printing only reads.
+  const printable = canPrint && !pending && order?.status !== "CANCELLED";
+  const printThermal = (orderId: string) =>
+    printUsb.mutate(
+      { orderId },
+      {
+        onSuccess: (r) =>
+          r.unsupportedChars?.length
+            ? toast.warning(t("Sent, but {join} cannot be printed by this printer's code page. Use browser print for the full text.", { join: r.unsupportedChars.join(" ") }))
+            : toast.success(t("Sent to the thermal printer")),
+        onError: (err) => toast.error(err instanceof Error ? err.message : t("Could not print to the thermal printer")),
+      },
+    );
   const run = (fn: () => Promise<unknown>, done: string) =>
     fn().then(
       () => {
@@ -226,6 +245,17 @@ export function OrderDetailDialog({
               <Button variant="outline" className="border-destructive/40 text-destructive" onClick={() => setDeleteOpen(true)}>
                 {t("Delete this bill (admin)")}
               </Button>
+            )}
+            {printable && (
+              <div className="grid grid-cols-2 gap-2">
+                <Button variant="outline" onClick={() => branchId && openReceiptPrint(t, order.id, branchId, { locale: fmt.localeTag })}>
+                  <Printer className="mr-1.5 h-4 w-4" /> {onDevice ? t("Print / Save PDF") : t("Print bill")}
+                </Button>
+                <Button variant="outline" disabled={printUsb.isPending} onClick={() => printThermal(order.id)}>
+                  <Printer className="mr-1.5 h-4 w-4" />
+                  {printUsb.isPending ? t("Printing…") : onDevice ? t("Print bill (Bluetooth)") : t("Print bill (thermal)")}
+                </Button>
+              </div>
             )}
             {canCancel && (
               <div className="flex gap-2">
