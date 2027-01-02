@@ -504,5 +504,6 @@
   "mobile.ownerHint": "Bill on this phone. No server needed.",
   "mobile.staff": "Staff",
   "mobile.staffHint": "Join your restaurant.",
-  "mobile.country": "Country"
+  "mobile.country": "Country",
+  "confirm.dontShowAgain": "Don't show again"
 }
